@@ -338,6 +338,7 @@
       </label>
       <p class="form-error" id="loginError" hidden></p>
       <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Masuk</button>
+      <button type="button" class="restore-link" data-restore>Pulihkan dari file backup</button>
       <a href="#top" class="back-link">← Kembali ke toko</a>
     </form>
     <!-- Muncul sekali saja: saat belum ada akun di browser ini -->
@@ -350,8 +351,10 @@
       <label>Ulangi password<input name="password2" type="password" minlength="8" required autocomplete="new-password" /></label>
       <p class="form-error" id="setupError" hidden></p>
       <button class="btn btn-primary btn-block" type="submit">Buat Akun &amp; Masuk</button>
+      <button type="button" class="restore-link" data-restore>Ganti laptop / browser? Pulihkan dari file backup</button>
       <a href="#top" class="back-link">← Kembali ke toko</a>
     </form>
+    <input type="file" id="restoreFile" accept="application/json,.json" hidden />
   </div>
 
 </div>

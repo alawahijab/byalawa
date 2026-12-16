@@ -71,6 +71,22 @@
       setTimeout(() => (btn.disabled = false), attempts > 3 ? 3000 : 400);
     });
 
+    // Pulihkan dari file backup (mis. ganti laptop / riwayat browser terhapus)
+    const rf = $('#restoreFile');
+    document.querySelectorAll('[data-restore]').forEach((b) => b.addEventListener('click', () => rf.click()));
+    rf.addEventListener('change', async () => {
+      const file = rf.files[0]; rf.value = '';
+      if (!file) return;
+      try {
+        const data = JSON.parse(await file.text());
+        if (!data.products || !data.orders || !data.users) throw new Error('format tidak dikenali');
+        if (!confirm('Semua data di browser ini akan diganti dengan isi file backup. Lanjutkan?')) return;
+        DB.data = data; DB.save();
+        alert('Data berhasil dipulihkan. Silakan masuk dengan akun yang ada di backup.');
+        location.reload();
+      } catch (e) { alert('File backup tidak valid: ' + e.message); }
+    });
+
     // Pertama kali: buat akun pemilik
     const setupForm = $('#setupForm'), setupErr = $('#setupError');
     setupForm.addEventListener('submit', async (e) => {

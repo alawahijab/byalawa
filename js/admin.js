@@ -175,15 +175,26 @@
 
   /* Publish otomatis ke GitHub beberapa detik setelah ada perubahan */
   let autoT, autoBusy = false;
+  function ghConf() {
+    const s = D().settings; const g = s.github = s.github || {};
+    const h = location.hostname.match(/^([^.]+)\.github\.io$/i);
+    if (!g.owner) g.owner = h ? h[1] : 'alawahijab';
+    if (!g.repo) g.repo = (h && location.pathname.split('/')[1]) || 'byalawa';
+    g.branch = g.branch || 'main'; g.path = g.path || 'data/catalog.json';
+    return g;
+  }
   function scheduleAutoPublish() {
-    const g = D().settings.github || {};
-    if (!g.auto || !g.owner || !g.repo || !g.token) return;
+    const g = ghConf();
+    if (!g.token) return;
     clearTimeout(autoT);
     autoT = setTimeout(async () => {
       if (autoBusy) return scheduleAutoPublish();
       autoBusy = true;
-      try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); toast('Website diperbarui otomatis'); }
-      catch (err) { toast('Publish otomatis gagal: ' + err.message, 'error'); }
+      try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); toast('Website ikut diperbarui'); }
+      catch (err) {
+        if (/GitHub 40[13]/.test(err.message)) { delete g.token; DB.save(); toast('Koneksi ke website terputus. Hubungkan lagi di Dashboard.', 'error'); }
+        else toast('Website belum ter-update (cek internet). Dicoba lagi saat ada perubahan.', 'error');
+      }
       autoBusy = false;
     }, 4000);
   }
@@ -254,7 +265,7 @@
     keuangan: { title: 'Keuangan', sub: 'Pemasukan, pengeluaran & piutang', roles: ['owner', 'admin'] },
     laporan: { title: 'Laporan', sub: 'Laba rugi, arus kas, penjualan & inventori', roles: ['owner', 'admin'] },
     reseller: { title: 'Reseller', sub: 'Mitra reseller & private label', roles: ['owner', 'admin'] },
-    pengaturan: { title: 'Pengaturan', sub: 'Toko, pengguna, publish website & backup', roles: ['owner', 'admin'] }
+    pengaturan: { title: 'Pengaturan', sub: 'Profil toko, kategori & pengguna', roles: ['owner', 'admin'] }
   };
   let page = 'dashboard';
 
@@ -369,7 +380,14 @@
 
     const greet = (() => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; })();
 
+    const needConnect = isOwner && !ghConf().token;
     view.innerHTML = `
+      ${needConnect ? `<form class="card connect-card" id="connectForm">
+        <div><h3>Hubungkan dashboard ke website</h3>
+        <p class="muted">Cukup sekali. Setelah terhubung, produk, harga, stok &amp; status pesanan otomatis tampil di website setiap kamu ubah. <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Buat token GitHub</a> (repo <b>${esc(ghConf().repo)}</b>, izin Contents: Read &amp; write).</p></div>
+        <input class="input" type="password" name="token" required placeholder="Tempel token GitHub" autocomplete="off" />
+        <button class="btn btn-primary">Hubungkan</button>
+      </form>` : ''}
       <div class="toolbar">
         <div class="grow"><h2 style="font-family:var(--serif);font-size:1.6rem">${greet}, ${esc(session.name.split(' ')[0])}</h2>
         <p class="muted" style="margin:0">Data bulan ${monthLabel(cur, true)}</p></div>
@@ -437,6 +455,14 @@
         format: rupiah
       });
     }
+    const cf = $('#connectForm');
+    if (cf) cf.onsubmit = async (e) => {
+      e.preventDefault();
+      const g = ghConf(), btn = $('button', cf);
+      g.token = cf.token.value.trim(); btn.disabled = true; btn.textContent = 'Menghubungkan…';
+      try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); toast('Website terhubung & sudah ter-update'); render(); }
+      catch (err) { delete g.token; DB.save(); toast('Gagal terhubung: ' + err.message, 'error'); btn.disabled = false; btn.textContent = 'Hubungkan'; }
+    };
   };
   ACTIONS.newOrderNav = () => { location.hash = 'admin/pesanan'; setTimeout(() => orderForm(), 50); };
 
@@ -1615,7 +1641,8 @@
      ========================================================= */
   RENDER.pengaturan = function () {
     const t = ui.set.tab, s = D().settings;
-    const tabs = [['toko', 'Profil toko'], ['kategori', 'Kategori'], ['akun', 'Akun saya'], ...(isOwner ? [['users', 'Pengguna']] : []), ['publish', 'Publish website'], ['backup', 'Backup data']];
+    const tabs = [['toko', 'Profil toko'], ['kategori', 'Kategori'], ['akun', 'Akun saya'], ...(isOwner ? [['users', 'Pengguna']] : [])];
+    if (!tabs.some(([k]) => k === t)) { ui.set.tab = 'toko'; return RENDER.pengaturan(); }
     let body = '';
     if (t === 'toko') body = `
       <form class="set-form" id="storeForm">
@@ -1694,46 +1721,6 @@
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
           ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}</tbody>
       </table></div>`;
-    if (t === 'publish') { const g = s.github || {}; body = `
-      <div class="grid grid-2">
-        <div>
-          <h3 style="margin-bottom:8px">Bagaimana data sampai ke website?</h3>
-          <p class="muted">Dashboard ini menyimpan data di browser kamu. Agar pembeli melihat produk, harga, stok, dan <b>status pesanan</b> terbaru, data perlu dipublish ke hosting (mis. GitHub Pages) sebagai 2 file:</p>
-          <ul class="muted" style="padding-left:18px">
-            <li><code>data/catalog.json</code>: produk, harga & stok (tanpa HPP).</li>
-            <li><code>data/status.json</code>: status pesanan untuk menu "Pesanan Saya". Tidak berisi nama/no. HP/alamat; tiap pesanan hanya bisa dibuka dengan kode pesanan + no. WA pemesan.</li>
-          </ul>
-          <ol class="muted" style="padding-left:18px">
-            <li><b>Cara manual:</b> unduh kedua file lalu upload/replace di folder <code>data/</code> repo GitHub kamu.</li>
-            <li><b>Cara otomatis:</b> isi pengaturan GitHub di samping lalu klik "Publish ke GitHub", atau aktifkan publish otomatis.</li>
-          </ol>
-          <div class="toolbar"><button class="btn btn-ghost" data-action="downloadCatalog">Unduh catalog.json</button><button class="btn btn-ghost" data-action="downloadStatus">Unduh status.json</button></div>
-        </div>
-        <form class="form" id="ghForm">
-          <h3>Publish otomatis ke GitHub</h3>
-          <div class="form-grid">
-            <label class="field">Owner / username<input class="input" name="owner" value="${esc(g.owner || '')}" placeholder="flowerbusiness" /></label>
-            <label class="field">Repository<input class="input" name="repo" value="${esc(g.repo || '')}" placeholder="alawa" /></label>
-            <label class="field">Branch<input class="input" name="branch" value="${esc(g.branch || 'main')}" /></label>
-            <label class="field">Path file<input class="input" name="path" value="${esc(g.path || 'data/catalog.json')}" /></label>
-            <label class="field full">Personal access token (fine-grained, izin Contents: Read & write untuk repo ini saja)
-              <input class="input" type="password" name="token" value="${esc(g.token || '')}" autocomplete="off" /></label>
-          </div>
-          <label class="check"><input type="checkbox" name="auto" ${g.auto ? 'checked' : ''}/> Publish otomatis setiap ada perubahan (produk, stok, status pesanan)</label>
-          ${g.lastPublish ? `<p class="field-hint">Terakhir dipublish: ${new Date(g.lastPublish).toLocaleString('id-ID')}</p>` : ''}
-          <p class="alert warn">Token disimpan di browser ini saja. Jangan gunakan dashboard di komputer umum, dan buat token khusus yang hanya bisa mengakses repo toko.</p>
-          <div class="toolbar"><button type="button" class="btn btn-ghost" id="saveGh">Simpan pengaturan</button><button type="button" class="btn btn-primary" id="publishGh">Publish ke GitHub</button></div>
-          <p class="muted" id="ghStatus" style="font-size:.88rem"></p>
-        </form>
-      </div>`; }
-    if (t === 'backup') body = `
-      <div class="grid grid-3">
-        <div><h3>Backup</h3><p class="muted">Unduh seluruh data (produk, stok, pesanan, keuangan, pengguna) sebagai file JSON. Lakukan rutin, misalnya tiap minggu.</p><button class="btn btn-primary" data-action="backup">Unduh backup</button></div>
-        <div><h3>Pulihkan</h3><p class="muted">Muat data dari file backup. Data saat ini akan diganti.</p><input type="file" accept="application/json,.json" id="restoreFile" /></div>
-        ${isOwner ? `<div><h3>Reset data demo</h3><p class="muted">Hapus semua data dan kembali ke data contoh. Tidak dapat dibatalkan.</p><button class="btn btn-danger" data-action="resetDemo">Reset ke data demo</button></div>` : ''}
-      </div>
-      <p class="field-hint" style="margin-top:16px">Ukuran data saat ini: ${(JSON.stringify(D()).length / 1024).toFixed(0)} KB dari ±5.000 KB kapasitas browser.</p>`;
-
     view.innerHTML = `
       <div class="card">
         <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${t === k ? 'active' : ''}" data-action="setTab" data-tab="${k}">${l}</button>`).join('')}</div>
@@ -1788,34 +1775,6 @@
         u.passHash = await Alawa.hash(f.new1.value); save(); f.reset(); toast('Password berhasil diganti');
       };
     }
-    if (t === 'publish') {
-      const form = $('#ghForm');
-      const readGh = () => { const d = Object.fromEntries(new FormData(form)); s.github = { ...s.github, ...d, auto: !!d.auto, path: d.path.replace(/^\//, '') }; DB.save(); return s.github; };
-      $('#saveGh').onclick = () => { readGh(); toast('Pengaturan GitHub tersimpan'); };
-      $('#publishGh').onclick = async () => {
-        const g = readGh(); const st = $('#ghStatus');
-        if (!g.owner || !g.repo || !g.token) return toast('Lengkapi owner, repo, dan token', 'error');
-        const btn = $('#publishGh'); btn.disabled = true; st.textContent = 'Mempublish…';
-        try {
-          await publishGithub(g);
-          g.lastPublish = new Date().toISOString(); DB.save();
-          st.innerHTML = `✓ Berhasil dipublish ${new Date().toLocaleString('id-ID')}. Website diperbarui dalam ±1 menit.`;
-          toast('Katalog berhasil dipublish');
-        } catch (err) { st.textContent = '✗ Gagal: ' + err.message; toast('Publish gagal', 'error'); }
-        btn.disabled = false;
-      };
-    }
-    if (t === 'backup') {
-      $('#restoreFile').onchange = async (e) => {
-        const file = e.target.files[0]; if (!file) return;
-        try {
-          const data = JSON.parse(await file.text());
-          if (!data.products || !data.orders || !data.users) throw new Error('Format tidak dikenali');
-          if (!(await confirmDlg('Ganti semua data saat ini dengan isi file backup?', 'Pulihkan'))) return;
-          DB.data = data; save(); toast('Data berhasil dipulihkan'); render();
-        } catch (err) { toast('File backup tidak valid: ' + err.message, 'error'); }
-      };
-    }
   }
 
   const statusPath = (g) => (g.path || 'data/catalog.json').replace(/[^/]*$/, 'status.json');
@@ -1842,6 +1801,16 @@
   ACTIONS.downloadCatalog = () => download('catalog.json', JSON.stringify(DB.publicCatalog(), null, 2));
   ACTIONS.downloadStatus = async () => download('status.json', JSON.stringify(await DB.publicStatus()));
   ACTIONS.backup = () => download(`alawa-backup-${todayISO()}.json`, JSON.stringify(D()));
+  /* Backup otomatis seminggu sekali (owner) -> file masuk folder Download */
+  const BK = 'alawa_last_backup_v1';
+  if (isOwner) {
+    const last = +localStorage.getItem(BK);
+    if (!last) localStorage.setItem(BK, Date.now());
+    else if (Date.now() - last > 7 * 864e5) setTimeout(() => {
+      ACTIONS.backup(); localStorage.setItem(BK, Date.now());
+      toast('Backup mingguan otomatis tersimpan di folder Download');
+    }, 1500);
+  }
   ACTIONS.resetDemo = async () => {
     if (!(await confirmDlg('Semua data akan dihapus dan diganti data demo. Lanjutkan?', 'Reset'))) return;
     await DB.reset(); DB.logout(); location.hash = 'login'; location.reload();

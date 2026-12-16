@@ -24,9 +24,9 @@ Data dashboard tersimpan di browser admin. Pembeli membaca 2 file:
 - `data/catalog.json`: produk, harga, stok (tanpa HPP)
 - `data/status.json`: status pesanan (tanpa nama/no. HP/alamat; tiap pesanan hanya bisa dibuka dengan kode + no. WA)
 
-Pengaturan → Publish website: unduh kedua file lalu upload ke repo, atau isi token GitHub dan aktifkan **publish otomatis**.
+Website ter-update **otomatis**: login sebagai owner, tempel token GitHub di kartu **Hubungkan dashboard ke website** (muncul sekali di Dashboard). Setelah itu setiap perubahan produk, stok & status pesanan langsung dipublish.
 
-Lakukan **Backup data** rutin (Pengaturan → Backup data).
+Backup otomatis seminggu sekali (file `alawa-backup-*.json` masuk folder Download). Ganti laptop/browser: di halaman login klik **Pulihkan dari file backup**.
 
 ## Struktur
 ```

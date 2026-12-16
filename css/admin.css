@@ -67,6 +67,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; }
 .pass-toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); border: 0; background: none; color: var(--brand); cursor: pointer; font-size: .82rem; }
 .form-error { color: var(--out); background: var(--out-bg); padding: .6em .9em; border-radius: 8px; font-size: .88rem; }
 .back-link { font-size: .85rem; color: var(--ink-2); text-align: center; }
+.restore-link { background: none; border: 0; padding: 0; font: inherit; font-size: .85rem; color: var(--brand); text-decoration: underline; cursor: pointer; justify-self: center; }
 
 /* ---------- Layout ---------- */
 .admin { display: flex; min-height: 100vh; }
@@ -316,3 +317,10 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
   .side-nav a { padding: 8px 12px; }
   .side-store { padding: 8px; }
 }
+
+/* Kartu "Hubungkan ke website" (muncul sekali di dashboard owner) */
+.connect-card { display: grid; grid-template-columns: 1fr minmax(180px, 280px) auto; gap: 12px; align-items: center; margin-bottom: 18px; border-left: 4px solid var(--brand); }
+.connect-card h3 { margin: 0 0 4px; }
+.connect-card p { margin: 0; font-size: .88rem; }
+.connect-card a { color: var(--brand); text-decoration: underline; font-weight: 600; }
+@media (max-width: 760px) { .connect-card { grid-template-columns: 1fr; } }
