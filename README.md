@@ -1,0 +1,42 @@
+# ALAWA — Katalog Hijab & Seller Studio
+
+Aplikasi satu halaman (HTML, CSS, JS murni, tanpa build). Semua ada di **`index.html`**:
+
+| Alamat | Isi |
+|---|---|
+| `index.html` | Toko/katalog: filter kategori & warna, cari, status stok per warna, keranjang, pesan via WhatsApp, form reseller |
+| `index.html#lacak` | Panel **Pesanan Saya**: pelanggan cek status pesanan (kode pesanan + no. WA), riwayat pesanan di HP-nya |
+| `index.html#login` | Login admin |
+| `index.html#admin/dashboard` | Dashboard: Dashboard, Pesanan, Produk, Inventori, Keuangan, Laporan, Reseller, Pengaturan |
+
+## Akun
+Tidak ada akun bawaan. Saat dashboard pertama kali dibuka di sebuah browser, muncul form
+**Buat Akun Pemilik**. Akun lain (admin / staff gudang) ditambahkan dari Pengaturan → Pengguna.
+
+## Alur pesanan
+1. Pelanggan checkout di toko → pesan WhatsApp terkirim berisi kode `WEB-XXXXXX`.
+2. Admin: Pesanan → Pesanan Baru → **Tempel pesan WhatsApp** → formulir terisi otomatis.
+3. Admin ubah status (Diproses → Dikirim + resi → Selesai). Stok otomatis berkurang/kembali.
+4. Data dipublish → pelanggan melihat statusnya di menu **Pesanan Saya**.
+
+## Publish ke website
+Data dashboard tersimpan di browser admin. Pembeli membaca 2 file:
+- `data/catalog.json`: produk, harga, stok (tanpa HPP)
+- `data/status.json`: status pesanan (tanpa nama/no. HP/alamat; tiap pesanan hanya bisa dibuka dengan kode + no. WA)
+
+Pengaturan → Publish website: unduh kedua file lalu upload ke repo, atau isi token GitHub dan aktifkan **publish otomatis**.
+
+Lakukan **Backup data** rutin (Pengaturan → Backup data).
+
+## Struktur
+```
+index.html
+css/style.css (toko)   css/admin.css (login & dashboard)
+js/db.js     data, login, status publik
+js/colors.js kamus warna (ketik nama → kode warna)
+js/shop.js   toko & Pesanan Saya
+js/admin.js  dashboard
+js/charts.js grafik
+js/app.js    router satu halaman
+data/catalog.json  data/status.json
+```

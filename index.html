@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ALAWA Modest Wear — Katalog Hijab Premium</title>
+  <meta name="description" content="Katalog hijab premium ALAWA: pashmina voile, premium silk, daily & bergo. Pesan mudah via WhatsApp." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%233a2e29%22/%3E%3Ctext x=%2232%22 y=%2244%22 font-family=%22Georgia%22 font-size=%2234%22 fill=%22%23f4ebe3%22 text-anchor=%22middle%22%3EA%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css" id="cssAdmin" />
+  <script>
+    // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
+    (function () {
+      var h = location.hash.replace('#', '');
+      var admin = h === 'login' || h.indexOf('admin') === 0;
+      document.getElementById(admin ? 'cssShop' : 'cssAdmin').disabled = true;
+    })();
+  </script>
+</head>
+<body class="shop">
+<!-- ================= TOKO / KATALOG ================= -->
+<div id="shopApp">
+
+  <div class="announce" id="announce"></div>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#top" class="logo"><span id="brandName">ALAWA</span><small id="brandSub">Modest Wear</small></a>
+      <nav class="nav" id="nav">
+        <a href="#top" data-nav="home">Home</a>
+        <button type="button" class="nav-link" data-nav="ready">Ready Stock</button>
+        <button type="button" class="nav-link" data-nav="best">Best Seller</button>
+        <div class="nav-dd">
+          <button type="button" class="nav-link dd-toggle" data-nav="cat" aria-haspopup="true" aria-expanded="false">Kategori
+            <svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="dd-menu" id="navCategories"></div>
+        </div>
+        <div class="nav-dd">
+          <button type="button" class="nav-link dd-toggle" data-nav="partner" aria-haspopup="true" aria-expanded="false">Kemitraan
+            <svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          <div class="dd-menu dd-wide">
+            <button type="button" data-partner="Reseller"><b>Reseller Resmi</b><small>Jual produk ALAWA dengan harga khusus reseller</small></button>
+            <button type="button" data-partner="Private Label"><b>Brand Sendiri (Private Label)</b><small>Produksi hijab dengan merek kamu sendiri</small></button>
+          </div>
+        </div>
+        <a href="#lacak" class="nav-track">Cek Pesanan</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn" id="searchToggle" aria-label="Cari">
+          <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        </button>
+        <button class="icon-btn" id="accountOpen" aria-label="Pesanan saya" title="Pesanan Saya">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg>
+        </button>
+        <button class="icon-btn cart-btn" id="cartOpen" aria-label="Keranjang">
+          <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+          <span class="cart-count" id="cartCount">0</span>
+        </button>
+        <button class="icon-btn menu-btn" id="shopMenuToggle" aria-label="Menu">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-inner">
+      <div class="hero-text">
+        <p class="eyebrow">Koleksi Terbaru 2026</p>
+        <h1 id="heroTitle">Keanggunan Lembut dalam Setiap Helai Kain</h1>
+        <p id="heroText" class="lead"></p>
+        <div class="hero-cta">
+          <a href="#katalog" class="btn btn-primary">Jelajahi Katalog</a>
+          <a href="#reseller" class="btn btn-ghost">Jadi Reseller</a>
+        </div>
+        <div class="hero-stats">
+          <div><strong id="statProducts">0</strong><span>Model</span></div>
+          <div><strong id="statColors">0</strong><span>Pilihan Warna</span></div>
+          <div><strong>100%</strong><span>Jahitan Butik</span></div>
+        </div>
+      </div>
+      <div class="hero-visual" id="heroVisual"></div>
+    </div>
+  </section>
+
+  <section class="section" id="katalog">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">Katalog Koleksi</p>
+        <h2>Temukan Hijab Favoritmu</h2>
+      </div>
+
+      <div class="toolbar">
+        <div class="chips" id="categoryChips"></div>
+        <div class="toolbar-right">
+          <div class="search-box" id="searchBox">
+            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input type="search" id="searchInput" placeholder="Cari produk, bahan, warna…" />
+          </div>
+          <select id="sortSelect" aria-label="Urutkan">
+            <option value="featured">Unggulan</option>
+            <option value="new">Terbaru</option>
+            <option value="price-asc">Harga terendah</option>
+            <option value="price-desc">Harga tertinggi</option>
+            <option value="name">Nama A–Z</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filter-row">
+        <span class="filter-label">Warna:</span>
+        <div class="color-filter" id="colorFilter"></div>
+        <label class="check"><input type="checkbox" id="onlyAvailable" /> Hanya yang tersedia</label>
+      </div>
+
+      <p class="result-info" id="resultInfo"></p>
+      <div class="grid" id="productGrid"></div>
+      <div class="empty" id="emptyState" hidden>
+        <p>Produk tidak ditemukan. Coba ubah filter atau kata kunci.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="standard">
+    <div class="container">
+      <div class="section-head">
+        <p class="eyebrow">The ALAWA Standard</p>
+        <h2>Detail yang Kamu Rasakan</h2>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M3 12c3-4 6-4 9 0s6 4 9 0"/><path d="M3 17c3-4 6-4 9 0s6 4 9 0"/><path d="M3 7c3-4 6-4 9 0s6 4 9 0"/></svg>
+          </div>
+          <h3>Adem & Ringan</h3>
+          <p>Kain breathable pilihan yang nyaman dipakai seharian, tidak gerah dan tidak berat.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><path d="M12 3c-4 0-7 3-7 7v8l7 3 7-3v-8c0-4-3-7-7-7Z"/><path d="M8 10c1.2-1.4 2.5-2 4-2s2.8.6 4 2"/></svg>
+          </div>
+          <h3>Rapi Tanpa Banyak Jarum</h3>
+          <p>Dahi tetap tegak dan bentuk terjaga — styling lebih cepat dan praktis.</p>
+        </article>
+        <article class="feature">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 20V9"/></svg>
+          </div>
+          <h3>Jahitan Butik</h3>
+          <p>Tepi jahit rapi standar butik dengan logo plate eksklusif ALAWA.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="reseller">
+    <div class="container reseller">
+      <div>
+        <p class="eyebrow">Partnership Program</p>
+        <h2>Tumbuh Bersama ALAWA</h2>
+        <div class="partner-cards">
+          <div class="partner-card">
+            <h3>Reseller Resmi</h3>
+            <p>Siap jual dengan katalog & foto produk. Harga khusus reseller dan dukungan materi promosi.</p>
+          </div>
+          <div class="partner-card">
+            <h3>Private Label</h3>
+            <p>Produksi hijab dengan brand kamu sendiri, tanpa label ALAWA. Minimum order fleksibel.</p>
+          </div>
+        </div>
+      </div>
+      <form class="card form" id="resellerForm">
+        <h3>Daftar Sekarang</h3>
+        <label>Nama lengkap<input name="name" required /></label>
+        <label>No. WhatsApp<input name="phone" required inputmode="tel" placeholder="08xxxxxxxxxx" /></label>
+        <label>Kota<input name="city" required /></label>
+        <label>Nama toko / brand (opsional)<input name="store" /></label>
+        <label>Program
+          <select name="type"><option>Reseller</option><option>Private Label</option></select>
+        </label>
+        <button class="btn btn-primary btn-block" type="submit">Kirim via WhatsApp</button>
+      </form>
+    </div>
+  </section>
+
+  <section class="section section-alt" id="tentang">
+    <div class="container about">
+      <p class="eyebrow">Cerita Brand</p>
+      <h2>Tentang ALAWA</h2>
+      <p id="aboutText" class="lead"></p>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <div class="logo logo-light"><span id="footBrand">ALAWA</span><small>Modest Wear</small></div>
+        <p id="footTagline"></p>
+        <p class="foot-links"><a href="#tentang">Tentang ALAWA</a> · <a href="#standard">Kualitas Bahan</a> · <a href="#reseller">Kemitraan</a></p>
+      </div>
+      <div>
+        <h4>Hubungi Kami</h4>
+        <ul id="footContact"></ul>
+      </div>
+      <div>
+        <h4>Jam Operasional</h4>
+        <p id="footHours"></p>
+        <p id="footCity"></p>
+      </div>
+    </div>
+    <div class="container footer-bottom">
+      <span>© <span id="year"></span> ALAWA Modest Wear</span>
+      <span><a href="#lacak">Cek status pesanan</a> · <a href="#login" class="admin-link">Masuk Admin</a></span>
+    </div>
+  </footer>
+
+  <!-- Modal detail produk -->
+  <div class="modal" id="productModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-dialog product-dialog" role="dialog" aria-modal="true">
+      <button class="modal-close" data-close aria-label="Tutup">×</button>
+      <div class="pd-media"><img id="pdImage" alt="" /></div>
+      <div class="pd-info">
+        <p class="eyebrow" id="pdCategory"></p>
+        <h2 id="pdName"></h2>
+        <p class="pd-price" id="pdPrice"></p>
+        <p id="pdDesc" class="muted"></p>
+        <dl class="pd-meta">
+          <div><dt>Bahan</dt><dd id="pdMaterial"></dd></div>
+          <div><dt>Ukuran</dt><dd id="pdSize"></dd></div>
+          <div><dt>SKU</dt><dd id="pdSku"></dd></div>
+        </dl>
+        <p class="pd-label">Warna: <strong id="pdColorName"></strong> <span id="pdStock" class="badge"></span></p>
+        <div class="swatches lg" id="pdSwatches"></div>
+        <div class="qty-row">
+          <div class="qty">
+            <button type="button" id="qtyMinus">−</button>
+            <input type="number" id="qtyInput" value="1" min="1" />
+            <button type="button" id="qtyPlus">+</button>
+          </div>
+          <button class="btn btn-primary" id="addToCart">Tambah ke Keranjang</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Drawer keranjang -->
+  <aside class="drawer" id="cartDrawer" hidden>
+    <div class="modal-backdrop" data-close-cart></div>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <h3>Keranjang Belanja</h3>
+        <button class="modal-close static" data-close-cart aria-label="Tutup">×</button>
+      </div>
+      <div class="drawer-body" id="cartItems"></div>
+      <div class="drawer-foot">
+        <div class="ship-note" id="shipNote"></div>
+        <div class="total-row"><span>Subtotal</span><strong id="cartTotal">Rp 0</strong></div>
+        <form id="checkoutForm" class="form compact">
+          <input name="name" placeholder="Nama penerima" required />
+          <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" />
+          <input name="city" placeholder="Kota / alamat singkat" required />
+          <textarea name="note" rows="2" placeholder="Catatan (opsional)"></textarea>
+          <select name="admin" id="adminSelect"></select>
+          <button class="btn btn-primary btn-block" type="submit">Pesan via WhatsApp</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Drawer Pesanan Saya / lacak pesanan -->
+  <aside class="drawer" id="accountDrawer" hidden>
+    <div class="modal-backdrop" data-close-acc></div>
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <h3>Pesanan Saya</h3>
+        <button class="modal-close static" data-close-acc aria-label="Tutup">×</button>
+      </div>
+      <div class="drawer-body">
+        <form class="track-form" id="trackForm">
+          <p class="muted small">Masukkan kode pesanan (mis. <b>ALW-0123</b> atau <b>WEB-XXXXXX</b> dari chat WhatsApp) dan nomor WhatsApp yang dipakai saat memesan.</p>
+          <input name="code" placeholder="Kode pesanan" required autocomplete="off" />
+          <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" />
+          <button class="btn btn-primary btn-block" type="submit">Cek Status</button>
+        </form>
+        <div id="trackResult"></div>
+        <div class="my-orders">
+          <h4>Riwayat di perangkat ini</h4>
+          <div id="myOrders"></div>
+        </div>
+        <details class="profile-box">
+          <summary>Data saya (untuk isi otomatis saat checkout)</summary>
+          <form class="form compact" id="profileForm">
+            <input name="name" placeholder="Nama" />
+            <input name="phone" placeholder="No. WhatsApp" inputmode="tel" />
+            <input name="city" placeholder="Kota / alamat singkat" />
+            <button class="btn btn-ghost btn-block" type="submit">Simpan</button>
+          </form>
+        </details>
+      </div>
+    </div>
+  </aside>
+
+  <div class="toast" id="shopToast"></div>
+
+</div>
+
+<!-- ================= LOGIN ADMIN ================= -->
+<div id="loginApp" class="login-page" hidden>
+
+  <div class="login-wrap">
+    <div class="login-art">
+      <div>
+        <div class="brand-lg">ALAWA</div>
+        <p class="brand-sub">Seller Studio</p>
+        <p class="login-quote">Kelola katalog, stok, pesanan, dan keuangan butik hijab kamu dalam satu tempat.</p>
+      </div>
+      <ul class="login-points">
+        <li>Dashboard penjualan real-time</li>
+        <li>Laporan keuangan &amp; laba rugi</li>
+        <li>Laporan inventori per warna</li>
+      </ul>
+    </div>
+    <form class="login-card" id="loginForm" autocomplete="on">
+      <h1>Masuk</h1>
+      <p class="muted">Silakan masuk untuk membuka dashboard.</p>
+      <label>Username
+        <input name="username" id="username" required autocomplete="username" />
+      </label>
+      <label>Password
+        <div class="pass-wrap">
+          <input name="password" id="password" type="password" required autocomplete="current-password" />
+          <button type="button" class="pass-toggle" id="passToggle" aria-label="Tampilkan password">Lihat</button>
+        </div>
+      </label>
+      <p class="form-error" id="loginError" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit" id="loginBtn">Masuk</button>
+      <a href="#top" class="back-link">← Kembali ke toko</a>
+    </form>
+    <!-- Muncul sekali saja: saat belum ada akun di browser ini -->
+    <form class="login-card" id="setupForm" autocomplete="off" hidden>
+      <h1>Buat Akun Pemilik</h1>
+      <p class="muted">Belum ada akun di perangkat ini. Buat akun pemilik (owner) untuk mengelola dashboard. Simpan username &amp; password ini baik-baik.</p>
+      <label>Nama<input name="name" required placeholder="mis. Aulia" /></label>
+      <label>Username<input name="username" required pattern="[a-zA-Z0-9_.]{3,}" title="Minimal 3 karakter: huruf, angka, titik, atau garis bawah" autocomplete="username" /></label>
+      <label>Password (min. 8 karakter)<input name="password" type="password" minlength="8" required autocomplete="new-password" /></label>
+      <label>Ulangi password<input name="password2" type="password" minlength="8" required autocomplete="new-password" /></label>
+      <p class="form-error" id="setupError" hidden></p>
+      <button class="btn btn-primary btn-block" type="submit">Buat Akun &amp; Masuk</button>
+      <a href="#top" class="back-link">← Kembali ke toko</a>
+    </form>
+  </div>
+
+</div>
+
+<!-- ================= DASHBOARD ADMIN ================= -->
+<div id="adminApp" class="admin" hidden>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="side-brand">
+      <span>ALAWA</span>
+      <small>Seller Studio</small>
+    </div>
+    <nav class="side-nav" id="sideNav">
+      <p class="side-label">Utama</p>
+      <a href="#admin/dashboard" data-page="dashboard"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Dashboard</a>
+      <a href="#admin/pesanan" data-page="pesanan"><svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>Pesanan<span class="nav-badge" id="badgePending" hidden></span></a>
+      <p class="side-label">Katalog &amp; Stok</p>
+      <a href="#admin/produk" data-page="produk"><svg viewBox="0 0 24 24"><path d="M12 3c-4 0-7 3-7 7v8l7 3 7-3v-8c0-4-3-7-7-7Z"/></svg>Produk</a>
+      <a href="#admin/inventori" data-page="inventori"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4-9-4Z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg>Inventori<span class="nav-badge warn" id="badgeLow" hidden></span></a>
+      <p class="side-label">Keuangan</p>
+      <a href="#admin/keuangan" data-page="keuangan" data-role="owner,admin"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M7 15h3"/></svg>Keuangan</a>
+      <a href="#admin/laporan" data-page="laporan" data-role="owner,admin"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Laporan</a>
+      <p class="side-label">Lainnya</p>
+      <a href="#admin/reseller" data-page="reseller" data-role="owner,admin"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.4.2 4 1.8 4.5 4.5"/></svg>Reseller</a>
+      <a href="#admin/pengaturan" data-page="pengaturan" data-role="owner,admin"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>Pengaturan</a>
+    </nav>
+    <a class="side-store" href="#top">← Lihat Toko</a>
+  </aside>
+  <div class="side-overlay" id="sideOverlay"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-toggle" id="menuToggle" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div>
+        <h1 id="pageTitle">Dashboard</h1>
+        <p id="pageSub" class="muted"></p>
+      </div>
+      <div class="topbar-right">
+        <div class="user-chip">
+          <div class="avatar" id="userAvatar">A</div>
+          <div>
+            <strong id="userName"></strong>
+            <small id="userRole"></small>
+          </div>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn">Keluar</button>
+      </div>
+    </header>
+
+    <main class="content" id="view"></main>
+  </div>
+
+  <div class="modal" id="modal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-dialog" id="modalDialog" role="dialog" aria-modal="true"></div>
+  </div>
+  <div class="tooltip" id="tooltip" hidden></div>
+  <div class="toast" id="toast"></div>
+
+</div>
+
+  <script src="js/db.js"></script>
+  <script src="js/colors.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/shop.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
