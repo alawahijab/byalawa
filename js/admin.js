@@ -192,8 +192,11 @@
       autoBusy = true;
       try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); toast('Website ikut diperbarui'); }
       catch (err) {
-        if (/GitHub 40[13]/.test(err.message)) { delete g.token; DB.save(); toast('Koneksi ke website terputus. Hubungkan lagi di Dashboard.', 'error'); }
-        else toast('Website belum ter-update (cek internet). Dicoba lagi saat ada perubahan.', 'error');
+        if (/GitHub 40[134]/.test(err.message)) {
+          // token salah/kedaluwarsa/tidak punya akses ke repo -> minta hubungkan ulang
+          delete g.token; DB.save();
+          toast(`Website belum ter-update: token GitHub tidak bisa mengakses repo ${g.owner}/${g.repo}. Hubungkan ulang di Dashboard.`, 'error');
+        } else toast('Website belum ter-update: ' + (navigator.onLine ? err.message : 'tidak ada internet') + '. Dicoba lagi saat ada perubahan.', 'error');
       }
       autoBusy = false;
     }, 4000);
@@ -295,10 +298,15 @@
   }
   function render() { $('#tooltip').hidden = true; RENDER[page](); }
 
+  // nama terbaru dari daftar pengguna (bukan salinan saat login)
+  const myName = () => ((D().users.find((u) => u.id === session.userId) || session).name || '').trim();
+  function showMe() {
+    $('#userName').textContent = myName();
+    $('#userAvatar').textContent = myName().charAt(0).toUpperCase();
+  }
   function setupLayout() {
-    $('#userName').textContent = session.name;
+    showMe();
     $('#userRole').textContent = ROLE_LABEL[ROLE] || ROLE;
-    $('#userAvatar').textContent = session.name.charAt(0).toUpperCase();
     $$('#sideNav a[data-role]').forEach((a) => { if (!a.dataset.role.split(',').includes(ROLE)) a.remove(); });
     $$('#sideNav .side-label').forEach((l) => { const n = l.nextElementSibling; if (!n || n.tagName !== 'A') l.remove(); });
     $('#logoutBtn').onclick = () => { DB.logout(); location.hash = 'login'; location.reload(); };
@@ -389,7 +397,7 @@
         <button class="btn btn-primary">Hubungkan</button>
       </form>` : ''}
       <div class="toolbar">
-        <div class="grow"><h2 style="font-family:var(--serif);font-size:1.6rem">${greet}, ${esc(session.name.split(' ')[0])}</h2>
+        <div class="grow"><h2 style="font-family:var(--serif);font-size:1.6rem">${greet}, ${esc(myName().split(' ')[0])}</h2>
         <p class="muted" style="margin:0">Data bulan ${monthLabel(cur, true)}</p></div>
         <a class="btn btn-primary" href="#admin/pesanan" data-action="newOrderNav">+ Pesanan Baru</a>
       </div>
@@ -1782,19 +1790,24 @@
     await putFile(g, g.path || 'data/catalog.json', JSON.stringify(DB.publicCatalog(), null, 2));
     await putFile(g, statusPath(g), JSON.stringify(await DB.publicStatus()));
   }
-  async function putFile(g, path, json) {
+  async function putFile(g, path, json, attempt = 1) {
     const api = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
     const headers = { Authorization: `Bearer ${g.token}`, Accept: 'application/vnd.github+json' };
     let sha;
-    const cur = await fetch(`${api}?ref=${encodeURIComponent(g.branch)}`, { headers });
+    // no-store: GitHub mengirim cache 60 detik -> sha lama -> 409 conflict
+    const cur = await fetch(`${api}?ref=${encodeURIComponent(g.branch)}&t=${Date.now()}`, { headers, cache: 'no-store' });
     if (cur.ok) sha = (await cur.json()).sha;
     else if (cur.status !== 404) throw new Error(`GitHub ${cur.status}: ${(await cur.json().catch(() => ({}))).message || ''}`);
     const bytes = new TextEncoder().encode(json);
     let bin = ''; bytes.forEach((b) => (bin += String.fromCharCode(b)));
     const res = await fetch(api, {
-      method: 'PUT', headers,
+      method: 'PUT', headers, cache: 'no-store',
       body: JSON.stringify({ message: `Update ${path} ${new Date().toISOString()}`, content: btoa(bin), branch: g.branch, ...(sha ? { sha } : {}) })
     });
+    if ((res.status === 409 || res.status === 422) && attempt < 3) {
+      await new Promise((r) => setTimeout(r, 1500 * attempt));
+      return putFile(g, path, json, attempt + 1);
+    }
     if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.json().catch(() => ({}))).message || ''}`);
   }
 
@@ -1863,7 +1876,7 @@
         const role = self ? u.role : d.role;
         if (u.role === 'owner' && role !== 'owner' && D().users.filter((x) => x.role === 'owner').length < 2) return toast('Minimal harus ada satu Owner', 'error');
         Object.assign(u, { name: d.name, username: d.username, role });
-        save(); toast('Pengguna diperbarui');
+        save(); toast('Pengguna diperbarui'); if (self) showMe();
       } else {
         D().users.push({ id: uid('u'), name: d.name, username: d.username, role: d.role, passHash: await Alawa.hash(d.password) });
         save(); toast('Pengguna ditambahkan');
