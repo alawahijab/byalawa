@@ -167,6 +167,21 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 @media (max-width: 1000px) {
   .set-section { grid-template-columns: 1fr; gap: 12px; }
 }
+
+/* Daftar kategori ringkas */
+.cat-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 10px; max-width: 520px; }
+.cat-list li { display: flex; align-items: center; gap: 12px; padding: 7px 8px 7px 14px; border-bottom: 1px solid var(--line); font-size: .9rem; min-height: 42px; }
+.cat-list li:last-child { border-bottom: 0; }
+.cat-list li:hover { background: #fcfaf8; }
+.cat-name { flex: 1; min-width: 0; }
+.cat-count { font-size: .78rem; color: var(--ink-3); }
+.cat-check { display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; color: var(--ink-2); cursor: pointer; }
+.cat-actions { display: inline-flex; gap: 2px; }
+.mini-btn { border: 0; background: none; padding: 4px 8px; border-radius: 6px; font-size: .8rem; color: var(--ink-2); cursor: pointer; }
+.mini-btn:hover { background: var(--bg); color: var(--ink); }
+.mini-btn.danger:hover { background: var(--out-bg); color: var(--out); }
+.cat-add { display: flex; gap: 8px; max-width: 520px; margin-top: 4px; }
+.cat-add .input { flex: 1; padding: .45em .75em; font-size: .9rem; }
 .tab { border: 0; background: none; padding: 10px 16px; cursor: pointer; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 500; }
 .tab.active { color: var(--ink); border-color: var(--ink); }
 .seg { display: inline-flex; background: var(--bg); border-radius: 9px; padding: 3px; }

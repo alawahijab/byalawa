@@ -1656,21 +1656,27 @@
         <div class="set-actions"><button class="btn btn-primary" type="submit">Simpan perubahan</button></div>
       </form>`;
     if (t === 'kategori') body = `
-      <div class="grid grid-2">
-        <div>
-          <h3 style="margin-bottom:10px">Kategori produk</h3>
-          <ul class="list">${D().categories.map((c, i) => `<li><span>${esc(c)} <small class="muted">(${D().products.filter((p) => p.category === c).length} produk)</small></span>
-            <span><button class="btn btn-ghost btn-sm" data-action="renameCat" data-i="${i}">Ubah</button> <button class="btn btn-danger btn-sm" data-action="deleteCat" data-i="${i}">Hapus</button></span></li>`).join('')}</ul>
-          <form class="toolbar" id="catForm" style="margin-top:10px"><input class="input grow" name="cat" placeholder="Kategori baru" required /><button class="btn btn-primary">Tambah</button></form>
-        </div>
-        <div>
-          <h3 style="margin-bottom:10px">Kategori biaya</h3>
-          <ul class="list">${D().expenseCategories.map((c, i) => `<li><span>${esc(c.name)}</span>
-            <span><label class="check" title="Pembelian persediaan"><input type="checkbox" data-stockcat="${i}" ${c.stock ? 'checked' : ''}/> Beli stok</label>
-            <button class="btn btn-danger btn-sm" data-action="deleteExpCat" data-i="${i}">Hapus</button></span></li>`).join('')}</ul>
-          <form class="toolbar" id="expCatForm" style="margin-top:10px"><input class="input grow" name="cat" placeholder="Kategori biaya baru" required /><button class="btn btn-primary">Tambah</button></form>
-          <p class="field-hint" style="margin-top:8px">Centang "Beli stok" untuk biaya pembelian bahan/produksi agar tidak terhitung dua kali dengan HPP di Laba Rugi.</p>
-        </div>
+      <div class="set-form">
+        <section class="set-section">
+          <div class="set-intro"><h3>Kategori produk</h3><p>Pengelompokan produk di katalog dan di menu "Kategori" website.</p></div>
+          <div class="set-fields">
+            <ul class="cat-list">${D().categories.map((c, i) => {
+              const n = D().products.filter((p) => p.category === c).length;
+              return `<li><span class="cat-name">${esc(c)}</span><span class="cat-count">${n} produk</span>
+                <span class="cat-actions"><button class="mini-btn" data-action="renameCat" data-i="${i}">Ubah</button><button class="mini-btn danger" data-action="deleteCat" data-i="${i}">Hapus</button></span></li>`;
+            }).join('') || '<li class="muted">Belum ada kategori</li>'}</ul>
+            <form class="cat-add" id="catForm"><input class="input" name="cat" placeholder="Nama kategori baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
+          </div>
+        </section>
+        <section class="set-section">
+          <div class="set-intro"><h3>Kategori biaya</h3><p>Dipakai saat mencatat pengeluaran. Centang <b>Beli stok</b> untuk pembelian bahan / ongkos produksi agar tidak terhitung dua kali dengan HPP di Laba Rugi.</p></div>
+          <div class="set-fields">
+            <ul class="cat-list">${D().expenseCategories.map((c, i) => `<li><span class="cat-name">${esc(c.name)}</span>
+              <label class="cat-check" title="Pembelian persediaan"><input type="checkbox" data-stockcat="${i}" ${c.stock ? 'checked' : ''}/> Beli stok</label>
+              <span class="cat-actions"><button class="mini-btn danger" data-action="deleteExpCat" data-i="${i}">Hapus</button></span></li>`).join('')}</ul>
+            <form class="cat-add" id="expCatForm"><input class="input" name="cat" placeholder="Nama kategori biaya baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
+          </div>
+        </section>
       </div>`;
     if (t === 'akun') body = `
       <form class="form" id="passForm" style="max-width:420px">
