@@ -87,6 +87,11 @@ h3 { font-size: 1.4rem; }
 .header-actions { display: flex; gap: 6px; }
 .icon-btn { width: 42px; height: 42px; border-radius: 50%; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; position: relative; }
 .icon-btn:hover { background: var(--sand); }
+.header-actions { align-items: center; }
+.login-btn { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px 0 10px; margin-left: 4px; border: 1px solid var(--ink); border-radius: 999px; font-size: .85rem; font-weight: 500; white-space: nowrap; transition: .2s; }
+.login-btn:hover { background: var(--ink); color: #fff; }
+.login-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 560px) { .login-btn { width: 38px; padding: 0; justify-content: center; } .login-btn span { display: none; } }
 .icon-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .cart-count { position: absolute; top: 3px; right: 2px; background: var(--brand); color: #fff; font-size: .68rem; min-width: 18px; height: 18px; border-radius: 9px; display: grid; place-items: center; padding: 0 4px; }
 .menu-btn { display: none; }
