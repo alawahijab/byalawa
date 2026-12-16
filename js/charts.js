@@ -49,8 +49,9 @@
     const W = 640, H = opt.height || 260;
     const m = { t: 12, r: 8, b: 28, l: 56 };
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
-    const max = niceMax(Math.max(1, ...series.flatMap((s) => s.values)));
     const ticks = 4;
+    // minimal = jumlah tick, agar grafik kosong tidak menampilkan label "1, 1, 1"
+    const max = niceMax(Math.max(ticks, ...series.flatMap((s) => s.values)));
     const n = labels.length, k = series.length;
     const band = iw / n;
     const groupW = Math.min(band * 0.7, k * 34);

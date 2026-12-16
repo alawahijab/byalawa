@@ -42,6 +42,8 @@
       const setup = DB.needsSetup();
       $('#loginForm').hidden = setup;
       $('#setupForm').hidden = !setup;
+      $('#toLogin').hidden = !DB.hasTrial();
+      $('#toSetup').hidden = !setup;
       document.title = (setup ? 'Buat Akun' : 'Masuk') + ' — ALAWA Seller Studio';
       setTimeout(() => (setup ? $('#setupForm').name : $('#username')).focus(), 50);
     } else if (location.hash === '#lacak') {
@@ -86,6 +88,10 @@
         location.reload();
       } catch (e) { alert('File backup tidak valid: ' + e.message); }
     });
+
+    // pindah antara form buat akun <-> masuk (akun coba)
+    document.querySelector('[data-show-login]').addEventListener('click', () => { $('#setupForm').hidden = true; $('#loginForm').hidden = false; $('#username').focus(); });
+    document.querySelector('[data-show-setup]').addEventListener('click', () => { $('#loginForm').hidden = true; $('#setupForm').hidden = false; });
 
     // Pertama kali: buat akun pemilik
     const setupForm = $('#setupForm'), setupErr = $('#setupError');

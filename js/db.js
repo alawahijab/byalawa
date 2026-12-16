@@ -5,8 +5,10 @@
 (function (global) {
   'use strict';
 
-  const DB_KEY = 'alawa_db_v1';
+  const DB_KEY = 'alawa_db_v1';            // toko asli (terhubung ke website)
+  const TRIAL_KEY = 'alawa_db_trial_v1';   // akun coba / trial (tidak pernah dipublish)
   const SESSION_KEY = 'alawa_session_v1';
+  const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
   /* ---------- Helpers ---------- */
   const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -240,11 +242,16 @@
   /* ---------- Store ---------- */
   const DB = {
     data: null,
+    key: DB_KEY,
 
     async init() {
-      const raw = localStorage.getItem(DB_KEY);
-      if (raw) {
-        try { this.data = JSON.parse(raw); } catch { this.data = null; }
+      // sesi akun coba -> buka data trial; selain itu toko asli
+      const s = readJSON(SESSION_KEY);
+      this.key = s && s.store === 'trial' && s.exp > Date.now() && localStorage.getItem(TRIAL_KEY) ? TRIAL_KEY : DB_KEY;
+      this.data = readJSON(this.key);
+      if (!this.data) {
+        this.key = DB_KEY;
+        this.data = readJSON(DB_KEY);
       }
       if (!this.data) {
         this.data = seed();
@@ -256,7 +263,21 @@
       return this.data;
     },
 
-    save() { localStorage.setItem(DB_KEY, JSON.stringify(this.data)); },
+    save() { localStorage.setItem(this.key, JSON.stringify(this.data)); },
+
+    /* ---------- Akun coba (trial) ---------- */
+    isTrial() { return this.key === TRIAL_KEY; },
+    hasTrial() { return !!localStorage.getItem(TRIAL_KEY); },
+    /* Data sekarang (beserta akunnya) dipindah jadi akun coba.
+       Toko asli dibuat kosong: profil toko, WhatsApp, kategori & koneksi website tetap. */
+    moveToTrial() {
+      if (this.isTrial() || this.hasTrial()) throw new Error('Akun coba sudah ada');
+      const trial = JSON.parse(JSON.stringify(this.data));
+      delete trial.settings.github; // akun coba tidak boleh mengubah website
+      localStorage.setItem(TRIAL_KEY, JSON.stringify(trial));
+      this.data.users = [];
+      this.clearData();
+    },
 
     /* Kosongkan isi toko. Akun, profil toko & kategori tetap disimpan. */
     clearData() {
@@ -335,16 +356,27 @@
     /* ---------- Auth ---------- */
     needsSetup() { return !this.data.users || this.data.users.length === 0; },
     async createOwner(name, username, password) {
-      if (!this.needsSetup()) throw new Error('Akun pemilik sudah ada');
+      if (this.isTrial() || !this.needsSetup()) throw new Error('Akun pemilik sudah ada');
+      const trial = readJSON(TRIAL_KEY);
+      if (trial && (trial.users || []).some((x) => x.username.toLowerCase() === username.trim().toLowerCase()))
+        throw new Error('Username ini sudah dipakai akun coba. Pakai username lain.');
       this.data.users = [{ id: uid('u'), name: name.trim(), username: username.trim(), role: 'owner', passHash: await hash(password) }];
       this.save();
       return this.login(username, password);
     },
     async login(username, password) {
-      const u = this.data.users.find((x) => x.username.toLowerCase() === String(username).trim().toLowerCase());
-      if (!u) return null;
-      if (u.passHash !== (await hash(password))) return null;
-      const session = { userId: u.id, name: u.name, role: u.role, username: u.username, exp: Date.now() + 1000 * 60 * 60 * 12 };
+      // cari di toko asli dulu, lalu di akun coba
+      const name = String(username).trim().toLowerCase(), ph = await hash(password);
+      const stores = [[DB_KEY, readJSON(DB_KEY)], [TRIAL_KEY, readJSON(TRIAL_KEY)]];
+      let found = null;
+      for (const [key, data] of stores) {
+        const u = data && (data.users || []).find((x) => x.username.toLowerCase() === name && x.passHash === ph);
+        if (u) { found = { key, data, u }; break; }
+      }
+      if (!found) return null;
+      const { u } = found;
+      this.key = found.key; this.data = found.data;
+      const session = { userId: u.id, name: u.name, role: u.role, username: u.username, store: found.key === TRIAL_KEY ? 'trial' : 'main', exp: Date.now() + 1000 * 60 * 60 * 12 };
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       return session;
     },
@@ -355,7 +387,7 @@
         return s;
       } catch { return null; }
     },
-    logout() { localStorage.removeItem(SESSION_KEY); },
+    logout() { localStorage.removeItem(SESSION_KEY); this.key = DB_KEY; this.data = readJSON(DB_KEY) || this.data; },
     hash
   };
 

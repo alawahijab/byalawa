@@ -184,6 +184,7 @@
     return g;
   }
   function scheduleAutoPublish() {
+    if (DB.isTrial()) return; // akun coba tidak pernah mengubah website
     const g = ghConf();
     if (!g.token) return;
     clearTimeout(autoT);
@@ -306,6 +307,12 @@
   }
   function setupLayout() {
     showMe();
+    if (DB.isTrial()) {
+      const bar = document.createElement('div');
+      bar.className = 'trial-bar';
+      bar.innerHTML = '<b>AKUN COBA</b> Data di sini hanya untuk latihan dan tidak pernah tampil di website.';
+      $('#view').before(bar);
+    }
     $('#userRole').textContent = ROLE_LABEL[ROLE] || ROLE;
     $$('#sideNav a[data-role]').forEach((a) => { if (!a.dataset.role.split(',').includes(ROLE)) a.remove(); });
     $$('#sideNav .side-label').forEach((l) => { const n = l.nextElementSibling; if (!n || n.tagName !== 'A') l.remove(); });
@@ -388,7 +395,7 @@
 
     const greet = (() => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; })();
 
-    const needConnect = isOwner && !ghConf().token;
+    const needConnect = isOwner && !DB.isTrial() && !ghConf().token;
     view.innerHTML = `
       ${needConnect ? `<form class="card connect-card" id="connectForm">
         <div><h3>Hubungkan dashboard ke website</h3>
@@ -1694,6 +1701,11 @@
         <div class="set-intro"><h3>Mulai dari data kosong</h3><p>Hapus semua produk, pesanan, keuangan, stok & reseller (termasuk data contoh). Akun, profil toko, WhatsApp & kategori tetap ada.</p></div>
         <div class="set-fields"><p class="field-hint" style="margin:0 0 10px">Sebelum dikosongkan, file backup otomatis diunduh dulu. Website juga ikut kosong sampai kamu menambah produk.</p>
           <div><button type="button" class="btn btn-danger" data-action="clearData">Kosongkan data</button></div></div>
+      </section>` : ''}
+      ${isOwner && !DB.isTrial() && !DB.hasTrial() ? `<section class="set-section danger-zone">
+        <div class="set-intro"><h3>Jadikan akun coba & buat toko baru</h3><p>Akun ini beserta semua datanya dipindah menjadi <b>akun coba</b> untuk latihan. Lalu kamu membuat akun owner baru dengan toko yang kosong.</p></div>
+        <div class="set-fields"><p class="field-hint" style="margin:0 0 10px">Akun coba tetap bisa dibuka dengan username & password yang sekarang, tapi tidak pernah mengubah website. Profil toko, WhatsApp, kategori & koneksi website ikut ke toko baru.</p>
+          <div><button type="button" class="btn btn-danger" data-action="moveToTrial">Jadikan akun coba</button></div></div>
       </section>` : ''}`;
     if (t === 'kategori') body = `
       <div class="set-form">
@@ -1818,6 +1830,12 @@
 
   ACTIONS.downloadCatalog = () => download('catalog.json', JSON.stringify(DB.publicCatalog(), null, 2));
   ACTIONS.downloadStatus = async () => download('status.json', JSON.stringify(await DB.publicStatus()));
+  ACTIONS.moveToTrial = async () => {
+    if (!(await confirmDlg(`Akun <b>${esc(session.username)}</b> dan semua datanya akan menjadi <b>akun coba</b>.<br><br>Setelah ini kamu diminta membuat <b>akun owner baru</b> untuk toko asli yang masih kosong. Lanjutkan?`, 'Lanjutkan'))) return;
+    ACTIONS.backup();
+    DB.moveToTrial();
+    DB.logout(); location.hash = 'login'; location.reload();
+  };
   ACTIONS.clearData = async () => {
     const n = D().products.length, o = D().orders.length;
     if (!(await confirmDlg(`Hapus <b>${n} produk</b>, <b>${o} pesanan</b>, serta semua data keuangan, stok & reseller?<br><br>File backup akan diunduh dulu. Akun, profil toko & kategori tetap ada.`, 'Kosongkan'))) return;
@@ -1829,7 +1847,7 @@
   ACTIONS.backup = () => download(`alawa-backup-${todayISO()}.json`, JSON.stringify(D()));
   /* Backup otomatis seminggu sekali (owner) -> file masuk folder Download */
   const BK = 'alawa_last_backup_v1';
-  if (isOwner) {
+  if (isOwner && !DB.isTrial()) {
     const last = +localStorage.getItem(BK);
     if (!last) localStorage.setItem(BK, Date.now());
     else if (Date.now() - last > 7 * 864e5) setTimeout(() => {
