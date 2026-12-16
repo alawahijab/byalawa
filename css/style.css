@@ -268,11 +268,13 @@ select { border: 1px solid var(--line); background: #fff; border-radius: 999px; 
 /* ---------- Pesanan Saya / Lacak pesanan ---------- */
 .small { font-size: .85rem; }
 .nav-track { color: var(--brand); }
-.track-form { display: grid; gap: 8px; padding: 14px 0 16px; border-bottom: 1px solid var(--line); }
+.track-wrap { display: grid; grid-template-columns: 1fr 1fr; gap: 50px; align-items: start; }
+.track-wrap .muted { margin: 0 0 16px; }
+.track-form { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; }
+@media (max-width: 900px) { .track-wrap { grid-template-columns: 1fr; gap: 24px; } .track-form { grid-template-columns: 1fr; } }
 .track-form p { margin: 0 0 4px; }
 .track-form input { border: 1px solid var(--line); border-radius: 10px; padding: .6em .85em; outline: none; width: 100%; }
 .track-form input:focus { border-color: var(--brand); }
-#trackResult:not(:empty) { padding: 16px 0; border-bottom: 1px solid var(--line); }
 .track-card { background: var(--cream); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
 .track-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .track-head small, .my-order small { display: block; color: var(--ink-2); font-size: .78rem; font-weight: 400; }
@@ -297,13 +299,10 @@ select { border: 1px solid var(--line); background: #fff; border-radius: 999px; 
 .track-total { display: flex; align-items: baseline; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
 .track-total span { flex: 1; }
 .track-total small { color: var(--ink-2); }
+.track-placeholder { border: 1px dashed var(--line); border-radius: 12px; padding: 40px 20px; text-align: center; color: var(--ink-2); font-size: .9rem; }
 .track-empty { background: var(--low-bg); color: var(--low); padding: 12px 14px; border-radius: 10px; font-size: .88rem; }
-.my-orders { padding: 16px 0; }
-.my-orders h4, .profile-box summary { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; margin: 0 0 10px; }
-.my-order { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-bottom: 8px; cursor: pointer; }
+.my-orders { padding: 24px 0 0; }
+.my-orders h4, .my-order { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-bottom: 8px; cursor: pointer; }
 .my-order:hover { border-color: var(--ink-2); }
 .my-order.pending { cursor: default; }
-.profile-box { border-top: 1px solid var(--line); padding: 14px 0; }
-.profile-box summary { cursor: pointer; font-size: 1rem; }
-.profile-box form { margin-top: 10px; }
 .footer-bottom a:hover { color: #fff; }

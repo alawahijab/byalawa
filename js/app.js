@@ -1,7 +1,7 @@
 /* =========================================================
    ALAWA — Router satu halaman
    index.html          -> Toko / katalog
-   index.html#lacak    -> Toko + panel "Pesanan Saya"
+   index.html#lacak    -> Toko, langsung ke bagian "Cek Status Pesanan"
    index.html#login    -> Login admin
    index.html#admin/…  -> Dashboard admin (wajib login)
    ========================================================= */

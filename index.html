@@ -52,9 +52,6 @@
         <button class="icon-btn" id="searchToggle" aria-label="Cari">
           <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
         </button>
-        <button class="icon-btn" id="accountOpen" aria-label="Pesanan saya" title="Pesanan Saya">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.2-4 4.3-6 8-6s6.8 2 8 6"/></svg>
-        </button>
         <button class="icon-btn cart-btn" id="cartOpen" aria-label="Keranjang">
           <svg viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
           <span class="cart-count" id="cartCount">0</span>
@@ -194,6 +191,26 @@
     </div>
   </section>
 
+  <section class="section" id="lacak">
+    <div class="container track-wrap">
+      <div>
+        <p class="eyebrow">Lacak Pesanan</p>
+        <h2>Cek Status Pesanan</h2>
+        <p class="muted">Masukkan kode pesanan (mis. <b>ALW-0123</b> atau <b>WEB-XXXXXX</b> dari chat WhatsApp) dan nomor WhatsApp yang dipakai saat memesan.</p>
+        <form class="track-form" id="trackForm">
+          <input name="code" placeholder="Kode pesanan" required autocomplete="off" />
+          <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" />
+          <button class="btn btn-primary" type="submit">Cek Status</button>
+        </form>
+        <div class="my-orders" id="myOrdersBox" hidden>
+          <h4>Pesanan terakhir dari perangkat ini</h4>
+          <div id="myOrders"></div>
+        </div>
+      </div>
+      <div id="trackResult"><div class="track-placeholder">Status, timeline pengiriman &amp; nomor resi pesanan akan tampil di sini.</div></div>
+    </div>
+  </section>
+
   <footer class="footer">
     <div class="container footer-inner">
       <div>
@@ -271,38 +288,6 @@
     </div>
   </aside>
 
-  <!-- Drawer Pesanan Saya / lacak pesanan -->
-  <aside class="drawer" id="accountDrawer" hidden>
-    <div class="modal-backdrop" data-close-acc></div>
-    <div class="drawer-panel">
-      <div class="drawer-head">
-        <h3>Pesanan Saya</h3>
-        <button class="modal-close static" data-close-acc aria-label="Tutup">×</button>
-      </div>
-      <div class="drawer-body">
-        <form class="track-form" id="trackForm">
-          <p class="muted small">Masukkan kode pesanan (mis. <b>ALW-0123</b> atau <b>WEB-XXXXXX</b> dari chat WhatsApp) dan nomor WhatsApp yang dipakai saat memesan.</p>
-          <input name="code" placeholder="Kode pesanan" required autocomplete="off" />
-          <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" />
-          <button class="btn btn-primary btn-block" type="submit">Cek Status</button>
-        </form>
-        <div id="trackResult"></div>
-        <div class="my-orders">
-          <h4>Riwayat di perangkat ini</h4>
-          <div id="myOrders"></div>
-        </div>
-        <details class="profile-box">
-          <summary>Data saya (untuk isi otomatis saat checkout)</summary>
-          <form class="form compact" id="profileForm">
-            <input name="name" placeholder="Nama" />
-            <input name="phone" placeholder="No. WhatsApp" inputmode="tel" />
-            <input name="city" placeholder="Kota / alamat singkat" />
-            <button class="btn btn-ghost btn-block" type="submit">Simpan</button>
-          </form>
-        </details>
-      </div>
-    </div>
-  </aside>
 
   <div class="toast" id="shopToast"></div>
 

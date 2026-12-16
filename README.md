@@ -5,7 +5,7 @@ Aplikasi satu halaman (HTML, CSS, JS murni, tanpa build). Semua ada di **`index.
 | Alamat | Isi |
 |---|---|
 | `index.html` | Toko/katalog: filter kategori & warna, cari, status stok per warna, keranjang, pesan via WhatsApp, form reseller |
-| `index.html#lacak` | Panel **Pesanan Saya**: pelanggan cek status pesanan (kode pesanan + no. WA), riwayat pesanan di HP-nya |
+| `index.html#lacak` | Bagian **Cek Status Pesanan** di halaman katalog (kode pesanan + no. WA), plus pesanan terakhir dari HP-nya |
 | `index.html#login` | Login admin |
 | `index.html#admin/dashboard` | Dashboard: Dashboard, Pesanan, Produk, Inventori, Keuangan, Laporan, Reseller, Pengaturan |
 

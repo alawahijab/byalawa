@@ -378,7 +378,8 @@
   async function renderMyOrders() {
     const list = myOrders();
     const box = $('#myOrders');
-    if (!list.length) { box.innerHTML = '<p class="muted small">Belum ada pesanan dari perangkat ini.</p>'; return; }
+    $('#myOrdersBox').hidden = !list.length;
+    if (!list.length) return;
     box.innerHTML = '<p class="muted small">Memuat status…</p>';
     const rows = await Promise.all(list.map(async (m) => ({ m, o: await findOrder(m.code, m.phone) })));
     box.innerHTML = rows.map(({ m, o }) => o ? `
@@ -399,16 +400,12 @@
     out.innerHTML = o ? orderCard(o) : `<div class="track-empty">Pesanan <b>${esc(code)}</b> belum ditemukan. Pastikan kode & nomor WhatsApp sama seperti saat memesan. Pesanan baru akan muncul setelah dikonfirmasi admin.</div>`;
   }
 
-  function openAccount() {
-    const pr = profile(), pf = $('#profileForm'), tf = $('#trackForm');
-    ['name', 'phone', 'city'].forEach((k) => (pf[k].value = pr[k] || ''));
+  /* Bagian "Cek Status Pesanan" ada di halaman katalog (#lacak) */
+  function openAccount(smooth) {
+    const pr = profile(), tf = $('#trackForm');
     if (!tf.phone.value && pr.phone) tf.phone.value = pr.phone;
-    $('#accountDrawer').hidden = false; document.body.style.overflow = 'hidden';
     renderMyOrders();
-  }
-  function closeAccount() {
-    $('#accountDrawer').hidden = true; document.body.style.overflow = '';
-    if (location.hash === '#lacak') history.replaceState(null, '', location.pathname + location.search);
+    $('#lacak').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
   }
 
   /* ---------- Toast ---------- */
@@ -480,23 +477,16 @@
       if (rm) { cart.splice(rm.dataset.remove, 1); saveCart(); }
     });
     $('#checkoutForm').addEventListener('submit', checkout);
-    $('#accountOpen').addEventListener('click', openAccount);
-    document.querySelectorAll('a[href="#lacak"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); $('#nav').classList.remove('open'); openAccount(); }));
-    $('#accountDrawer').addEventListener('click', (e) => {
-      if (e.target.closest('[data-close-acc]')) return closeAccount();
+    document.querySelectorAll('a[href="#lacak"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); closeMobileNav(); openAccount(true); }));
+    $('#lacak').addEventListener('click', (e) => {
       const t = e.target.closest('[data-track]');
-      if (t) { $('#trackForm').code.value = t.dataset.track; $('#trackForm').phone.value = t.dataset.phone; track(t.dataset.track, t.dataset.phone); $('#trackResult').scrollIntoView({ behavior: 'smooth' }); }
+      if (t) { $('#trackForm').code.value = t.dataset.track; $('#trackForm').phone.value = t.dataset.phone; track(t.dataset.track, t.dataset.phone); if (innerWidth < 900) $('#trackResult').scrollIntoView({ behavior: 'smooth' }); }
       const c = e.target.closest('[data-copy]');
       if (c) { navigator.clipboard?.writeText(c.dataset.copy); toast('Nomor resi disalin'); }
     });
     $('#trackForm').addEventListener('submit', (e) => { e.preventDefault(); track(e.target.code.value.trim(), e.target.phone.value.trim()); });
-    $('#profileForm').addEventListener('submit', (e) => {
-      e.preventDefault();
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(Object.fromEntries(new FormData(e.target))));
-      toast('Data tersimpan di perangkat ini');
-    });
     $('#resellerForm').addEventListener('submit', resellerSubmit);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#shopApp').hidden) { closeModal(); closeCart(); closeAccount(); } });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#shopApp').hidden) { closeModal(); closeCart(); } });
   }
 
   /* ---------- Start ---------- */
