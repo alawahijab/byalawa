@@ -15,11 +15,13 @@
   let current = null; // { product, color }
 
   /* ---------- Load data ----------
-     1. Jika admin sedang login di browser ini -> pakai data lokal (preview langsung).
+     1. Jika owner/admin toko asli sedang login di browser ini -> pakai data lokal (preview langsung).
      2. Selain itu coba data/catalog.json (hasil "Publish" dari dashboard).
      3. Fallback ke data lokal / demo. */
   async function load() {
-    if (!DB.session()) {
+    const s = DB.session();
+    // pratinjau lokal hanya untuk toko asli; akun coba selalu melihat website yang sebenarnya
+    if (!s || s.store === 'trial') {
       try {
         const res = await fetch('data/catalog.json', { cache: 'no-store' });
         if (res.ok) { catalog = await res.json(); source = 'json'; return; }
@@ -518,6 +520,7 @@
   const ready = load().then(() => { renderAll(); bind(); });
 
   window.ShopApp = {
+    ready,
     /* dipanggil saat kembali dari dashboard: muat ulang data terbaru */
     reload: () => ready.then(load).then(() => { statusCache = null; renderAll(); }),
     openAccount: () => ready.then(openAccount)

@@ -113,5 +113,12 @@
   }
 
   window.addEventListener('hashchange', apply);
-  apply();
+
+  // Tampilkan halaman setelah isi pertama selesai dirender + font termuat (maks. ±1,5 detik menunggu font)
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  apply()
+    .then(() => (mode === 'shop' ? ShopApp.ready : null))
+    .then(() => Promise.race([document.fonts ? document.fonts.ready : null, wait(1500)]))
+    .catch(() => {})
+    .then(() => document.documentElement.classList.toggle('booting', false));
 })();
