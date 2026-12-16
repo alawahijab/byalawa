@@ -1689,7 +1689,12 @@
           </div>
         </section>
         <div class="set-actions"><button class="btn btn-primary" type="submit">Simpan perubahan</button></div>
-      </form>`;
+      </form>
+      ${isOwner ? `<section class="set-section danger-zone">
+        <div class="set-intro"><h3>Mulai dari data kosong</h3><p>Hapus semua produk, pesanan, keuangan, stok & reseller (termasuk data contoh). Akun, profil toko, WhatsApp & kategori tetap ada.</p></div>
+        <div class="set-fields"><p class="field-hint" style="margin:0 0 10px">Sebelum dikosongkan, file backup otomatis diunduh dulu. Website juga ikut kosong sampai kamu menambah produk.</p>
+          <div><button type="button" class="btn btn-danger" data-action="clearData">Kosongkan data</button></div></div>
+      </section>` : ''}`;
     if (t === 'kategori') body = `
       <div class="set-form">
         <section class="set-section">
@@ -1813,6 +1818,14 @@
 
   ACTIONS.downloadCatalog = () => download('catalog.json', JSON.stringify(DB.publicCatalog(), null, 2));
   ACTIONS.downloadStatus = async () => download('status.json', JSON.stringify(await DB.publicStatus()));
+  ACTIONS.clearData = async () => {
+    const n = D().products.length, o = D().orders.length;
+    if (!(await confirmDlg(`Hapus <b>${n} produk</b>, <b>${o} pesanan</b>, serta semua data keuangan, stok & reseller?<br><br>File backup akan diunduh dulu. Akun, profil toko & kategori tetap ada.`, 'Kosongkan'))) return;
+    ACTIONS.backup();
+    DB.clearData(); save(); updateBadges();
+    toast('Data sudah kosong. Silakan tambahkan produk kamu.');
+    location.hash = 'admin/produk';
+  };
   ACTIONS.backup = () => download(`alawa-backup-${todayISO()}.json`, JSON.stringify(D()));
   /* Backup otomatis seminggu sekali (owner) -> file masuk folder Download */
   const BK = 'alawa_last_backup_v1';

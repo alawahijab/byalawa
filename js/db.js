@@ -250,12 +250,19 @@
         this.data = seed();
         // Tidak ada akun bawaan: akun pemilik dibuat sendiri saat pertama kali membuka dashboard
         this.data.users = [];
-        this.save();
+        // Toko baru mulai kosong (tanpa produk/pesanan contoh)
+        this.clearData();
       }
       return this.data;
     },
 
     save() { localStorage.setItem(DB_KEY, JSON.stringify(this.data)); },
+
+    /* Kosongkan isi toko. Akun, profil toko & kategori tetap disimpan. */
+    clearData() {
+      Object.assign(this.data, { products: [], orders: [], expenses: [], incomes: [], stockMoves: [], resellers: [], orderSeq: 1 });
+      this.save();
+    },
 
     async reset() { localStorage.removeItem(DB_KEY); this.data = null; return this.init(); },
 

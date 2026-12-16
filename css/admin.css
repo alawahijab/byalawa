@@ -325,3 +325,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .connect-card p { margin: 0; font-size: .88rem; }
 .connect-card a { color: var(--brand); text-decoration: underline; font-weight: 600; }
 @media (max-width: 760px) { .connect-card { grid-template-columns: 1fr; } }
+
+/* Zona bahaya di Pengaturan */
+.danger-zone { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
+.danger-zone h3 { color: var(--out); }

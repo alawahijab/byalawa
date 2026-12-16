@@ -141,6 +141,9 @@
       (tags.length || state.color || state.q ? '<button class="link-btn reset" data-reset>Tampilkan semua</button>' : '');
     updateNav();
     $('#emptyState').hidden = list.length > 0;
+    $('#emptyState p').textContent = catalog.products.length
+      ? 'Produk tidak ditemukan. Coba ubah filter atau kata kunci.'
+      : 'Koleksi baru segera hadir. Hubungi kami lewat WhatsApp untuk info produk terbaru.';
     $('#productGrid').innerHTML = list.map((p) => {
       const color = state.color && p.colors.some((c) => c.name === state.color) ? state.color : p.colors[0]?.name;
       const st = status(totalStock(p), p.minStock);
