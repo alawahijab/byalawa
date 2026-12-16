@@ -1718,7 +1718,7 @@
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th></th></tr></thead>
         <tbody>${D().users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span></td>
-          <td class="actions"><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
+          <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editUser" data-id="${u.id}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
           ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}</tbody>
       </table></div>`;
     view.innerHTML = `
@@ -1839,25 +1839,38 @@
     if (!(await confirmDlg(`Hapus kategori biaya <b>${esc(c.name)}</b>? Catatan lama tetap tersimpan.`))) return;
     D().expenseCategories.splice(i, 1); save(); render();
   };
-  ACTIONS.newUser = () => {
+  ACTIONS.newUser = () => userForm();
+  ACTIONS.editUser = ({ id }) => userForm(D().users.find((x) => x.id === id));
+  function userForm(u) {
+    const self = u && u.id === session.userId;
+    const opt = (v, l) => `<option value="${v}" ${u && u.role === v ? 'selected' : ''}>${l}</option>`;
     const dlg = openModal({
-      title: 'Tambah Pengguna',
+      title: u ? 'Edit Pengguna' : 'Tambah Pengguna',
       body: `<form class="form" id="userForm"><div class="form-grid">
-        <label class="field">Nama<input class="input" name="name" required /></label>
-        <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" /></label>
-        <label class="field">Peran<select class="select" name="role"><option value="admin">Admin</option><option value="staff">Staff Gudang</option><option value="owner">Owner</option></select></label>
-        <label class="field">Password (min. 8)<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" /></label>
+        <label class="field">Nama<input class="input" name="name" required value="${esc(u ? u.name : '')}" /></label>
+        <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" value="${esc(u ? u.username : '')}" /></label>
+        <label class="field">Peran<select class="select" name="role" ${self ? 'disabled' : ''}>${opt('admin', 'Admin')}${opt('staff', 'Staff Gudang')}${opt('owner', 'Owner')}</select>
+          ${self ? '<span class="field-hint">Peran akun sendiri tidak bisa diubah.</span>' : ''}</label>
+        ${u ? '' : '<label class="field">Password (min. 8)<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" /></label>'}
       </div></form>`,
       foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="saveUser">Simpan</button>`
     });
     $('#saveUser', dlg).onclick = async () => {
       const f = $('#userForm', dlg); if (!f.reportValidity()) return;
       const d = Object.fromEntries(new FormData(f));
-      if (D().users.some((u) => u.username.toLowerCase() === d.username.toLowerCase())) return toast('Username sudah dipakai', 'error');
-      D().users.push({ id: uid('u'), name: d.name, username: d.username, role: d.role, passHash: await Alawa.hash(d.password) });
-      save(); toast('Pengguna ditambahkan'); closeModal(); render();
+      if (D().users.some((x) => x !== u && x.username.toLowerCase() === d.username.toLowerCase())) return toast('Username sudah dipakai', 'error');
+      if (u) {
+        const role = self ? u.role : d.role;
+        if (u.role === 'owner' && role !== 'owner' && D().users.filter((x) => x.role === 'owner').length < 2) return toast('Minimal harus ada satu Owner', 'error');
+        Object.assign(u, { name: d.name, username: d.username, role });
+        save(); toast('Pengguna diperbarui');
+      } else {
+        D().users.push({ id: uid('u'), name: d.name, username: d.username, role: d.role, passHash: await Alawa.hash(d.password) });
+        save(); toast('Pengguna ditambahkan');
+      }
+      closeModal(); render();
     };
-  };
+  }
   ACTIONS.resetUser = ({ id }) => {
     const u = D().users.find((x) => x.id === id);
     const dlg = openModal({
