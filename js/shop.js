@@ -48,11 +48,12 @@
     $('#aboutText').textContent = s.about;
     $('#footTagline').textContent = s.tagline;
     $('#footHours').textContent = s.hours;
-    $('#footCity').textContent = s.city ? 'Lokasi: ' + s.city : '';
+    $('#footCity').textContent = s.city || '';
+    $('#footCityRow').hidden = !s.city;
     $('#year').textContent = new Date().getFullYear();
     $('#footContact').innerHTML =
-      (s.whatsapp || []).map((w) => `<li><a href="https://wa.me/${esc(w.number)}" target="_blank" rel="noopener">WhatsApp ${esc(w.name)}</a></li>`).join('') +
-      (s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">Instagram @${esc(s.instagram)}</a></li>` : '');
+      (s.whatsapp || []).map((w) => `<li><a href="https://wa.me/${esc(w.number)}" target="_blank" rel="noopener">${ICON_WA}<span>${esc(w.name)}<small>${esc(prettyPhone(w.number))}</small></span></a></li>`).join('') +
+      (s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">${ICON_IG}<span>Instagram<small>@${esc(s.instagram)}</small></span></a></li>` : '');
     $('#adminSelect').innerHTML = (s.whatsapp || []).map((w, i) => `<option value="${i}">Kirim ke ${esc(w.name)}</option>`).join('');
     $('#adminSelect').hidden = (s.whatsapp || []).length < 2;
 
@@ -98,6 +99,9 @@
     $('#onlyAvailable').checked = state.onlyAvailable;
   }
   const closeMenus = () => $$('#nav .nav-dd.open').forEach((d) => { d.classList.toggle('open', false); $('.dd-toggle', d).setAttribute('aria-expanded', 'false'); });
+  const ICON_WA = '<svg viewBox="0 0 24 24" class="ico-fill"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 2.9 2.9 0 0 0-.9 2.2 5 5 0 0 0 1.1 2.7 11.5 11.5 0 0 0 4.4 3.9c1.6.7 2.3.8 3.1.6a2.7 2.7 0 0 0 1.8-1.2 2.2 2.2 0 0 0 .1-1.3c0-.1-.2-.2-.4-.3Z"/></svg>';
+  const ICON_IG = '<svg viewBox="0 0 24 24" class="ico-line"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>';
+  const prettyPhone = (n) => String(n).replace(/^62/, '0').replace(/(\d{4})(\d{4})(\d+)/, '$1-$2-$3');
   const closeMobileNav = () => $('#nav').classList.toggle('open', false);
   const goKatalog = () => { closeMobileNav(); closeMenus(); $('#katalog').scrollIntoView({ behavior: 'smooth' }); };
   function applyNav(changes) {
@@ -449,6 +453,15 @@
       }
     });
     document.addEventListener('click', (e) => { if (!e.target.closest('.nav-dd')) closeMenus(); });
+    // Desktop: hanya satu dropdown terbuka; tertutup saat kursor keluar
+    const desk = matchMedia('(hover: hover) and (min-width: 901px)');
+    const shut = (d) => { d.classList.toggle('open', false); $('.dd-toggle', d).setAttribute('aria-expanded', 'false'); };
+    $$('#nav .nav-dd').forEach((dd) => {
+      dd.addEventListener('mouseenter', () => { if (desk.matches) $$('#nav .nav-dd.open').forEach((o) => { if (o !== dd) shut(o); }); });
+      dd.addEventListener('mouseleave', () => { dd.classList.toggle('picked', false); if (desk.matches) shut(dd); });
+      // setelah memilih item, menu langsung tertutup walau kursor masih di atasnya
+      $('.dd-menu', dd).addEventListener('click', (e) => { if (e.target.closest('button')) { dd.classList.toggle('picked', true); shut(dd); } });
+    });
     $('#resultInfo').addEventListener('click', (e) => {
       if (e.target.closest('[data-reset]')) applyNav({ onlyAvailable: false, best: false, category: 'Semua' });
     });

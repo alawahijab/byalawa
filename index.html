@@ -176,7 +176,7 @@
         <label>Kota<input name="city" required /></label>
         <label>Nama toko / brand (opsional)<input name="store" /></label>
         <label>Program
-          <select name="type"><option>Reseller</option><option>Private Label</option></select>
+          <select name="type" required><option value="" disabled selected>Pilih program…</option><option value="Reseller">Reseller</option><option value="Private Label">Private Label</option></select>
         </label>
         <button class="btn btn-primary btn-block" type="submit">Kirim via WhatsApp</button>
       </form>
@@ -213,24 +213,25 @@
 
   <footer class="footer">
     <div class="container footer-inner">
-      <div>
+      <div class="foot-brand">
         <div class="logo logo-light"><span id="footBrand">ALAWA</span><small>Modest Wear</small></div>
         <p id="footTagline"></p>
-        <p class="foot-links"><a href="#tentang">Tentang ALAWA</a> · <a href="#standard">Kualitas Bahan</a> · <a href="#reseller">Kemitraan</a></p>
+        <nav class="foot-links"><a href="#tentang">Tentang ALAWA</a><a href="#standard">Kualitas Bahan</a><a href="#reseller">Kemitraan</a></nav>
       </div>
       <div>
         <h4>Hubungi Kami</h4>
-        <ul id="footContact"></ul>
+        <ul class="foot-list" id="footContact"></ul>
       </div>
       <div>
         <h4>Jam Operasional</h4>
-        <p id="footHours"></p>
-        <p id="footCity"></p>
+        <ul class="foot-list">
+          <li><svg viewBox="0 0 24 24" class="ico-line"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="footHours"></span></li>
+          <li id="footCityRow"><svg viewBox="0 0 24 24" class="ico-line"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21Z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="footCity"></span></li>
+        </ul>
       </div>
     </div>
     <div class="container footer-bottom">
       <span>© <span id="year"></span> ALAWA Modest Wear</span>
-      <span><a href="#lacak">Cek status pesanan</a> · <a href="#login" class="admin-link">Masuk Admin</a></span>
     </div>
   </footer>
 
