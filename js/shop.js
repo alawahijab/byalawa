@@ -96,6 +96,7 @@
     set('ready', state.onlyAvailable && !state.best);
     set('best', state.best);
     set('cat', state.category !== 'Semua');
+    set('home', !state.onlyAvailable && !state.best && state.category === 'Semua');
     $('#onlyAvailable').checked = state.onlyAvailable;
   }
   const closeMenus = () => $$('#nav .nav-dd.open').forEach((d) => { d.classList.toggle('open', false); $('.dd-toggle', d).setAttribute('aria-expanded', 'false'); });
@@ -437,6 +438,15 @@
     $('#searchToggle').addEventListener('click', () => { location.hash = 'katalog'; setTimeout(() => $('#searchInput').focus(), 300); });
     $('#shopMenuToggle').addEventListener('click', () => $('#nav').classList.toggle('open'));
     $$('#nav a').forEach((a) => a.addEventListener('click', () => { closeMobileNav(); closeMenus(); }));
+    // Home: hapus semua filter lalu kembali ke atas
+    $('#nav [data-nav="home"]').addEventListener('click', (e) => {
+      e.preventDefault();
+      Object.assign(state, { onlyAvailable: false, best: false, category: 'Semua', color: null, q: '' });
+      $('#searchInput').value = '';
+      renderFilters(); renderGrid();
+      history.replaceState(null, '', location.pathname + location.search);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
     $('#nav').addEventListener('click', (e) => {
       const t = e.target.closest('button'); if (!t) return;
       if (t.classList.contains('dd-toggle')) {

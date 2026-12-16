@@ -57,7 +57,8 @@ h3 { font-size: 1.4rem; }
 .nav > a, .nav-link { font-size: .92rem; letter-spacing: .05em; position: relative; background: none; border: 0; padding: 0; cursor: pointer; color: inherit; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .nav > a::after, .nav-link::after { content: ''; position: absolute; left: 0; bottom: -4px; height: 1px; width: 0; background: currentColor; transition: .25s; }
 .nav > a:hover::after, .nav-link:hover::after, .nav-link.active::after { width: 100%; }
-.nav-link.active { color: var(--brand); }
+.nav-link.active, .nav > a.active { color: var(--brand); }
+.nav > a.active::after { width: 100%; }
 .chev { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 .nav-dd { position: relative; }
 .nav-dd::before { content: ''; position: absolute; left: -10px; right: -10px; top: 100%; height: 18px; } /* jembatan hover */
