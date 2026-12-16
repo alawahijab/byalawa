@@ -1618,26 +1618,42 @@
     const tabs = [['toko', 'Profil toko'], ['kategori', 'Kategori'], ['akun', 'Akun saya'], ...(isOwner ? [['users', 'Pengguna']] : []), ['publish', 'Publish website'], ['backup', 'Backup data']];
     let body = '';
     if (t === 'toko') body = `
-      <form class="form" id="storeForm">
-        <div class="form-grid">
-          <label class="field">Nama toko<input class="input" name="storeName" value="${esc(s.storeName)}" required /></label>
-          <label class="field">Sub judul<input class="input" name="subtitle" value="${esc(s.subtitle)}" /></label>
-          <label class="field full">Tagline (judul hero)<input class="input" name="tagline" value="${esc(s.tagline)}" /></label>
-          <label class="field full">Teks hero<textarea class="input" name="heroText" rows="2">${esc(s.heroText)}</textarea></label>
-          <label class="field full">Pengumuman (bar atas)<input class="input" name="announcement" value="${esc(s.announcement)}" /></label>
-          <label class="field full">Tentang brand<textarea class="input" name="about" rows="3">${esc(s.about)}</textarea></label>
-          <label class="field">Kota<input class="input" name="city" value="${esc(s.city)}" /></label>
-          <label class="field">Jam operasional<input class="input" name="hours" value="${esc(s.hours)}" /></label>
-          <label class="field">Instagram (tanpa @)<input class="input" name="instagram" value="${esc(s.instagram)}" /></label>
-          <label class="field">Gratis ongkir minimal (pcs, 0 = tidak ada)<input class="input" type="number" min="0" name="freeShipMin" value="${s.freeShipMin}" /></label>
-          <label class="field">Batas stok menipis default<input class="input" type="number" min="0" name="lowStockDefault" value="${s.lowStockDefault}" /></label>
-        </div>
-        <div class="field">Admin WhatsApp (tujuan pesanan)
-          <div id="waList"></div>
-          <button type="button" class="btn btn-ghost btn-sm" id="addWa" style="justify-self:start">+ Tambah admin</button>
-          <span class="field-hint">Format nomor: 628xxxxxxxxxx (tanpa + atau 0 di depan).</span>
-        </div>
-        <div><button class="btn btn-primary" type="submit">Simpan perubahan</button></div>
+      <form class="set-form" id="storeForm">
+        <section class="set-section">
+          <div class="set-intro"><h3>WhatsApp admin</h3><p>Tujuan pesanan dari keranjang dan pendaftaran reseller / kemitraan. Nomor paling atas menjadi tujuan utama.</p></div>
+          <div class="set-fields">
+            <div class="wa-head"><span>Nama admin</span><span>Nomor WhatsApp</span><span></span></div>
+            <div id="waList"></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="addWa">+ Tambah admin</button>
+          </div>
+        </section>
+        <section class="set-section">
+          <div class="set-intro"><h3>Identitas toko</h3><p>Nama dan teks yang tampil di halaman depan website.</p></div>
+          <div class="set-fields form-grid">
+            <label class="field">Nama toko<input class="input" name="storeName" value="${esc(s.storeName)}" required /></label>
+            <label class="field">Sub judul<input class="input" name="subtitle" value="${esc(s.subtitle)}" /></label>
+            <label class="field full">Tagline (judul besar)<input class="input" name="tagline" value="${esc(s.tagline)}" /></label>
+            <label class="field full">Teks di bawah judul<textarea class="input" name="heroText" rows="2">${esc(s.heroText)}</textarea></label>
+            <label class="field full">Pengumuman (bar paling atas)<input class="input" name="announcement" value="${esc(s.announcement)}" placeholder="Kosongkan bila tidak ada" /></label>
+            <label class="field full">Tentang brand<textarea class="input" name="about" rows="3">${esc(s.about)}</textarea></label>
+          </div>
+        </section>
+        <section class="set-section">
+          <div class="set-intro"><h3>Kontak & operasional</h3><p>Tampil di bagian bawah (footer) website.</p></div>
+          <div class="set-fields form-grid">
+            <label class="field">Kota<input class="input" name="city" value="${esc(s.city)}" /></label>
+            <label class="field">Instagram (tanpa @)<input class="input" name="instagram" value="${esc(s.instagram)}" /></label>
+            <label class="field full">Jam operasional<input class="input" name="hours" value="${esc(s.hours)}" /></label>
+          </div>
+        </section>
+        <section class="set-section">
+          <div class="set-intro"><h3>Aturan toko</h3><p>Pengaturan untuk keranjang belanja dan peringatan stok.</p></div>
+          <div class="set-fields form-grid">
+            <label class="field">Gratis ongkir minimal (pcs)<input class="input" type="number" min="0" name="freeShipMin" value="${s.freeShipMin}" /><span class="field-hint">Isi 0 bila tidak ada promo gratis ongkir.</span></label>
+            <label class="field">Batas stok menipis (pcs)<input class="input" type="number" min="0" name="lowStockDefault" value="${s.lowStockDefault}" /><span class="field-hint">Untuk produk baru. Bisa diubah per produk.</span></label>
+          </div>
+        </section>
+        <div class="set-actions"><button class="btn btn-primary" type="submit">Simpan perubahan</button></div>
       </form>`;
     if (t === 'kategori') body = `
       <div class="grid grid-2">
@@ -1726,10 +1742,11 @@
     if (t === 'toko') {
       const wa = JSON.parse(JSON.stringify(s.whatsapp || []));
       const draw = () => {
-        $('#waList').innerHTML = wa.map((w, i) => `<div class="toolbar" style="margin-bottom:8px" data-wa="${i}">
-          <input class="input" data-k="name" value="${esc(w.name)}" placeholder="Nama admin" />
-          <input class="input grow" data-k="number" value="${esc(w.number)}" placeholder="628…" />
-          <button type="button" class="btn btn-ghost btn-sm" data-delwa="${i}">×</button></div>`).join('');
+        $('#waList').innerHTML = wa.map((w, i) => `<div class="wa-row" data-wa="${i}">
+          <input class="input" data-k="name" value="${esc(w.name)}" placeholder="mis. Admin ALAWA" />
+          <input class="input" data-k="number" value="${esc(w.number)}" placeholder="0817xxxxxxxx" inputmode="tel" />
+          <button type="button" class="btn btn-ghost btn-sm" data-delwa="${i}" title="Hapus">×</button></div>`).join('') ||
+          '<p class="field-hint">Belum ada nomor. Tambahkan minimal satu.</p>';
       };
       draw();
       $('#waList').addEventListener('input', (e) => { const r = e.target.closest('[data-wa]'); wa[+r.dataset.wa][e.target.dataset.k] = e.target.value; });

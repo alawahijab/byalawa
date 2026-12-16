@@ -27,7 +27,7 @@
       $('#shopApp').hidden = m !== 'shop';
       $('#loginApp').hidden = m !== 'login';
       $('#adminApp').hidden = m !== 'admin';
-      document.body.className = m;
+      document.body.className = 'mode-' + m; // jangan pakai nama class layout (mis. "admin")
       if (m === 'shop' && mode) ShopApp.reload();
       if (m === 'login') bindLogin();
       mode = m;

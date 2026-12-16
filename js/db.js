@@ -64,7 +64,7 @@
       heroText: 'Hijab premium dengan kain ringan, adem, dan mudah dibentuk — untuk kamu yang ingin tampil rapi sepanjang hari.',
       announcement: 'Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs',
       freeShipMin: 3,
-      whatsapp: [{ name: 'Admin ALAWA', number: '6287887843310' }],
+      whatsapp: [{ name: 'Admin ALAWA', number: '6281770921422' }],
       instagram: 'alawa.official',
       city: 'Bandung',
       hours: 'Senin – Sabtu, 09.00 – 17.00 WIB',

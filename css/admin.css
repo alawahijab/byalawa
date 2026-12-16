@@ -149,7 +149,24 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .badge.brand { background: var(--brand-soft); color: var(--brand-dark); }
 .badge.plain::before { display: none; }
 
-.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 4px; overflow-x: auto; }
+.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 4px; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; padding-bottom: 1px; }
+.tabs::-webkit-scrollbar { display: none; }
+
+/* Pengaturan: dibagi per bagian (judul kiri, isian kanan) */
+.set-form { display: grid; }
+.set-section { display: grid; grid-template-columns: 240px 1fr; gap: 32px; padding: 22px 0; border-bottom: 1px solid var(--line); }
+.set-section:first-child { padding-top: 6px; }
+.set-intro h3 { font-size: 1rem; margin-bottom: 4px; }
+.set-intro p { margin: 0; font-size: .84rem; color: var(--ink-3); line-height: 1.5; }
+.set-fields { min-width: 0; max-width: 720px; display: grid; gap: 10px; align-content: start; }
+.set-fields.form-grid { gap: 14px; }
+.set-fields > .btn { justify-self: start; }
+.set-actions { padding-top: 20px; display: flex; justify-content: flex-end; }
+.wa-row, .wa-head { display: grid; grid-template-columns: 1fr 1.3fr 38px; gap: 8px; align-items: center; }
+.wa-head { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+@media (max-width: 1000px) {
+  .set-section { grid-template-columns: 1fr; gap: 12px; }
+}
 .tab { border: 0; background: none; padding: 10px 16px; cursor: pointer; color: var(--ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 500; }
 .tab.active { color: var(--ink); border-color: var(--ink); }
 .seg { display: inline-flex; background: var(--bg); border-radius: 9px; padding: 3px; }
