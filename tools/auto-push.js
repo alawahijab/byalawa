@@ -19,15 +19,21 @@ const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8'
 const time = () => new Date().toLocaleTimeString('id-ID');
 const log = (msg) => console.log(`[${time()}] ${msg}`);
 
-let timer = null, busy = false, again = false;
+const bump = require('./bump-version');
+let timer = null, busy = false, again = false, ignoreUntil = 0;
 
 function sync() {
   if (busy) { again = true; return; }
   busy = true;
   try {
     git('add', '-A');
-    const changed = git('diff', '--cached', '--name-only');
+    let changed = git('diff', '--cached', '--name-only');
     if (!changed) return;
+    // css/js berubah -> perbarui nomor versi di index.html (cegah cache campur versi lama)
+    if (/^(css|js)\//m.test(changed)) {
+      ignoreUntil = Date.now() + WAIT; // perubahan index.html oleh bump tidak memicu ulang
+      bump(); git('add', 'index.html'); changed = git('diff', '--cached', '--name-only');
+    }
     const files = changed.split('\n').filter(Boolean);
     const label = files.length <= 3 ? files.join(', ') : `${files.slice(0, 3).join(', ')} +${files.length - 3} file`;
     git('commit', '-m', `Update otomatis: ${label}`);
@@ -64,6 +70,7 @@ console.log('==============================================');
 
 fs.watch(ROOT, { recursive: true }, (_evt, file) => {
   if (!file || IGNORE.test(file)) return;
+  if (Date.now() < ignoreUntil && /index\.html$/.test(file)) return;
   schedule();
 });
 schedule(); // kirim juga perubahan yang belum tersimpan saat mulai

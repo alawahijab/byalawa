@@ -37,34 +37,33 @@
   /* ---------- Render: settings ---------- */
   function renderSettings() {
     const s = catalog.settings;
+    // aman walau HTML versi lama/elemen tidak ada
+    const el = (sel) => document.querySelector(sel) || document.createElement('div');
+    const text = (sel, v) => { el(sel).textContent = v ?? ''; };
     document.title = `${s.storeName} ${s.subtitle} — Katalog Hijab`;
-    $('#announce').textContent = s.announcement || '';
-    $('#announce').hidden = !s.announcement;
-    $('#brandName').textContent = s.storeName;
-    $('#brandSub').textContent = s.subtitle;
-    $('#footBrand').textContent = s.storeName;
-    $('#heroTitle').textContent = s.tagline;
-    $('#heroText').textContent = s.heroText;
-    $('#aboutText').textContent = s.about;
-    $('#footTagline').textContent = s.tagline;
-    $('#footHours').textContent = s.hours;
-    $('#footCity').textContent = s.city || '';
-    $('#footCityRow').hidden = !s.city;
-    $('#year').textContent = new Date().getFullYear();
-    $('#footContact').innerHTML =
+    text('#announce', s.announcement); el('#announce').hidden = !s.announcement;
+    text('#brandName', s.storeName); text('#brandSub', s.subtitle); text('#footBrand', s.storeName);
+    text('#heroTitle', s.tagline); text('#heroText', s.heroText); text('#aboutText', s.about);
+    text('#footTagline', s.tagline); text('#footHours', s.hours); text('#footCity', s.city);
+    el('#footCityRow').hidden = !s.city;
+    text('#year', new Date().getFullYear());
+    el('#footContact').innerHTML =
       (s.whatsapp || []).map((w) => `<li><a href="https://wa.me/${esc(w.number)}" target="_blank" rel="noopener">${ICON_WA}<span>WhatsApp<small>${esc(w.name)}</small></span></a></li>`).join('') +
       (s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">${ICON_IG}<span>Instagram<small>@${esc(s.instagram)}</small></span></a></li>` : '');
-    $('#adminSelect').innerHTML = (s.whatsapp || []).map((w, i) => `<option value="${i}">Kirim ke ${esc(w.name)}</option>`).join('');
-    $('#adminSelect').hidden = (s.whatsapp || []).length < 2;
+    el('#adminSelect').innerHTML = (s.whatsapp || []).map((w, i) => `<option value="${i}">Kirim ke ${esc(w.name)}</option>`).join('');
+    el('#adminSelect').hidden = (s.whatsapp || []).length < 2;
 
     const active = catalog.products;
     $('#statProducts').textContent = active.length;
     $('#statColors').textContent = active.reduce((s, p) => s + p.colors.length, 0);
+    el('.hero-stats').style.display = active.length ? '' : 'none'; // "0 model" tidak perlu tampil
 
     const feat = active.filter((p) => p.featured).slice(0, 2);
     const heroP = feat.length >= 2 ? feat : active.slice(0, 2);
-    $('#heroVisual').innerHTML = heroP.map((p) => `
-      <figure><img src="${img(p)}" alt="${esc(p.name)}" /><figcaption>${esc(p.name)}</figcaption></figure>`).join('');
+    $('#heroVisual').innerHTML = heroP.length
+      ? heroP.map((p) => `<figure><img src="${img(p)}" alt="${esc(p.name)}" /><figcaption>${esc(p.name)}</figcaption></figure>`).join('')
+      // belum ada produk: tampilkan ilustrasi kain bawaan
+      : [['#d8c3b5', 'Koleksi segera hadir'], ['#b8a08f', s.storeName]].map(([c, l]) => `<figure><img src="${Alawa.fabricArt(c)}" alt="" /><figcaption>${esc(l)}</figcaption></figure>`).join('');
   }
 
   /* ---------- Render: filters ---------- */
