@@ -40,3 +40,6 @@ js/charts.js grafik
 js/app.js    router satu halaman
 data/catalog.json  data/status.json
 ```
+
+## Auto simpan ke GitHub
+Klik 2x **AUTO-SIMPAN-GITHUB.bat**. Selama jendelanya terbuka, setiap file yang kamu simpan otomatis dikirim ke GitHub (±5 detik). Tutup jendelanya untuk berhenti.
