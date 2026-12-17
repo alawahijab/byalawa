@@ -48,10 +48,9 @@
     text('#heroTitle', s.tagline); text('#heroText', s.heroText); text('#aboutText', s.about);
     text('#footTagline', s.tagline); text('#footHours', s.hours); text('#footCity', s.city);
     el('#footCityRow').hidden = !s.city;
-    // tombol header: "Masuk" atau "Dashboard" bila sudah login
-    const sess = DB.session();
-    text('#loginLinkText', sess ? 'Dashboard' : 'Masuk');
-    el('#loginLink').setAttribute('href', sess ? '#admin/dashboard' : '#login');
+    // tombol header selalu "Masuk" (bila sudah login, #login langsung membuka dashboard)
+    text('#loginLinkText', 'Masuk');
+    el('#loginLink').setAttribute('href', '#login');
     text('#year', new Date().getFullYear());
     el('#footContact').innerHTML =
       (s.whatsapp || []).map((w) => `<li><a href="https://wa.me/${esc(w.number)}" target="_blank" rel="noopener">${ICON_WA}<span>WhatsApp<small>${esc(w.name)}</small></span></a></li>`).join('') +
