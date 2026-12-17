@@ -329,3 +329,11 @@ select:invalid { color: var(--ink-2); }
 .my-order:hover { border-color: var(--ink-2); }
 .my-order.pending { cursor: default; }
 .footer-bottom a:hover { color: #fff; }
+
+/* Pesanan berhasil dikirim */
+.placed-card { background: var(--cream, #fff); border: 1px solid var(--line); border-radius: 14px; padding: 26px 22px; text-align: center; display: grid; gap: 6px; justify-items: center; }
+.placed-card h3 { margin: 4px 0 0; font-family: var(--serif); font-size: 1.5rem; }
+.placed-card p { margin: 0; }
+.placed-icon { width: 44px; height: 44px; border-radius: 50%; background: #e3f1e7; color: #2f7a4b; display: grid; place-items: center; font-size: 1.3rem; font-weight: 700; }
+.placed-code { font-size: 1.6rem; font-weight: 600; letter-spacing: .06em; margin: 4px 0 6px; display: flex; gap: 10px; align-items: baseline; }
+.placed-code .link-btn { font-size: .8rem; letter-spacing: 0; }

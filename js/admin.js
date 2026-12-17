@@ -526,7 +526,7 @@
         <thead><tr><th>Kode</th><th>Tanggal</th><th>Pelanggan</th><th>Channel</th><th>Item</th><th class="num">Total</th><th>Bayar</th><th>Status</th><th></th></tr></thead>
         <tbody>${list.slice(0, 300).map((o) => `
           <tr>
-            <td><button class="link" data-action="viewOrder" data-id="${o.id}">${esc(o.code)}</button>${o.ref ? `<br><small class="muted">${esc(o.ref)}</small>` : ''}</td>
+            <td><button class="link" data-action="viewOrder" data-id="${o.id}">${esc(o.code)}</button>${o.ref && o.ref !== o.code ? `<br><small class="muted">${esc(o.ref)}</small>` : ''}</td>
             <td>${fmtDate(o.date)}</td>
             <td>${esc(o.customer)}<br><small class="muted">${esc(o.city || '')}</small></td>
             <td>${esc(o.channel)}</td>
@@ -774,7 +774,7 @@
             <div><div class="brand">${esc(s.storeName)}</div><small class="muted">${esc(s.subtitle)} · ${esc(s.city)}<br>${(s.whatsapp || []).map((w) => esc(w.number)).join(' / ')}</small></div>
             <div style="text-align:right"><strong>INVOICE</strong><br>${esc(o.code)}<br><small class="muted">${fmtDate(o.date)}</small><br>${statusBadge(o.status)} ${payBadge(o.payment)}</div>
           </div>
-          <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}<br><span class="muted">${esc(o.city || '')} · Channel: ${esc(o.channel)}${o.ref ? ' · Ref: ' + esc(o.ref) : ''}</span></p>
+          <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}<br><span class="muted">${esc(o.city || '')} · Channel: ${esc(o.channel)}${o.ref && o.ref !== o.code ? ' · Ref: ' + esc(o.ref) : ''}</span></p>
           <table class="table">
             <thead><tr><th>Produk</th><th>Warna</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
             <tbody>${o.items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="num">${it.qty}</td><td class="num">${rupiah(it.price)}</td><td class="num">${rupiah(it.qty * it.price)}</td></tr>`).join('')}</tbody>
@@ -1688,6 +1688,14 @@
             <label class="field full">Jam operasional<input class="input" name="hours" value="${esc(s.hours)}" /></label>
           </div>
         </section>
+        ${isOwner ? `<section class="set-section">
+          <div class="set-intro"><h3>Pesanan online</h3><p>Keranjang website langsung masuk ke dashboard lewat Google Sheets. Cara pasang: <b>tools/PANDUAN-PESANAN-ONLINE.md</b>.</p></div>
+          <div class="set-fields form-grid">
+            <label class="field full">Link Google Apps Script<input class="input" name="orderApi" value="${esc(s.orderApi || '')}" placeholder="https://script.google.com/macros/s/…/exec" /></label>
+            <label class="field full">Kunci rahasia<input class="input" type="password" name="orderKey" value="${esc(s.orderKey || '')}" autocomplete="off" /><span class="field-hint">Sama dengan KUNCI di skrip Google. Kunci tidak ikut tampil di website.</span></label>
+            ${s.orderApi ? `<div class="field full"><button type="button" class="btn btn-ghost btn-sm" data-action="syncOrders" style="justify-self:start">Ambil pesanan sekarang</button>${s.orderSyncAt ? `<span class="field-hint">Terakhir dicek: ${new Date(s.orderSyncAt).toLocaleString('id-ID')}</span>` : ''}</div>` : ''}
+          </div>
+        </section>` : ''}
         <section class="set-section">
           <div class="set-intro"><h3>Aturan toko</h3><p>Pengaturan untuk keranjang belanja dan peringatan stok.</p></div>
           <div class="set-fields form-grid">
@@ -1779,6 +1787,7 @@
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.target));
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
+        if ('orderApi' in d) { s.orderApi = d.orderApi.trim(); s.orderKey = d.orderKey.trim(); }
         s.whatsapp = wa.filter((w) => w.number).map((w) => ({ name: w.name || 'Admin', number: w.number.replace(/\D/g, '').replace(/^0/, '62') }));
         save(); toast('Profil toko tersimpan'); render();
       };
@@ -1951,8 +1960,46 @@
     D().users = D().users.filter((x) => x.id !== id); save(); render();
   };
 
+  /* ---------- Pesanan online (Google Sheets) -> dashboard ---------- */
+  let syncing = false;
+  async function syncOrders(manual) {
+    const s = D().settings;
+    if (syncing || DB.isTrial() || !s.orderApi || !s.orderKey) { if (manual) toast('Isi link & kunci pesanan online dulu', 'error'); return; }
+    syncing = true;
+    try {
+      const res = await fetch(`${s.orderApi}?action=list&key=${encodeURIComponent(s.orderKey)}&after=${s.orderSyncRow || 0}`);
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error || 'gagal');
+      let added = 0;
+      for (const w of j.orders) {
+        s.orderSyncRow = Math.max(s.orderSyncRow || 0, w.row);
+        if (D().orders.some((o) => o.ref === w.code || o.code === w.code)) continue; // sudah ada
+        D().orders.unshift({
+          id: uid('o'), code: w.code, ref: w.code, date: w.date || todayISO(),
+          customer: w.name, phone: w.phone, city: w.city, channel: 'Website',
+          items: w.items.map((i) => { const p = DB.product(i.productId) || D().products.find((x) => x.name === i.name); return { productId: p ? p.id : i.productId, name: i.name, color: i.color, qty: i.qty, price: i.price, cost: p ? p.cost : 0 }; }),
+          discount: 0, shipping: 0, total: w.total, status: 'Pending', payment: 'Belum Bayar', note: w.note || '', stockApplied: false,
+          history: [{ status: 'Pending', at: w.date || todayISO() }]
+        });
+        added++;
+      }
+      s.orderSyncAt = new Date().toISOString();
+      if (added) {
+        save();
+        toast(`${added} pesanan baru dari website`);
+        if (page === 'pesanan' || page === 'dashboard') render();
+      } else { DB.save(); if (manual) toast('Belum ada pesanan baru'); }
+    } catch (err) {
+      if (manual) toast('Gagal mengambil pesanan online: ' + err.message, 'error');
+    }
+    syncing = false;
+  }
+  ACTIONS.syncOrders = () => syncOrders(true);
+
   /* ---------- Start ---------- */
   routeFn = route;
   setupLayout();
+  syncOrders();
+  setInterval(syncOrders, 60000); // cek pesanan baru tiap 1 menit
   }
 })();

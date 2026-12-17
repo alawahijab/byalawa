@@ -272,52 +272,86 @@
     $('#checkoutForm').hidden = !cart.length;
   }
 
-  function checkout(e) {
+  /* Kirim pesanan ke Google Sheets (bila diatur) -> dapat nomor urut WEB-0001 */
+  async function sendOnline(api, order) {
+    const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(order) });
+    const j = await res.json();
+    if (!j.ok) throw new Error(j.error || 'gagal');
+    return j.code;
+  }
+
+  async function checkout(e) {
     e.preventDefault();
-    const f = new FormData(e.target);
+    const form = e.target, f = new FormData(form);
     const s = catalog.settings;
     const admin = (s.whatsapp || [])[Number(f.get('admin')) || 0] || (s.whatsapp || [])[0];
     if (!admin) return toast('Nomor WhatsApp admin belum diatur');
-    const ref = 'WEB-' + Date.now().toString(36).toUpperCase().slice(-6);
-    let total = 0;
-    const lines = cart.map((it, i) => {
-      const { p } = findVariant(it);
-      total += p.price * it.qty;
-      return `${i + 1}. ${p.name} — ${it.color} x${it.qty} = ${rupiah(p.price * it.qty)}`;
-    });
-    const count = cart.reduce((a, b) => a + b.qty, 0);
+    const btn = form.querySelector('[type=submit]');
+    // buka tab WhatsApp sekarang (saat klik) agar tidak diblokir browser, alamatnya diisi setelah dapat nomor pesanan
+    const waTab = window.open('', '_blank');
+    btn.disabled = true; const label = btn.textContent; btn.textContent = 'Mengirim pesanan…';
+
+    const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: p.name, color: it.color, qty: it.qty, price: p.price }; });
+    const total = items.reduce((a, i) => a + i.price * i.qty, 0);
+    const count = items.reduce((a, i) => a + i.qty, 0);
+    const buyer = { name: f.get('name'), phone: f.get('phone'), city: f.get('city'), note: f.get('note') || '' };
+
+    let ref = null, online = false;
+    if (s.orderApi) {
+      try { ref = await sendOnline(s.orderApi, { ...buyer, items, total }); online = true; }
+      catch (err) { console.warn('Pesanan online gagal, lanjut via WhatsApp saja:', err); }
+    }
+    if (!ref) ref = 'WEB-' + Date.now().toString(36).toUpperCase().slice(-6);
+
     const msg = [
       `Assalamu'alaikum ${s.storeName}, saya mau pesan:`,
-      `Ref: ${ref}`, '',
-      ...lines, '',
+      `No. pesanan: ${ref}`, '',
+      ...items.map((i, n) => `${n + 1}. ${i.name} — ${i.color} x${i.qty} = ${rupiah(i.price * i.qty)}`), '',
       `Total: ${rupiah(total)} (${count} pcs)${s.freeShipMin && count >= s.freeShipMin ? ' — gratis ongkir' : ''}`, '',
-      `Nama: ${f.get('name')}`, `WA: ${f.get('phone')}`, `Alamat: ${f.get('city')}`,
-      f.get('note') ? `Catatan: ${f.get('note')}` : ''
-    ].filter((x) => x !== null).join('\n');
+      `Nama: ${buyer.name}`, `WA: ${buyer.phone}`, `Alamat: ${buyer.city}`,
+      buyer.note ? `Catatan: ${buyer.note}` : ''
+    ].join('\n');
 
     // Jika berjalan dengan data lokal (browser yang sama dengan admin), simpan sebagai pesanan Pending
     if (source === 'local' && DB.data) {
       DB.data.orders.unshift({
-        id: Alawa.uid('o'), code: DB.nextOrderCode(), ref, date: Alawa.todayISO(),
-        customer: f.get('name'), phone: f.get('phone'), city: f.get('city'), channel: 'Website',
-        items: cart.map((it) => { const { p } = findVariant(it); const full = DB.product(p.id); return { productId: p.id, name: p.name, color: it.color, qty: it.qty, price: p.price, cost: full ? full.cost : 0 }; }),
-        discount: 0, shipping: 0, total, status: 'Pending', payment: 'Belum Bayar', note: f.get('note') || '', stockApplied: false,
+        id: Alawa.uid('o'), code: online ? ref : DB.nextOrderCode(), ref, date: Alawa.todayISO(),
+        customer: buyer.name, phone: buyer.phone, city: buyer.city, channel: 'Website',
+        items: items.map((i) => { const full = DB.product(i.productId); return { ...i, cost: full ? full.cost : 0 }; }),
+        discount: 0, shipping: 0, total, status: 'Pending', payment: 'Belum Bayar', note: buyer.note, stockApplied: false,
         history: [{ status: 'Pending', at: Alawa.todayISO() }]
       });
       DB.save();
     }
 
-    // Ingat pesanan & data pembeli di perangkat ini (untuk menu "Pesanan Saya")
+    // Ingat pesanan & data pembeli di perangkat ini
     const mine = myOrders();
-    mine.unshift({ code: ref, phone: f.get('phone'), date: Alawa.todayISO(), total, items: count });
+    mine.unshift({ code: ref, phone: buyer.phone, date: Alawa.todayISO(), total, items: count });
     localStorage.setItem(MY_KEY, JSON.stringify(mine.slice(0, 30)));
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: f.get('name'), phone: f.get('phone'), city: f.get('city') }));
+    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: buyer.name, phone: buyer.phone, city: buyer.city }));
     statusCache = null;
 
-    window.open(`https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`, '_blank');
-    cart = []; saveCart(); e.target.reset();
+    const wa = `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
+    if (waTab) waTab.location.href = wa; else window.open(wa, '_blank');
+    cart = []; saveCart(); form.reset();
+    btn.disabled = false; btn.textContent = label;
     closeCart();
-    toast('Pesanan dikirim ke WhatsApp admin. Terima kasih!');
+    showPlaced(ref, buyer.phone, online);
+  }
+
+  /* Tampilkan nomor pesanan di bagian "Cek Status Pesanan" */
+  function showPlaced(code, phone, online) {
+    const tf = $('#trackForm'); tf.code.value = code; tf.phone.value = phone;
+    $('#trackResult').innerHTML = `<div class="placed-card">
+      <span class="placed-icon">✓</span>
+      <h3>Pesanan diterima</h3>
+      <p>Nomor pesanan kamu</p>
+      <div class="placed-code">${esc(code)} <button class="link-btn copy" data-copy="${esc(code)}">Salin</button></div>
+      <p class="muted small">Simpan nomor ini. Cek status kapan saja dengan <b>nomor pesanan + no. WhatsApp</b> di halaman ini.${online ? '' : ' Status akan muncul setelah admin mengonfirmasi pesanan.'}</p>
+    </div>`;
+    renderMyOrders();
+    $('#lacak').scrollIntoView({ behavior: 'smooth' });
+    toast('Pesanan ' + code + ' terkirim. Terima kasih!');
   }
 
   const openCart = () => {
@@ -365,7 +399,16 @@
   }
   async function findOrder(code, phone) {
     const data = await statusData();
-    return data.orders[await Alawa.trackKey(code, phone)] || null;
+    const hit = data.orders[await Alawa.trackKey(code, phone)];
+    if (hit) return hit;
+    // belum diproses admin: cek langsung ke Google Sheets (pesanan online)
+    const api = catalog.settings.orderApi;
+    if (!api) return null;
+    try {
+      const res = await fetch(`${api}?action=track&code=${encodeURIComponent(code.trim())}&phone=${encodeURIComponent(phone.trim())}`);
+      const j = await res.json();
+      return (j.ok && j.order) || null;
+    } catch (e) { return null; }
   }
 
   const STEPS = ['Pending', 'Diproses', 'Dikirim', 'Selesai'];
