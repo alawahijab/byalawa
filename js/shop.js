@@ -57,7 +57,8 @@
       (s.whatsapp || []).map((w) => `<li><a href="https://wa.me/${esc(w.number)}" target="_blank" rel="noopener">${ICON_WA}<span>WhatsApp<small>${esc(w.name)}</small></span></a></li>`).join('') +
       (s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">${ICON_IG}<span>Instagram<small>@${esc(s.instagram)}</small></span></a></li>` : '');
     el('#adminSelect').innerHTML = (s.whatsapp || []).map((w, i) => `<option value="${i}">Kirim ke ${esc(w.name)}</option>`).join('');
-    el('#adminSelect').hidden = (s.whatsapp || []).length < 2;
+    el('#adminSelect').hidden = !!s.orderApi || (s.whatsapp || []).length < 2;
+    text('#checkoutBtn', s.orderApi ? 'Pesan Sekarang' : 'Pesan via WhatsApp');
 
     const active = catalog.products;
     $('#statProducts').textContent = active.length;
@@ -272,23 +273,34 @@
     $('#checkoutForm').hidden = !cart.length;
   }
 
-  /* Kirim pesanan ke Google Sheets (bila diatur) -> dapat nomor urut WEB-0001 */
-  async function sendOnline(api, order) {
-    const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(order) });
+  /* Kirim ke Google Sheets -> { ok, code: 'WEB-0001', wa: true bila WA otomatis terkirim ke pembeli } */
+  async function sendOnline(api, body) {
+    const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
     const j = await res.json();
     if (!j.ok) throw new Error(j.error || 'gagal');
-    return j.code;
+    return j;
   }
+
+  /* Popup terima kasih */
+  function showThanks({ title, html, warn }) {
+    $('#thanksTitle').textContent = title;
+    $('#thanksBody').innerHTML = html;
+    $('#thanksIcon').textContent = warn ? '!' : '✓';
+    $('#thanksIcon').classList.toggle('warn', !!warn);
+    $('#thanksModal').hidden = false; document.body.style.overflow = 'hidden';
+    setTimeout(() => $('#thanksModal [data-close-thanks].btn').focus(), 50);
+  }
+  const closeThanks = () => { $('#thanksModal').hidden = true; document.body.style.overflow = ''; };
 
   async function checkout(e) {
     e.preventDefault();
     const form = e.target, f = new FormData(form);
     const s = catalog.settings;
     const admin = (s.whatsapp || [])[Number(f.get('admin')) || 0] || (s.whatsapp || [])[0];
-    if (!admin) return toast('Nomor WhatsApp admin belum diatur');
+    if (!s.orderApi && !admin) return toast('Nomor WhatsApp admin belum diatur');
     const btn = form.querySelector('[type=submit]');
-    // buka tab WhatsApp sekarang (saat klik) agar tidak diblokir browser, alamatnya diisi setelah dapat nomor pesanan
-    const waTab = window.open('', '_blank');
+    // tanpa Google Sheets: pesanan dikirim lewat chat WA ke admin (tab dibuka saat klik agar tidak diblokir browser)
+    const waTab = s.orderApi ? null : window.open('', '_blank');
     btn.disabled = true; const label = btn.textContent; btn.textContent = 'Mengirim pesanan…';
 
     const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: p.name, color: it.color, qty: it.qty, price: p.price }; });
@@ -296,13 +308,12 @@
     const count = items.reduce((a, i) => a + i.qty, 0);
     const buyer = { name: f.get('name'), phone: f.get('phone'), city: f.get('city'), note: f.get('note') || '' };
 
-    let ref = null, online = false;
+    let res = null;
     if (s.orderApi) {
-      try { ref = await sendOnline(s.orderApi, { ...buyer, items, total }); online = true; }
-      catch (err) { console.warn('Pesanan online gagal, lanjut via WhatsApp saja:', err); }
+      try { res = await sendOnline(s.orderApi, { ...buyer, items, total }); }
+      catch (err) { console.warn('Pesanan online gagal:', err); }
     }
-    if (!ref) ref = 'WEB-' + Date.now().toString(36).toUpperCase().slice(-6);
-
+    const ref = res ? res.code : 'WEB-' + Date.now().toString(36).toUpperCase().slice(-6);
     const msg = [
       `Assalamu'alaikum ${s.storeName}, saya mau pesan:`,
       `No. pesanan: ${ref}`, '',
@@ -311,11 +322,21 @@
       `Nama: ${buyer.name}`, `WA: ${buyer.phone}`, `Alamat: ${buyer.city}`,
       buyer.note ? `Catatan: ${buyer.note}` : ''
     ].join('\n');
+    const waAdmin = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
+
+    btn.disabled = false; btn.textContent = label;
+    if (s.orderApi && !res) {
+      // Sheet tidak bisa dihubungi: keranjang tetap disimpan, tawarkan kirim lewat WA
+      if (waTab) waTab.close();
+      return showThanks({ warn: true, title: 'Pesanan belum terkirim',
+        html: `<p>Koneksi ke server sedang bermasalah. Coba lagi sebentar lagi, atau kirim pesanan langsung lewat WhatsApp admin.</p>
+          ${waAdmin ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="${waAdmin}">Kirim lewat WhatsApp</a>` : ''}` });
+    }
 
     // Jika berjalan dengan data lokal (browser yang sama dengan admin), simpan sebagai pesanan Pending
     if (source === 'local' && DB.data) {
       DB.data.orders.unshift({
-        id: Alawa.uid('o'), code: online ? ref : DB.nextOrderCode(), ref, date: Alawa.todayISO(),
+        id: Alawa.uid('o'), code: res ? ref : DB.nextOrderCode(), ref, date: Alawa.todayISO(),
         customer: buyer.name, phone: buyer.phone, city: buyer.city, channel: 'Website',
         items: items.map((i) => { const full = DB.product(i.productId); return { ...i, cost: full ? full.cost : 0 }; }),
         discount: 0, shipping: 0, total, status: 'Pending', payment: 'Belum Bayar', note: buyer.note, stockApplied: false,
@@ -323,35 +344,22 @@
       });
       DB.save();
     }
-
-    // Ingat pesanan & data pembeli di perangkat ini
-    const mine = myOrders();
-    mine.unshift({ code: ref, phone: buyer.phone, date: Alawa.todayISO(), total, items: count });
-    localStorage.setItem(MY_KEY, JSON.stringify(mine.slice(0, 30)));
     localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: buyer.name, phone: buyer.phone, city: buyer.city }));
     statusCache = null;
+    cart = []; saveCart(); form.reset(); closeCart();
 
-    const wa = `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
-    if (waTab) waTab.location.href = wa; else window.open(wa, '_blank');
-    cart = []; saveCart(); form.reset();
-    btn.disabled = false; btn.textContent = label;
-    closeCart();
-    showPlaced(ref, buyer.phone, online);
-  }
-
-  /* Tampilkan nomor pesanan di bagian "Cek Status Pesanan" */
-  function showPlaced(code, phone, online) {
-    const tf = $('#trackForm'); tf.code.value = code; tf.phone.value = phone;
-    $('#trackResult').innerHTML = `<div class="placed-card">
-      <span class="placed-icon">✓</span>
-      <h3>Pesanan diterima</h3>
-      <p>Nomor pesanan kamu</p>
-      <div class="placed-code">${esc(code)} <button class="link-btn copy" data-copy="${esc(code)}">Salin</button></div>
-      <p class="muted small">Simpan nomor ini. Cek status kapan saja dengan <b>nomor pesanan + no. WhatsApp</b> di halaman ini.${online ? '' : ' Status akan muncul setelah admin mengonfirmasi pesanan.'}</p>
-    </div>`;
-    renderMyOrders();
-    $('#lacak').scrollIntoView({ behavior: 'smooth' });
-    toast('Pesanan ' + code + ' terkirim. Terima kasih!');
+    if (!res) { // mode tanpa Sheet: lanjut chat WA ke admin
+      if (waTab) waTab.location.href = waAdmin; else window.open(waAdmin, '_blank');
+      return toast('Pesanan dikirim lewat WhatsApp. Terima kasih!');
+    }
+    // Nomor pesanan TIDAK ditampilkan di layar: dikirim ke WA pembeli
+    const ph = esc(buyer.phone);
+    showThanks({ title: 'Terima kasih sudah berbelanja!',
+      html: `<p>Pesanan kamu di <b>${esc(s.storeName)}</b> berhasil dibuat 🤍</p>
+        ${res.wa
+          ? `<p class="thanks-wa">Nomor pesanan sudah dikirim ke WhatsApp <b>${ph}</b> dari admin ${esc(s.storeName)}.</p>`
+          : `<p class="thanks-wa">Admin ${esc(s.storeName)} akan segera mengirim nomor pesanan ke WhatsApp <b>${ph}</b>.</p>`}
+        <p class="muted small">Cek status kapan saja di bagian <b>Cek Status Pesanan</b> dengan nomor pesanan + nomor WhatsApp kamu.</p>` });
   }
 
   const openCart = () => {
@@ -372,7 +380,7 @@
     const btn = form.querySelector('[type=submit]'); btn.disabled = true;
     // catat di Google Sheets (bila diatur) -> otomatis masuk menu Reseller di dashboard
     if (s.orderApi) {
-      try { await fetch(s.orderApi, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'partner', ...f }) }); }
+      try { await sendOnline(s.orderApi, { kind: 'partner', ...f }); }
       catch (err) { console.warn('Pendaftaran online gagal, lanjut via WhatsApp:', err); }
     }
     btn.disabled = false;
@@ -384,12 +392,14 @@
     const wa = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
     if (waTab) waTab.location.href = wa; else if (wa) window.open(wa, '_blank');
     form.reset();
-    toast('Pendaftaran terkirim, admin akan segera menghubungi.');
+    showThanks({ title: 'Pendaftaran terkirim!',
+      html: `<p>Terima kasih sudah mendaftar program <b>${esc(f.type)}</b> ${esc(s.storeName)} 🤍</p>
+        <p class="muted">Admin akan segera menghubungi kamu lewat WhatsApp <b>${esc(f.phone)}</b>.</p>` });
   }
 
   /* ---------- Pesanan Saya / Lacak pesanan ---------- */
   const MY_KEY = 'alawa_my_orders_v1', PROFILE_KEY = 'alawa_profile_v1';
-  const myOrders = () => { try { return JSON.parse(localStorage.getItem(MY_KEY)) || []; } catch { return []; } };
+  localStorage.removeItem(MY_KEY); // dulu menyimpan nomor pesanan di perangkat; kini hanya lewat WA
   const profile = () => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY)) || {}; } catch { return {}; } };
   let statusCache = null;
 
@@ -439,24 +449,6 @@
     </div>`;
   }
 
-  async function renderMyOrders() {
-    const list = myOrders();
-    const box = $('#myOrders');
-    $('#myOrdersBox').hidden = !list.length;
-    if (!list.length) return;
-    box.innerHTML = '<p class="muted small">Memuat status…</p>';
-    const rows = await Promise.all(list.map(async (m) => ({ m, o: await findOrder(m.code, m.phone) })));
-    box.innerHTML = rows.map(({ m, o }) => o ? `
-      <button class="my-order" data-track="${esc(m.code)}" data-phone="${esc(m.phone)}">
-        <span><b>${esc(o.code)}</b>${o.code !== m.code ? ` <small>(${esc(m.code)})</small>` : ''}<small>${Alawa.fmtDate(o.date)} · ${o.items.reduce((s, i) => s + i.qty, 0)} pcs</small></span>
-        <span class="badge ${o.status === 'Batal' ? 'out' : o.status === 'Selesai' ? 'ok' : 'low'}">${esc(o.status)}</span>
-      </button>` : `
-      <div class="my-order pending">
-        <span><b>${esc(m.code)}</b><small>${Alawa.fmtDate(m.date)} · ${m.items} pcs · ${rupiah(m.total)}</small></span>
-        <span class="badge low">Menunggu konfirmasi</span>
-      </div>`).join('');
-  }
-
   async function track(code, phone) {
     const out = $('#trackResult');
     out.innerHTML = '<p class="muted small">Mencari pesanan…</p>';
@@ -468,7 +460,6 @@
   function openAccount(smooth) {
     const pr = profile(), tf = $('#trackForm');
     if (!tf.phone.value && pr.phone) tf.phone.value = pr.phone;
-    renderMyOrders();
     $('#lacak').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
   }
 
@@ -561,14 +552,13 @@
     $('#checkoutForm').addEventListener('submit', checkout);
     document.querySelectorAll('a[href="#lacak"]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); closeMobileNav(); openAccount(true); }));
     $('#lacak').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-track]');
-      if (t) { $('#trackForm').code.value = t.dataset.track; $('#trackForm').phone.value = t.dataset.phone; track(t.dataset.track, t.dataset.phone); if (innerWidth < 900) $('#trackResult').scrollIntoView({ behavior: 'smooth' }); }
       const c = e.target.closest('[data-copy]');
       if (c) { navigator.clipboard?.writeText(c.dataset.copy); toast('Nomor resi disalin'); }
     });
     $('#trackForm').addEventListener('submit', (e) => { e.preventDefault(); track(e.target.code.value.trim(), e.target.phone.value.trim()); });
     $('#resellerForm').addEventListener('submit', resellerSubmit);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#shopApp').hidden) { closeModal(); closeCart(); } });
+    $('#thanksModal').addEventListener('click', (e) => { if (e.target.closest('[data-close-thanks]')) closeThanks(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#shopApp').hidden) { closeModal(); closeCart(); closeThanks(); } });
   }
 
   /* ---------- Start ---------- */

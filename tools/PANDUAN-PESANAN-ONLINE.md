@@ -45,9 +45,28 @@ Tampilan Sheet seperti aplikasi:
 2. **Link Google Apps Script:** tempel URL `/exec` tadi.
 3. **Kunci rahasia:** isi kata rahasia yang sama dengan langkah 2.3.
 4. Klik **Simpan perubahan**. Website ter-update otomatis ±1 menit.
-5. Coba: buka website → masukkan produk ke keranjang → checkout. Nomor **WEB-0001** muncul,
-   dan dalam ±1 menit pesanan masuk ke menu **Pesanan** di dashboard
-   (atau klik **Ambil pesanan sekarang**).
+5. Coba: buka website → masukkan produk ke keranjang → **Pesan Sekarang**. Muncul popup terima kasih,
+   pesanan masuk ke Sheet, dan dalam ±1 menit masuk ke menu **Pesanan** di dashboard
+   (atau klik **Ambil pesanan sekarang**). Nomor pesanan tidak ditampilkan di layar:
+   dikirim ke WhatsApp pembeli (langkah 5), atau kamu kirim sendiri dari dashboard
+   (detail pesanan → **Kirim update WA**) bila WA otomatis belum dipasang.
+
+## 5. WhatsApp otomatis dari nomor admin (opsional)
+Supaya pembeli langsung menerima WA berisi **nomor pesanan** dan pendaftar kemitraan menerima ucapan terima kasih:
+1. Daftar di **fonnte.com** → menu **Device** → tambah perangkat dengan nomor WA admin → **Connect** → scan QR
+   dari WhatsApp di HP admin (seperti WhatsApp Web).
+2. Salin **Token** perangkat itu.
+3. Di editor Apps Script, isi bagian atas skrip:
+   ```js
+   const WA_TOKEN = 'token-dari-fonnte';
+   const ADMIN_WA = '6281770921422';   // nomor admin untuk notifikasi pesanan baru (boleh dikosongkan '')
+   ```
+4. Simpan → pilih fungsi **tesWA** di toolbar → **Jalankan** → izinkan akses (sekali saja).
+   WA tes akan masuk ke nomor admin.
+5. **Terapkan → Kelola deployment → Edit (pensil) → Versi: Versi baru → Terapkan**.
+
+Catatan: HP admin harus tetap tersambung internet. Fonnte adalah layanan pihak ketiga (bukan resmi WhatsApp);
+pakai hanya untuk pesan ke pembeli/pendaftar, jangan untuk broadcast massal, agar nomor aman.
 
 ## Catatan
 - Kalau skrip diubah, deploy ulang lewat **Terapkan → Kelola deployment → Edit (pensil) → Versi baru**

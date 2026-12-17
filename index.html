@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261217024536" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261217024536" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261217030454" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261217030454" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -208,16 +208,12 @@
       <div>
         <p class="eyebrow">Lacak Pesanan</p>
         <h2>Cek Status Pesanan</h2>
-        <p class="muted">Masukkan nomor pesanan (mis. <b>WEB-0001</b>) dan nomor WhatsApp yang dipakai saat memesan.</p>
+        <p class="muted">Masukkan nomor pesanan yang dikirim ke WhatsApp kamu (mis. <b>WEB-0001</b>) dan nomor WhatsApp yang dipakai saat memesan.</p>
         <form class="track-form" id="trackForm">
           <input name="code" placeholder="Kode pesanan" required autocomplete="off" />
           <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" />
           <button class="btn btn-primary" type="submit">Cek Status</button>
         </form>
-        <div class="my-orders" id="myOrdersBox" hidden>
-          <h4>Pesanan terakhir dari perangkat ini</h4>
-          <div id="myOrders"></div>
-        </div>
       </div>
       <div id="trackResult"><div class="track-placeholder">Status, timeline pengiriman &amp; nomor resi pesanan akan tampil di sini.</div></div>
     </div>
@@ -295,12 +291,23 @@
           <input name="city" placeholder="Kota / alamat singkat" required />
           <textarea name="note" rows="2" placeholder="Catatan (opsional)"></textarea>
           <select name="admin" id="adminSelect"></select>
-          <button class="btn btn-primary btn-block" type="submit">Pesan via WhatsApp</button>
+          <button class="btn btn-primary btn-block" type="submit" id="checkoutBtn">Pesan via WhatsApp</button>
         </form>
       </div>
     </div>
   </aside>
 
+
+  <!-- Popup terima kasih (setelah pesan / daftar kemitraan) -->
+  <div class="modal" id="thanksModal" hidden>
+    <div class="modal-backdrop" data-close-thanks></div>
+    <div class="modal-dialog thanks-dialog" role="dialog" aria-modal="true" aria-labelledby="thanksTitle">
+      <span class="placed-icon" id="thanksIcon">✓</span>
+      <h2 id="thanksTitle">Terima kasih!</h2>
+      <div id="thanksBody"></div>
+      <button class="btn btn-primary" type="button" data-close-thanks>Oke, lanjut belanja</button>
+    </div>
+  </div>
 
   <div class="toast" id="shopToast"></div>
 
@@ -415,11 +422,11 @@
 
 </div>
 
-  <script src="js/db.js?v=20261217024536"></script>
-  <script src="js/colors.js?v=20261217024536"></script>
-  <script src="js/charts.js?v=20261217024536"></script>
-  <script src="js/shop.js?v=20261217024536"></script>
-  <script src="js/admin.js?v=20261217024536"></script>
-  <script src="js/app.js?v=20261217024536"></script>
+  <script src="js/db.js?v=20261217030454"></script>
+  <script src="js/colors.js?v=20261217030454"></script>
+  <script src="js/charts.js?v=20261217030454"></script>
+  <script src="js/shop.js?v=20261217030454"></script>
+  <script src="js/admin.js?v=20261217030454"></script>
+  <script src="js/app.js?v=20261217030454"></script>
 </body>
 </html>

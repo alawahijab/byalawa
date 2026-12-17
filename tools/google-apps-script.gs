@@ -14,6 +14,16 @@
 // di Dashboard -> Pengaturan -> Profil toko -> Pesanan online.
 const KUNCI = 'GANTI-DENGAN-KATA-RAHASIA';
 
+/* ---- WhatsApp otomatis (opsional) ----
+   Isi token dari fonnte.com (perangkat = nomor WA admin yang di-scan QR di Fonnte).
+   Bila diisi: pembeli otomatis menerima WA berisi nomor pesanan, pendaftar kemitraan
+   menerima ucapan terima kasih, dan admin menerima notifikasi pesanan/pendaftar baru.
+   Biarkan kosong ('') bila belum dipakai. */
+const WA_TOKEN = '';
+const ADMIN_WA = '';                                   // nomor admin untuk notifikasi, mis. '6281770921422' (boleh kosong)
+const TOKO_URL = 'https://alawahijab.github.io/byalawa/';
+const NAMA_TOKO = 'ALAWA Modest Wear';
+
 const STATUS = ['Pending', 'Diproses', 'Dikirim', 'Selesai', 'Batal'];
 const BAYAR = ['Belum Bayar', 'DP', 'Lunas', 'Batal'];
 const KURIR = ['JNE', 'J&T', 'SiCepat', 'AnterAja', 'Pos Indonesia', 'Ninja Xpress', 'Lion Parcel', 'ID Express', 'GoSend', 'GrabExpress', 'Ambil di toko'];
@@ -106,7 +116,7 @@ function format_(sh, name) {
     warnai(P.bayar, BAYAR);
     sh.getRange(2, P.kurir, rows - 1, 1).setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(KURIR, true).setAllowInvalid(true).build());
     // "Dikirim" tapi resi kosong -> kolom resi merah muda
-    rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND($I2="Dikirim",$L2="")')
+    rules.push(SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied(rumus_('=AND($I2="Dikirim",$L2="")'))
       .setBackground('#fde2e2').setRanges([sh.getRange(2, P.resi, rows - 1, 1)]).build());
   } else {
     sh.getRange(2, K.waktu, rows - 1, 1).setNumberFormat('dd mmm yyyy, hh:mm');
@@ -119,6 +129,21 @@ function format_(sh, name) {
   if (!sh.getFilter()) sh.getRange(1, 1, rows, cols - 1).createFilter();
 }
 
+/* Pemisah argumen rumus mengikuti lokal Sheet: "," (Inggris) atau ";" (Indonesia, dll.) */
+let SEP_ = null;
+function sep_() {
+  if (SEP_) return SEP_;
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.insertSheet('_tes_' + Date.now());
+  try {
+    const c = sh.getRange('A1');
+    c.setFormula('=SUM(1,2)'); SpreadsheetApp.flush();
+    SEP_ = c.getDisplayValue() === '3' ? ',' : ';';
+  } finally { ss.deleteSheet(sh); }
+  return SEP_;
+}
+const rumus_ = (f) => f.replace(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/g, sep_()); // ganti koma di luar tanda kutip
+
 /* Tab Ringkasan: angka & grafik otomatis (rumus) */
 function ringkasan_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -130,7 +155,7 @@ function ringkasan_() {
   sh.setHiddenGridlines(true);
   sh.setColumnWidth(1, 30); sh.setColumnWidth(2, 220); sh.setColumnWidth(3, 160); sh.setColumnWidth(4, 30);
   sh.getRange('B2').setValue('ALAWA — Ringkasan Pesanan Online').setFontSize(18).setFontWeight('bold').setFontColor('#3b2f2a');
-  sh.getRange('B3').setFormula('="Diperbarui otomatis · "&TEXT(NOW(),"dd mmm yyyy hh:mm")').setFontColor('#888888');
+  sh.getRange('B3').setFormula(rumus_('="Diperbarui otomatis · "&TEXT(NOW(),"dd mmm yyyy hh:mm")')).setFontColor('#888888');
 
   const kartu = [
     ['Total pesanan', '=COUNTA(Pesanan!B2:B)', '0'],
@@ -147,7 +172,7 @@ function ringkasan_() {
   kartu.forEach(([label, f, fmt], i) => {
     const r = 5 + i;
     sh.getRange(r, 2).setValue(label).setFontColor('#555555');
-    sh.getRange(r, 3).setFormula(f).setNumberFormat(fmt).setFontWeight('bold').setFontSize(12).setHorizontalAlignment('right');
+    sh.getRange(r, 3).setFormula(rumus_(f)).setNumberFormat(fmt).setFontWeight('bold').setFontSize(12).setHorizontalAlignment('right');
     sh.getRange(r, 2, 1, 2).setBackground(i % 2 ? '#faf6f2' : '#ffffff');
   });
   sh.getRange(5, 2, kartu.length, 2).setBorder(true, true, true, true, false, false, '#e6dcd3', SpreadsheetApp.BorderStyle.SOLID);
@@ -156,7 +181,7 @@ function ringkasan_() {
 
   // data grafik status (kolom tersembunyi)
   sh.getRange('F4:G4').setValues([['Status', 'Jumlah']]);
-  STATUS.forEach((s, i) => { sh.getRange(5 + i, 6).setValue(s); sh.getRange(5 + i, 7).setFormula(`=COUNTIF(Pesanan!I2:I,"${s}")`); });
+  STATUS.forEach((s, i) => { sh.getRange(5 + i, 6).setValue(s); sh.getRange(5 + i, 7).setFormula(rumus_(`=COUNTIF(Pesanan!I2:I,"${s}")`)); });
   const chart = sh.newChart().setChartType(Charts.ChartType.PIE).addRange(sh.getRange('F4:G9'))
     .setPosition(4, 5, 10, 0).setOption('title', 'Pesanan per status').setOption('pieHole', 0.45)
     .setOption('colors', STATUS.map((s) => WARNA[s][1])).setOption('legend', { position: 'right' })
@@ -183,6 +208,28 @@ const normPhone_ = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d[0]
 const tgl_ = (d) => Utilities.formatDate(d instanceof Date ? d : new Date(d), 'Asia/Jakarta', 'yyyy-MM-dd');
 const kunciOk_ = (k) => KUNCI.indexOf('GANTI') !== 0 && k === KUNCI;
 
+const rp_ = (n) => 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/* Kirim WA lewat Fonnte (dari nomor admin). true = terkirim, false = tidak (token kosong / gagal). */
+function kirimWA_(nomor, pesan) {
+  if (!WA_TOKEN) return false;
+  try {
+    const res = UrlFetchApp.fetch('https://api.fonnte.com/send', {
+      method: 'post', headers: { Authorization: WA_TOKEN }, muteHttpExceptions: true,
+      payload: { target: normPhone_(nomor), message: pesan, countryCode: '62' }
+    });
+    const j = JSON.parse(res.getContentText() || '{}');
+    if (!j.status) console.warn('WA gagal: ' + res.getContentText());
+    return !!j.status;
+  } catch (err) { console.warn('WA gagal: ' + err); return false; }
+}
+
+/* Jalankan sekali dari editor (pilih fungsi ini lalu klik Jalankan) untuk memberi izin & mengetes WA */
+function tesWA() {
+  const ok = kirimWA_(ADMIN_WA, `Tes WA otomatis ${NAMA_TOKO} berhasil ✅`);
+  SpreadsheetApp.getActive().toast(ok ? 'WA tes terkirim ke ' + ADMIN_WA : 'Gagal. Cek WA_TOKEN & ADMIN_WA, dan perangkat di Fonnte harus "connected".', 'ALAWA');
+}
+
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -208,7 +255,19 @@ function doPost(e) {
     const data = { code, date: tgl_(at), name, phone, city, note, items, total };
     sh.appendRow([at, code, name, phone, city, items.map((i) => `${i.name} — ${i.color} x${i.qty}`).join('\n'), pcs, total,
       'Pending', 'Belum Bayar', '', '', note, at, JSON.stringify(data)]);
-    return json_({ ok: true, code });
+    SpreadsheetApp.flush();
+    lock.releaseLock();
+    const rincian = items.map((i, n) => `${n + 1}. ${i.name} — ${i.color} x${i.qty} = ${rp_(i.qty * i.price)}`).join('\n');
+    const wa = kirimWA_(phone, [
+      `Halo ${name}, terima kasih sudah berbelanja di ${NAMA_TOKO} 🤍`, '',
+      'Pesanan kamu sudah kami terima:',
+      `*No. pesanan: ${code}*`, '', rincian, '',
+      `Total: ${rp_(total)} (${pcs} pcs)`, '',
+      'Admin akan segera menghubungi kamu untuk konfirmasi ongkir & pembayaran.',
+      `Cek status pesanan kapan saja di ${TOKO_URL}#lacak dengan nomor pesanan di atas + nomor WhatsApp ini.`
+    ].join('\n'));
+    if (ADMIN_WA) kirimWA_(ADMIN_WA, `🛍️ Pesanan baru ${code}\n${name} · ${phone}\n${city}\n\n${rincian}\n\nTotal: ${rp_(total)}${note ? '\nCatatan: ' + note : ''}`);
+    return json_({ ok: true, code, wa });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
@@ -223,7 +282,9 @@ function partner_(b) {
   };
   if (!d.name || normPhone_(d.phone).length < 9) return json_({ ok: false, error: 'Data pendaftaran tidak lengkap' });
   sheet_('Kemitraan').appendRow([new Date(), d.type, d.name, d.phone, d.city, d.store, 'Baru', '', JSON.stringify(d)]);
-  return json_({ ok: true });
+  const wa = kirimWA_(d.phone, `Halo ${d.name}, terima kasih sudah mendaftar program *${d.type}* ${NAMA_TOKO} 🤍\n\nData kamu sudah kami terima. Admin akan segera menghubungi kamu lewat WhatsApp ini untuk info harga & langkah selanjutnya.`);
+  if (ADMIN_WA) kirimWA_(ADMIN_WA, `🤝 Pendaftar ${d.type} baru\n${d.name} · ${d.phone}\n${d.city}${d.store ? ' · ' + d.store : ''}`);
+  return json_({ ok: true, wa });
 }
 
 /* Dashboard -> Sheet: status/pembayaran/kurir/resi terbaru */
