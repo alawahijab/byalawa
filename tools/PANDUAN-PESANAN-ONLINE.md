@@ -7,6 +7,14 @@ Setelah dipasang:
 - Form **Kemitraan** (Reseller / Private Label) tercatat di tab **Kemitraan** dan otomatis masuk menu **Reseller** di dashboard (status *Baru*).
 - WhatsApp tetap terkirim ke admin seperti biasa.
 
+Tampilan Sheet seperti aplikasi:
+- **Pesanan**: dropdown berwarna untuk **Status** (Pending / Diproses / Dikirim / Selesai / Batal), **Pembayaran** (Belum Bayar / DP / Lunas) dan **Kurir**, kolom **No. Resi**, format Rupiah & tanggal, filter di header.
+  Kolom No. Resi jadi merah muda kalau status *Dikirim* tapi resi masih kosong.
+- **Kemitraan**: dropdown Program & Status (Baru / Dihubungi / Aktif / Nonaktif) + catatan admin.
+- **Ringkasan**: jumlah pesanan per status, omzet lunas, belum dibayar, pendaftar baru + grafik, terhitung otomatis.
+- **Status sinkron 2 arah**: ubah di dashboard → Sheet ikut berubah; ubah dropdown di Sheet → dashboard ikut
+  (stok otomatis dipotong / dikembalikan). Pembeli langsung melihat status & resi terbaru di **Cek Pesanan**.
+
 ## 1. Buat Google Sheet
 1. Buka **sheets.google.com** (login akun Google toko) → **Kosong** / Blank.
 2. Beri nama, misalnya **ALAWA Pesanan**.
@@ -28,6 +36,9 @@ Setelah dipasang:
    jika muncul "Google belum memverifikasi aplikasi ini": klik **Lanjutan / Advanced → Buka (tidak aman) / Go to … (unsafe)** → **Izinkan / Allow**.
    (Aman: ini skrip milikmu sendiri.)
 5. Salin **URL aplikasi web** (berakhiran `/exec`).
+6. Kembali ke tab Sheet → muat ulang halaman (F5). Muncul menu **ALAWA** di atas → klik
+   **ALAWA → Rapikan tampilan semua tab** (izinkan lagi bila diminta). Tab **Ringkasan**, **Pesanan**
+   dan **Kemitraan** langsung dibuat dengan tampilan rapi.
 
 ## 4. Isi di Dashboard
 1. Login sebagai **Owner** → **Pengaturan → Profil toko → Pesanan online**.
@@ -43,4 +54,6 @@ Setelah dipasang:
   supaya URL tetap sama.
 - Tab **Pesanan** & **Kemitraan** di Sheet otomatis dibuat saat data pertama masuk, dan bisa dipakai sebagai arsip.
 - Yang disimpan di Sheet hanya data yang dikirim pembeli dari website. Produk, stok, pesanan manual & keuangan tetap disimpan di dashboard.
+- Kalau dashboard & Sheet sama-sama diubah sebelum sempat sinkron, **perubahan di dashboard yang dipakai**.
+- Jangan mengubah urutan atau nama kolom di Sheet; kolom tersembunyi **Data** dipakai dashboard.
 - Kalau link belum diisi, checkout tetap jalan seperti dulu (hanya lewat WhatsApp).

@@ -171,6 +171,7 @@
     }
     updateBadges();
     scheduleAutoPublish();
+    if (typeof schedulePush === 'function') schedulePush();
   }
 
   /* Publish otomatis ke GitHub beberapa detik setelah ada perubahan */
@@ -1962,6 +1963,27 @@
 
   /* ---------- Pesanan online (Google Sheets) -> dashboard ---------- */
   let syncing = false;
+  const sheetSig = (x) => [x.status, x.payment, x.courier || '', x.resi || ''].join('|');
+  const isOnline = (o) => o.channel === 'Website' && /^WEB-\d+$/.test(o.code);
+
+  /* Dashboard -> Sheet: kirim perubahan status/pembayaran/kurir/resi pesanan website */
+  let pushT;
+  function schedulePush() { clearTimeout(pushT); pushT = setTimeout(pushSheet, 3000); }
+  async function pushSheet() {
+    const s = D().settings;
+    if (DB.isTrial() || !s.orderApi || !s.orderKey) return;
+    const dirty = D().orders.filter((o) => isOnline(o) && o._sheetSig !== undefined && sheetSig(o) !== o._sheetSig);
+    if (!dirty.length) return;
+    try {
+      const res = await fetch(s.orderApi, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ kind: 'update', key: s.orderKey, updates: dirty.map((o) => ({ code: o.code, status: o.status, payment: o.payment, courier: o.courier || '', resi: o.resi || '' })) }) });
+      const j = await res.json();
+      if (!j.ok) throw new Error(j.error);
+      dirty.forEach((o) => (o._sheetSig = sheetSig(o)));
+      DB.save();
+    } catch (err) { console.warn('Gagal kirim status ke Google Sheets, dicoba lagi nanti:', err); }
+  }
+
   async function syncOrders(manual) {
     const s = D().settings;
     if (syncing || DB.isTrial() || !s.orderApi || !s.orderKey) { if (manual) toast('Isi link & kunci pesanan online dulu', 'error'); return; }
@@ -1979,9 +2001,25 @@
           customer: w.name, phone: w.phone, city: w.city, channel: 'Website',
           items: w.items.map((i) => { const p = DB.product(i.productId) || D().products.find((x) => x.name === i.name); return { productId: p ? p.id : i.productId, name: i.name, color: i.color, qty: i.qty, price: i.price, cost: p ? p.cost : 0 }; }),
           discount: 0, shipping: 0, total: w.total, status: 'Pending', payment: 'Belum Bayar', note: w.note || '', stockApplied: false,
-          history: [{ status: 'Pending', at: w.date || todayISO() }]
+          history: [{ status: 'Pending', at: w.date || todayISO() }],
+          _sheetSig: 'Pending|Belum Bayar||'
         });
         added++;
+      }
+      // status yang diubah langsung di Google Sheet -> ikut ke dashboard (stok ikut dipotong/dikembalikan)
+      let changed = 0;
+      for (const st of j.states || []) {
+        const o = D().orders.find((x) => x.code === st.code && isOnline(x));
+        if (!o) continue;
+        const remote = sheetSig(st);
+        if (o._sheetSig === undefined) o._sheetSig = remote;
+        if (remote === o._sheetSig) continue;          // Sheet tidak berubah
+        if (sheetSig(o) !== o._sheetSig) continue;      // dashboard juga berubah -> dashboard menang (dikirim ke Sheet)
+        if (st.status !== o.status && !setOrderStatus(o, st.status)) continue; // stok tidak cukup
+        o.payment = st.status === 'Batal' ? 'Batal' : st.payment;
+        o.courier = st.courier; o.resi = st.resi;
+        o._sheetSig = sheetSig(o);
+        changed++;
       }
       let partners = 0;
       for (const w of j.partners || []) {
@@ -1992,12 +2030,13 @@
         partners++;
       }
       s.orderSyncAt = new Date().toISOString();
-      if (added || partners) {
+      if (added || partners || changed) {
         save();
-        toast([added && `${added} pesanan baru`, partners && `${partners} pendaftar kemitraan baru`].filter(Boolean).join(' & ') + ' dari website');
+        toast([added && `${added} pesanan baru`, partners && `${partners} pendaftar kemitraan baru`, changed && `${changed} status diperbarui dari Google Sheet`].filter(Boolean).join(' & '));
         if (partners && page === 'reseller') render();
-        if (page === 'pesanan' || page === 'dashboard') render();
+        if (page === 'pesanan' || page === 'dashboard' || page === 'inventori') render();
       } else { DB.save(); if (manual) toast('Belum ada pesanan baru'); }
+      pushSheet();
     } catch (err) {
       if (manual) toast('Gagal mengambil pesanan online: ' + err.message, 'error');
     }
