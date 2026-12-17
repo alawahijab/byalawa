@@ -4,6 +4,7 @@ Setelah dipasang:
 - Pembeli checkout → pesanan tercatat di Google Sheet kamu + dapat nomor **WEB-0001, WEB-0002, …**
 - Dashboard otomatis mengambil pesanan baru tiap 1 menit (status **Pending**).
 - Pembeli bisa langsung cek pesanan pakai **nomor pesanan + no. WhatsApp**.
+- Form **Kemitraan** (Reseller / Private Label) tercatat di tab **Kemitraan** dan otomatis masuk menu **Reseller** di dashboard (status *Baru*).
 - WhatsApp tetap terkirim ke admin seperti biasa.
 
 ## 1. Buat Google Sheet
@@ -40,5 +41,6 @@ Setelah dipasang:
 ## Catatan
 - Kalau skrip diubah, deploy ulang lewat **Terapkan → Kelola deployment → Edit (pensil) → Versi baru**
   supaya URL tetap sama.
-- Sheet **Pesanan** juga bisa dipakai sebagai arsip: semua pesanan website tercatat di sana.
+- Tab **Pesanan** & **Kemitraan** di Sheet otomatis dibuat saat data pertama masuk, dan bisa dipakai sebagai arsip.
+- Yang disimpan di Sheet hanya data yang dikirim pembeli dari website. Produk, stok, pesanan manual & keuangan tetap disimpan di dashboard.
 - Kalau link belum diisi, checkout tetap jalan seperti dulu (hanya lewat WhatsApp).

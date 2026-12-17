@@ -5,24 +5,29 @@
    - Website (keranjang) mengirim pesanan ke sini -> dicatat di sheet "Pesanan"
      dan mendapat nomor urut WEB-0001, WEB-0002, ...
    - Pembeli bisa cek pesanan (kode + no. WA) walau admin belum membuka dashboard.
-   - Dashboard mengambil pesanan baru memakai KUNCI rahasia di bawah.
+   - Form Kemitraan (Reseller / Private Label) dicatat di sheet "Kemitraan".
+   - Dashboard mengambil pesanan & pendaftar baru memakai KUNCI rahasia di bawah.
    ========================================================= */
 
 // GANTI dengan kata rahasia kamu sendiri (min. 12 karakter), lalu isi kata yang sama
 // di Dashboard -> Pengaturan -> Profil toko -> Pesanan online.
 const KUNCI = 'GANTI-DENGAN-KATA-RAHASIA';
 
-const SHEET = 'Pesanan';
-const HEAD = ['Waktu', 'Kode', 'Nama', 'No. WA', 'Alamat', 'Catatan', 'Total', 'Pcs', 'Rincian', 'Data'];
+const SHEETS = {
+  Pesanan: ['Waktu', 'Kode', 'Nama', 'No. WA', 'Alamat', 'Catatan', 'Total', 'Pcs', 'Rincian', 'Data'],
+  Kemitraan: ['Waktu', 'Program', 'Nama', 'No. WA', 'Kota', 'Toko / Brand', 'Data']
+};
 
-function sheet_() {
+function sheet_(name) {
+  name = name || 'Pesanan';
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sh = ss.getSheetByName(SHEET);
+  let sh = ss.getSheetByName(name);
   if (!sh) {
-    sh = ss.insertSheet(SHEET);
-    sh.appendRow(HEAD);
+    const head = SHEETS[name];
+    sh = ss.insertSheet(name);
+    sh.appendRow(head);
     sh.setFrozenRows(1);
-    sh.getRange(1, 1, 1, HEAD.length).setFontWeight('bold');
+    sh.getRange(1, 1, 1, head.length).setFontWeight('bold');
   }
   return sh;
 }
@@ -36,6 +41,7 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const b = JSON.parse(e.postData.contents);
+    if (b.kind === 'partner') return partner_(b);
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 50).map((i) => ({
       productId: clean_(i.productId, 40), name: clean_(i.name, 80), color: clean_(i.color, 40),
       qty: Math.max(1, Math.min(999, parseInt(i.qty, 10) || 1)), price: Math.max(0, Number(i.price) || 0)
@@ -62,11 +68,23 @@ function doPost(e) {
   }
 }
 
+/* Pendaftaran kemitraan dari website */
+function partner_(b) {
+  const d = {
+    type: b.type === 'Private Label' ? 'Private Label' : 'Reseller',
+    name: clean_(b.name, 80), phone: clean_(b.phone, 20), city: clean_(b.city, 100), store: clean_(b.store, 100),
+    date: Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd')
+  };
+  if (!d.name || normPhone_(d.phone).length < 9) return json_({ ok: false, error: 'Data pendaftaran tidak lengkap' });
+  sheet_('Kemitraan').appendRow([new Date(), d.type, d.name, "'" + d.phone, d.city, d.store, JSON.stringify(d)]);
+  return json_({ ok: true });
+}
+
 /* action=track : pembeli cek pesanan (kode + no. WA)
    action=list  : dashboard mengambil pesanan baru (butuh kunci) */
 function doGet(e) {
   const p = e.parameter || {};
-  const rows = sheet_().getDataRange().getValues().slice(1);
+  const rows = sheet_('Pesanan').getDataRange().getValues().slice(1);
   if (p.action === 'track') {
     const code = clean_(p.code, 20).toUpperCase(), phone = normPhone_(p.phone);
     for (const r of rows) {
@@ -83,7 +101,10 @@ function doGet(e) {
     const after = parseInt(p.after, 10) || 0; // nomor baris terakhir yang sudah diambil
     const out = [];
     rows.forEach((r, i) => { const row = i + 2; if (row > after && r[9]) out.push(Object.assign({ row }, JSON.parse(r[9]))); });
-    return json_({ ok: true, orders: out });
+    const afterP = parseInt(p.afterPartner, 10) || 0;
+    const partners = [];
+    sheet_('Kemitraan').getDataRange().getValues().slice(1).forEach((r, i) => { const row = i + 2; if (row > afterP && r[6]) partners.push(Object.assign({ row }, JSON.parse(r[6]))); });
+    return json_({ ok: true, orders: out, partners });
   }
   return json_({ ok: true, app: 'ALAWA pesanan online' });
 }

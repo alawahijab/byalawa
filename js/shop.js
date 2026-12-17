@@ -363,18 +363,27 @@
   const closeCart = () => { $('#cartDrawer').hidden = true; document.body.style.overflow = ''; };
 
   /* ---------- Reseller form ---------- */
-  function resellerSubmit(e) {
+  async function resellerSubmit(e) {
     e.preventDefault();
-    const f = Object.fromEntries(new FormData(e.target));
+    const form = e.target, f = Object.fromEntries(new FormData(form));
     const s = catalog.settings;
     const admin = (s.whatsapp || [])[0];
+    const waTab = admin ? window.open('', '_blank') : null; // buka saat klik agar tidak diblokir
+    const btn = form.querySelector('[type=submit]'); btn.disabled = true;
+    // catat di Google Sheets (bila diatur) -> otomatis masuk menu Reseller di dashboard
+    if (s.orderApi) {
+      try { await fetch(s.orderApi, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'partner', ...f }) }); }
+      catch (err) { console.warn('Pendaftaran online gagal, lanjut via WhatsApp:', err); }
+    }
+    btn.disabled = false;
     const msg = `Assalamu'alaikum ${s.storeName}, saya ingin mendaftar program ${f.type}.\n\nNama: ${f.name}\nWA: ${f.phone}\nKota: ${f.city}\nToko/Brand: ${f.store || '-'}`;
     if (source === 'local' && DB.data) {
       DB.data.resellers.unshift({ id: Alawa.uid('r'), ...f, status: 'Baru', date: Alawa.todayISO(), note: 'Daftar dari website' });
       DB.save();
     }
-    if (admin) window.open(`https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`, '_blank');
-    e.target.reset();
+    const wa = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
+    if (waTab) waTab.location.href = wa; else if (wa) window.open(wa, '_blank');
+    form.reset();
     toast('Pendaftaran terkirim, admin akan segera menghubungi.');
   }
 

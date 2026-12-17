@@ -319,7 +319,7 @@
     /* Data publik untuk website (tanpa harga modal / data internal) */
     publicCatalog() {
       const d = this.data;
-      const s = { ...d.settings }; delete s.github; delete s.orderKey; delete s.orderSyncRow;
+      const s = { ...d.settings }; delete s.github; delete s.orderKey; delete s.orderSyncRow; delete s.partnerSyncRow; delete s.orderSyncAt;
       return {
         generatedAt: new Date().toISOString(),
         settings: s,

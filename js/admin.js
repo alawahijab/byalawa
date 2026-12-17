@@ -1967,7 +1967,7 @@
     if (syncing || DB.isTrial() || !s.orderApi || !s.orderKey) { if (manual) toast('Isi link & kunci pesanan online dulu', 'error'); return; }
     syncing = true;
     try {
-      const res = await fetch(`${s.orderApi}?action=list&key=${encodeURIComponent(s.orderKey)}&after=${s.orderSyncRow || 0}`);
+      const res = await fetch(`${s.orderApi}?action=list&key=${encodeURIComponent(s.orderKey)}&after=${s.orderSyncRow || 0}&afterPartner=${s.partnerSyncRow || 0}`);
       const j = await res.json();
       if (!j.ok) throw new Error(j.error || 'gagal');
       let added = 0;
@@ -1983,10 +1983,19 @@
         });
         added++;
       }
+      let partners = 0;
+      for (const w of j.partners || []) {
+        s.partnerSyncRow = Math.max(s.partnerSyncRow || 0, w.row);
+        const ph = Alawa.normPhone(w.phone);
+        if (D().resellers.some((r) => Alawa.normPhone(r.phone) === ph && r.date === w.date && r.type === w.type)) continue; // sudah ada
+        D().resellers.unshift({ id: uid('r'), name: w.name, phone: w.phone, city: w.city, store: w.store || '', type: w.type, status: 'Baru', date: w.date || todayISO(), note: 'Daftar dari website' });
+        partners++;
+      }
       s.orderSyncAt = new Date().toISOString();
-      if (added) {
+      if (added || partners) {
         save();
-        toast(`${added} pesanan baru dari website`);
+        toast([added && `${added} pesanan baru`, partners && `${partners} pendaftar kemitraan baru`].filter(Boolean).join(' & ') + ' dari website');
+        if (partners && page === 'reseller') render();
         if (page === 'pesanan' || page === 'dashboard') render();
       } else { DB.save(); if (manual) toast('Belum ada pesanan baru'); }
     } catch (err) {
