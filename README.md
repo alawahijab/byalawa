@@ -26,7 +26,7 @@ Data dashboard tersimpan di browser admin. Pembeli membaca 2 file:
 
 Website ter-update **otomatis**: login sebagai owner, tempel token GitHub di kartu **Hubungkan dashboard ke website** (muncul sekali di Dashboard). Setelah itu setiap perubahan produk, stok & status pesanan langsung dipublish.
 
-Backup otomatis seminggu sekali (file `alawa-backup-*.json` masuk folder Download). Ganti laptop/browser: di halaman login klik **Pulihkan dari file backup**.
+Backup otomatis seminggu sekali (file `alawa-backup-*.json` masuk folder Download). Ganti laptop/browser: buat akun owner, lalu Pengaturan → Akun saya → **Pulihkan dari file backup**.
 
 ## Struktur
 ```

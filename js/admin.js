@@ -1737,7 +1737,12 @@
         <label class="field">Password baru (min. 8 karakter)<input class="input" type="password" name="new1" minlength="8" required autocomplete="new-password" /></label>
         <label class="field">Ulangi password baru<input class="input" type="password" name="new2" minlength="8" required autocomplete="new-password" /></label>
         <div><button class="btn btn-primary">Ganti password</button></div>
-      </form>`;
+      </form>
+      ${isOwner && !DB.isTrial() ? `<div class="restore-box">
+        <h3>Pulihkan dari file backup</h3>
+        <p class="muted">Pakai bila pindah laptop / browser. Pilih file <b>alawa-backup-….json</b> dari folder Download. Semua data toko di browser ini akan diganti.</p>
+        <label class="btn btn-ghost btn-sm">Pilih file backup<input type="file" id="restoreFile" accept="application/json,.json" hidden /></label>
+      </div>` : ''}`;
     if (t === 'users') body = `
       <div class="toolbar" style="margin-bottom:12px"><span class="muted">Owner: akses penuh · Admin: semua kecuali kelola pengguna · Staff: produk, stok & pesanan tanpa data keuangan</span><span class="grow"></span><button class="btn btn-primary" data-action="newUser">+ Tambah pengguna</button></div>
       <div class="table-wrap"><table class="table">
@@ -1798,6 +1803,19 @@
         if (u.passHash !== (await Alawa.hash(f.old.value))) return toast('Password lama salah', 'error');
         if (f.new1.value !== f.new2.value) return toast('Password baru tidak sama', 'error');
         u.passHash = await Alawa.hash(f.new1.value); save(); f.reset(); toast('Password berhasil diganti');
+      };
+      const rf = $('#restoreFile');
+      if (rf) rf.onchange = async () => {
+        const file = rf.files[0]; rf.value = '';
+        if (!file) return;
+        try {
+          const data = JSON.parse(await file.text());
+          if (!data.products || !data.orders || !data.users) throw new Error('format tidak dikenali');
+          if (!(await confirmDlg(`Ganti semua data toko dengan isi file <b>${esc(file.name)}</b>?<br>(${data.products.length} produk, ${data.orders.length} pesanan)`, 'Pulihkan'))) return;
+          DB.data = data; save();
+          toast('Data berhasil dipulihkan. Silakan masuk lagi.');
+          setTimeout(() => { DB.logout(); location.hash = 'login'; location.reload(); }, 1200);
+        } catch (err) { toast('File backup tidak valid: ' + err.message, 'error'); }
       };
     }
   }
