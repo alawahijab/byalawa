@@ -1989,13 +1989,16 @@
     if (syncing || DB.isTrial() || !s.orderApi || !s.orderKey) { if (manual) toast('Isi link & kunci pesanan online dulu', 'error'); return; }
     syncing = true;
     try {
-      const res = await fetch(`${s.orderApi}?action=list&key=${encodeURIComponent(s.orderKey)}&after=${s.orderSyncRow || 0}&afterPartner=${s.partnerSyncRow || 0}`);
+      const res = await fetch(`${s.orderApi}?action=list&key=${encodeURIComponent(s.orderKey)}&after=0&afterPartner=0`);
       const j = await res.json();
       if (!j.ok) throw new Error(j.error || 'gagal');
       let added = 0;
+      // dikenali dari nomor pesanan (bukan nomor baris), jadi aman walau baris di Sheet dihapus/diurutkan.
+      // Pesanan yang sudah pernah diambil tidak diambil lagi walau dihapus di dashboard.
+      const seen = new Set(s.importedOrders || []);
       for (const w of j.orders) {
-        s.orderSyncRow = Math.max(s.orderSyncRow || 0, w.row);
-        if (D().orders.some((o) => o.ref === w.code || o.code === w.code)) continue; // sudah ada
+        if (seen.has(w.code) || D().orders.some((o) => o.ref === w.code || o.code === w.code)) { seen.add(w.code); continue; }
+        seen.add(w.code);
         D().orders.unshift({
           id: uid('o'), code: w.code, ref: w.code, date: w.date || todayISO(),
           customer: w.name, phone: w.phone, city: w.city, channel: 'Website',
@@ -2022,13 +2025,15 @@
         changed++;
       }
       let partners = 0;
+      const seenP = new Set(s.importedPartners || []);
       for (const w of j.partners || []) {
-        s.partnerSyncRow = Math.max(s.partnerSyncRow || 0, w.row);
-        const ph = Alawa.normPhone(w.phone);
-        if (D().resellers.some((r) => Alawa.normPhone(r.phone) === ph && r.date === w.date && r.type === w.type)) continue; // sudah ada
+        const ph = Alawa.normPhone(w.phone), pk = [ph, w.date, w.type].join('|');
+        if (seenP.has(pk) || D().resellers.some((r) => Alawa.normPhone(r.phone) === ph && r.date === w.date && r.type === w.type)) { seenP.add(pk); continue; }
+        seenP.add(pk);
         D().resellers.unshift({ id: uid('r'), name: w.name, phone: w.phone, city: w.city, store: w.store || '', type: w.type, status: 'Baru', date: w.date || todayISO(), note: 'Daftar dari website' });
         partners++;
       }
+      s.importedOrders = [...seen]; s.importedPartners = [...seenP];
       s.orderSyncAt = new Date().toISOString();
       if (added || partners || changed) {
         save();
