@@ -72,6 +72,10 @@
       $('#setupForm').hidden = !setup;
       $('#toLogin').hidden = !DB.hasTrial();
       $('#toSetup').hidden = !setup;
+      // form login selalu kosong (tidak menampilkan akun yang terakhir dipakai)
+      const clearLogin = () => { const f = $('#loginForm'); if (document.activeElement && f.contains(document.activeElement) && f.username.value) return;
+        f.reset(); $('#password').type = 'password'; $('#passToggle').textContent = 'Lihat'; $('#loginError').hidden = true; };
+      clearLogin(); setTimeout(clearLogin, 400);
       document.title = (setup ? 'Buat Akun' : 'Masuk') + ' — ALAWA Seller Studio';
       setTimeout(() => (setup ? $('#setupForm').name : $('#username')).focus(), 50);
     } else if (location.hash === '#lacak') {
