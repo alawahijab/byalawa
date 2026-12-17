@@ -24,6 +24,19 @@
   const ROLE = session.role;
   const canFinance = ROLE !== 'staff';
   const isOwner = ROLE === 'owner';
+  // Hak akses:
+  //  Owner  : semua, termasuk hapus permanen & riwayat aktivitas
+  //  Admin  : produk (harga, foto, warna), pesanan, keuangan, reseller - tanpa hapus permanen
+  //  Staff  : stok (masuk/keluar/opname) + proses pesanan (status & resi); produk hanya bisa dilihat
+  const canEditCatalog = ROLE !== 'staff';
+  const canEditOrder = ROLE !== 'staff';
+  const canDelete = isOwner;
+  const ACT_TYPES = { order: 'Pesanan', product: 'Produk', stock: 'Stok', finance: 'Keuangan', reseller: 'Reseller', settings: 'Pengaturan' };
+  function logAct(type, text) {
+    const a = D().activity = D().activity || [];
+    a.unshift({ id: uid('a'), at: Date.now(), by: session.name, user: session.userId, role: ROLE, type, text });
+    if (a.length > 1500) a.length = 1500;
+  }
   const ROLE_LABEL = { owner: 'Owner', admin: 'Admin', staff: 'Staff Gudang' };
   const C1 = '#257de0', C2 = '#f47230'; // warna seri grafik
   const STATUSES = ['Pending', 'Diproses', 'Dikirim', 'Selesai', 'Batal'];
@@ -254,7 +267,7 @@
     const changed = o.status !== status;
     o.status = status;
     o.history = o.history || [];
-    if (changed || !o.history.length) o.history.push({ status, at: todayISO() });
+    if (changed || !o.history.length) o.history.push({ status, at: todayISO(), by: session.name });
     if (status === 'Batal') o.payment = 'Batal';
     else if (o.payment === 'Batal') o.payment = 'Belum Bayar';
     return true;
@@ -509,7 +522,7 @@
       <div class="toolbar">
         <div class="grow"><h2 style="font-family:var(--serif);font-size:1.6rem">${greet}, ${esc(myName().split(' ')[0])}</h2>
         <p class="muted" style="margin:0">Data bulan ${monthLabel(cur, true)}</p></div>
-        <a class="btn btn-primary" href="#admin/pesanan" data-action="newOrderNav">+ Pesanan Baru</a>
+        ${canEditOrder ? '<a class="btn btn-primary" href="#admin/pesanan" data-action="newOrderNav">+ Pesanan Baru</a>' : ''}
       </div>
 
       <div class="kpis">
@@ -582,7 +595,7 @@
       catch (err) { delete g.token; DB.save(); toast('Gagal terhubung: ' + err.message, 'error'); btn.disabled = false; btn.textContent = 'Hubungkan'; }
     };
   };
-  ACTIONS.newOrderNav = () => { location.hash = 'admin/pesanan'; setTimeout(() => orderForm(), 50); };
+  ACTIONS.newOrderNav = () => { if (!canEditOrder) return; location.hash = 'admin/pesanan'; setTimeout(() => orderForm(), 50); };
 
   /* =========================================================
      2. PESANAN
@@ -608,7 +621,7 @@
           <select class="select" data-filter="orders.channel"><option value="">Semua channel</option>${CHANNELS.map((s) => `<option ${f.channel === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           ${periodControls(f.period, 'orders.period')}
           <button class="btn btn-ghost" data-action="exportOrders">Export CSV</button>
-          <button class="btn btn-primary" data-action="newOrder">+ Pesanan Baru</button>
+          ${canEditOrder ? '<button class="btn btn-primary" data-action="newOrder">+ Pesanan Baru</button>' : ''}
         </div>
         <div id="orderSummary"></div>
         <div class="table-wrap" id="orderTable"></div>
@@ -636,7 +649,7 @@
             <td>${o.items.reduce((s, i) => s + i.qty, 0)} pcs<br><small class="muted">${esc(o.items.map((i) => i.name).slice(0, 2).join(', '))}${o.items.length > 2 ? '…' : ''}</small></td>
             <td class="num">${rupiah(o.total)}</td>
             <td>${payBadge(o.payment)}</td>
-            <td><select class="select" style="padding:.3em .5em;font-size:.85rem" data-status-id="${o.id}">${STATUSES.map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
+            <td><select class="select" style="padding:.3em .5em;font-size:.85rem" data-status-id="${o.id}" ${!canEditOrder && o.status === 'Batal' ? 'disabled' : ''}>${STATUSES.filter((s) => canEditOrder || s === o.status || (s !== 'Batal' && s !== 'Pending')).map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></td>
             <td class="actions">
               <button class="btn btn-ghost btn-sm" data-action="viewOrder" data-id="${o.id}">Detail</button>
             </td>
@@ -648,14 +661,17 @@
       const o = D().orders.find((x) => x.id === sel.dataset.statusId);
       const prev = o.status, next = sel.value;
       const apply = () => {
-        if (setOrderStatus(o, next)) { save(); toast(`${o.code}: ${prev} → ${o.status}`); REFRESH.pesanan(); }
+        if (setOrderStatus(o, next)) {
+          logAct('order', `Mengubah status ${o.code} (${o.customer}): ${prev} → ${o.status}${o.status === 'Dikirim' && o.resi ? ` · ${o.courier || ''} resi ${o.resi}` : ''}`);
+          save(); toast(`${o.code}: ${prev} → ${o.status}`); REFRESH.pesanan();
+        }
         else sel.value = prev;
       };
       if (next === 'Dikirim' && !o.resi) { sel.value = prev; askShipping(o, apply); } else apply();
     }));
   };
 
-  ACTIONS.newOrder = () => orderForm();
+  ACTIONS.newOrder = () => canEditOrder && orderForm();
 
   const COURIERS = ['JNE', 'J&T', 'SiCepat', 'AnterAja', 'Pos Indonesia', 'Ninja Xpress', 'Lion Parcel', 'ID Express', 'GoSend', 'GrabExpress', 'Ambil di toko'];
   const courierList = `<datalist id="courierList">${COURIERS.map((c) => `<option value="${c}">`).join('')}</datalist>`;
@@ -837,6 +853,7 @@
             return;
           }
         } else target.status = fd.status;
+        logAct('order', `Mengedit pesanan ${target.code} (${target.customer})${snap.total !== target.total ? `: total ${rupiah(snap.total)} → ${rupiah(target.total)}` : ''}${snap.status !== target.status ? ` · status ${snap.status} → ${target.status}` : ''}`);
         save(); toast('Pesanan diperbarui');
       } else {
         const ord = { id: uid('o'), code: '', ...data, status: 'Pending', stockApplied: false, history: [] };
@@ -847,6 +864,7 @@
         ord.code = DB.nextOrderCode();
         setOrderStatus(ord, fd.status);
         D().orders.unshift(ord);
+        logAct('order', `Membuat pesanan ${ord.code} · ${ord.customer} · ${rupiah(ord.total)} (${ord.status})`);
         save(); toast(`Pesanan ${ord.code} tersimpan`);
       }
       closeModal(); render();
@@ -892,25 +910,27 @@
           </table></div>
           ${o.note ? `<p><strong>Catatan:</strong> ${esc(o.note)}</p>` : ''}
           ${o.resi ? `<p><strong>Pengiriman:</strong> ${esc(o.courier || '')} · resi ${esc(o.resi)}</p>` : ''}
-          ${(o.history || []).length ? `<p class="muted no-print" style="font-size:.85rem"><strong>Riwayat:</strong> ${o.history.map((h) => `${esc(h.status)} (${fmtDate(h.at)})`).join(' → ')}</p>` : ''}
+          ${(o.history || []).length ? `<p class="muted no-print" style="font-size:.85rem"><strong>Riwayat:</strong> ${o.history.map((h) => `${esc(h.status)} (${fmtDate(h.at)}${h.by ? ' · ' + esc(h.by) : ''})`).join(' → ')}</p>` : ''}
           ${canFinance ? `<p class="muted no-print" style="font-size:.85rem">HPP ${rupiah(hpp(o))} · Laba kotor ${rupiah(netSales(o) - hpp(o))} · Stok ${o.stockApplied ? 'sudah dipotong' : 'belum dipotong'}</p>` : ''}
           <p class="print-only" style="margin-top:30px;text-align:center">Terima kasih telah berbelanja di ${esc(s.storeName)} 🤍</p>
         </div>`,
       foot: `
-        ${canFinance ? `<button class="btn btn-danger" id="delOrder">Hapus</button>` : ''}
+        ${canDelete ? `<button class="btn btn-danger" id="delOrder">Hapus</button>` : ''}
         <span style="flex:1"></span>
         ${wa ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(waUpdate(o))}">Kirim update WA</a>` : ''}
-        ${o.payment !== 'Lunas' && o.status !== 'Batal' ? `<button class="btn btn-ghost" id="markPaid">Tandai Lunas</button>` : ''}
+        ${canEditOrder && o.payment !== 'Lunas' && o.status !== 'Batal' ? `<button class="btn btn-ghost" id="markPaid">Tandai Lunas</button>` : ''}
         <button class="btn btn-ghost" id="printInv">Cetak</button>
-        ${o.status !== 'Batal' ? `<button class="btn btn-primary" id="editOrder">Edit</button>` : ''}`
+        ${canEditOrder && o.status !== 'Batal' ? `<button class="btn btn-primary" id="editOrder">Edit</button>` : ''}`
     });
     const on = (sel, fn) => { const el = $(sel, dlg); if (el) el.onclick = fn; };
     on('#printInv', () => { document.body.classList.add('printing-modal'); window.print(); document.body.classList.remove('printing-modal'); });
-    on('#markPaid', () => { o.payment = 'Lunas'; save(); toast('Pembayaran ditandai lunas'); closeModal(); render(); });
+    on('#markPaid', () => { o.payment = 'Lunas'; logAct('order', `Menandai lunas ${o.code} (${o.customer}) · ${rupiah(o.total)}`); save(); toast('Pembayaran ditandai lunas'); closeModal(); render(); });
     on('#editOrder', () => { closeModal(); orderForm(o); });
     on('#delOrder', async () => {
       if (!(await confirmDlg(`Hapus pesanan <b>${esc(o.code)}</b>? Stok yang sudah dipotong akan dikembalikan.`))) return;
+      if (!canDelete) return;
       returnStock(o, 'Hapus pesanan');
+      logAct('order', `Menghapus pesanan ${o.code} (${o.customer}) · ${rupiah(o.total)}`);
       D().orders = D().orders.filter((x) => x.id !== o.id); save(); toast('Pesanan dihapus'); render();
     });
   };
@@ -947,7 +967,7 @@
             ${[['', 'Semua status'], ['active', 'Tampil'], ['hidden', 'Disembunyikan'], ['low', 'Ada stok menipis']].map(([v, l]) => `<option value="${v}" ${f.state === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
           <button class="btn btn-ghost" data-action="exportProducts">Export CSV</button>
-          <button class="btn btn-primary" data-action="newProduct">+ Tambah Produk</button>
+          ${canEditCatalog ? '<button class="btn btn-primary" data-action="newProduct">+ Tambah Produk</button>' : ''}
         </div>
         <div class="table-wrap" id="productTable"></div>
       </div>`;
@@ -969,24 +989,28 @@
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
             <td class="num">${t}</td>
             <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}</td>
-            <td><label class="check"><input type="checkbox" data-toggle-active="${p.id}" ${p.active ? 'checked' : ''}/> ${p.active ? 'Tampil' : 'Sembunyi'}</label></td>
+            <td><label class="check"><input type="checkbox" data-toggle-active="${p.id}" ${p.active ? 'checked' : ''} ${canEditCatalog ? '' : 'disabled'}/> ${p.active ? 'Tampil' : 'Sembunyi'}</label></td>
             <td class="actions">
-              <button class="btn btn-ghost btn-sm" data-action="editProduct" data-id="${p.id}">Edit</button>
-              ${canFinance ? `<button class="btn btn-danger btn-sm" data-action="deleteProduct" data-id="${p.id}">Hapus</button>` : ''}
+              <button class="btn btn-ghost btn-sm" data-action="editProduct" data-id="${p.id}">${canEditCatalog ? 'Edit' : 'Lihat'}</button>
+              ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteProduct" data-id="${p.id}">Hapus</button>` : ''}
             </td></tr>`;
         }).join('') || '<tr><td colspan="10" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>
       </table>`;
     $$('[data-toggle-active]').forEach((cb) => cb.addEventListener('change', () => {
-      const p = DB.product(cb.dataset.toggleActive); p.active = cb.checked; save();
+      if (!canEditCatalog) return;
+      const p = DB.product(cb.dataset.toggleActive); p.active = cb.checked;
+      logAct('product', `${p.active ? 'Menampilkan' : 'Menyembunyikan'} ${p.name} di website`); save();
       toast(`${p.name} ${p.active ? 'ditampilkan' : 'disembunyikan'} di website`); REFRESH.produk();
     }));
   };
-  ACTIONS.newProduct = () => productForm();
+  ACTIONS.newProduct = () => canEditCatalog && productForm();
   ACTIONS.editProduct = ({ id }) => productForm(DB.product(id));
   ACTIONS.deleteProduct = async ({ id }) => {
     const p = DB.product(id);
+    if (!canDelete) return;
     if (!(await confirmDlg(`Hapus produk <b>${esc(p.name)}</b>? Riwayat pesanan tetap tersimpan.`))) return;
+    logAct('product', `Menghapus produk ${p.name}`);
     D().products = D().products.filter((x) => x.id !== id); save(); toast('Produk dihapus'); render();
   };
   ACTIONS.exportProducts = () => {
@@ -1013,9 +1037,10 @@
       </div>`;
 
     const dlg = openModal({
-      title: isNew ? 'Tambah Produk' : 'Edit Produk', wide: true,
+      title: isNew ? 'Tambah Produk' : canEditCatalog ? 'Edit Produk' : 'Detail Produk', wide: true,
       body: `
         <form class="form" id="prodForm">
+          ${canEditCatalog ? '' : '<p class="alert" style="margin:0">🔒 Hanya <b>Admin</b> dan <b>Owner</b> yang bisa mengubah harga, foto, dan warna. Untuk menambah / mengurangi stok atau stock opname, pakai menu <b>Inventori</b>.</p>'}
           <div class="form-grid">
             <label class="field">Nama produk<input class="input" name="name" required value="${esc(p.name)}" /></label>
             <label class="field">SKU<input class="input" name="sku" value="${esc(p.sku)}" placeholder="ALW-XXX" /></label>
@@ -1051,7 +1076,8 @@
             </div>
           </div>
         </form>`,
-      foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="saveProd">Simpan</button>`
+      foot: canEditCatalog ? `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="saveProd">Simpan</button>`
+        : `<a class="btn btn-ghost" href="#admin/inventori" data-close>Buka Inventori</a><button class="btn btn-primary" data-close>Tutup</button>`
     });
 
     const form = $('#prodForm', dlg);
@@ -1107,6 +1133,13 @@
     $('#imgClear', dlg).onclick = () => { uploaded = ''; form.image.value = ''; preview(); };
     form.addEventListener('input', (e) => { if (['image', 'price', 'cost'].includes(e.target.name)) preview(); });
     drawVariants(); preview();
+    if (!canEditCatalog) {
+      // staff: kolom ditutup, tidak bisa diubah
+      $$('input, select, textarea', form).forEach((el) => { el.disabled = true; });
+      $$('#addVariant, [data-del]', form).forEach((el) => el.remove()); const ft = $('#imgFile', form); if (ft) ft.closest('.toolbar').remove();
+      form.classList.add('form-locked');
+      return;
+    }
 
     $('#saveProd', dlg).onclick = () => {
       if (!form.reportValidity()) return;
@@ -1122,6 +1155,22 @@
       const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
       const clean = ({ _orig, ...c }) => c;
 
+      if (isNew) logAct('product', `Menambah produk ${data.name} · ${rupiah(data.price)} · ${colors.length} warna`);
+      else {
+        const ch = [];
+        if (existing.name !== data.name) ch.push(`nama "${existing.name}" → "${data.name}"`);
+        if (existing.price !== data.price) ch.push(`harga ${rupiah(existing.price)} → ${rupiah(data.price)}`);
+        if (existing.cost !== data.cost) ch.push(`HPP ${rupiah(existing.cost)} → ${rupiah(data.cost)}`);
+        if ((existing.image || '') !== data.image) ch.push('foto diganti');
+        const before = existing.colors.map((c) => c.name), after = colors.map((c) => c._orig);
+        const added = colors.filter((c) => !c._orig).map((c) => c.name), removed = before.filter((n) => !after.includes(n));
+        const renamed = colors.filter((c) => c._orig && c._orig !== c.name).map((c) => `${c._orig} → ${c.name}`);
+        if (added.length) ch.push('tambah warna ' + added.join(', '));
+        if (removed.length) ch.push('hapus warna ' + removed.join(', '));
+        if (renamed.length) ch.push('ganti nama warna ' + renamed.join(', '));
+        if (existing.active !== data.active) ch.push(data.active ? 'ditampilkan' : 'disembunyikan');
+        logAct('product', `Mengedit ${existing.name}${ch.length ? ': ' + ch.join(' · ') : ''}`);
+      }
       if (isNew) {
         const prod = { ...p, ...data, colors: colors.map((c) => ({ ...clean(c), stock: 0 })) };
         D().products.push(prod);
@@ -1232,7 +1281,7 @@
             const p = DB.product(m.productId); const [l, b] = MOVE_TYPES[m.type] || [m.type, ''];
             return `<tr><td class="nowrap">${fmtDate(m.date)}</td><td>${esc(p ? p.name : '(produk dihapus)')}</td><td>${esc(m.color)}</td>
               <td><span class="badge ${b}">${l}</span></td>
-              <td class="num ${m.qty < 0 ? 'neg' : 'pos'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="muted">${esc(m.note)}</td></tr>`;
+              <td class="num ${m.qty < 0 ? 'neg' : 'pos'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="muted">${esc(m.note)}${m.by ? `<br><small>oleh ${esc(m.by)}</small>` : ''}</td></tr>`;
           }).join('') || '<tr><td colspan="6" class="empty-row">Tidak ada mutasi pada periode ini.</td></tr>'}
           </tbody>
         </table>
@@ -1294,12 +1343,16 @@
       if (!form.reportValidity()) return;
       const p = DB.product(form.pid.value), c = p.colors.find((x) => x.name === form.color.value);
       const q = +form.qty.value || 0, note = form.note.value.trim();
+      if (!canEditOrder && !note) { form.note.focus(); return toast('Isi keterangan dulu (mis. hasil hitung gudang, barang rusak)', 'error'); }
+      const before = c.stock;
       let delta;
       if (sel.type === 'in') delta = q;
       else if (sel.type === 'out') { if (q > c.stock) return toast(`Stok ${c.name} hanya ${c.stock}`, 'error'); delta = -q; }
       else delta = q - c.stock;
       if (!delta) return toast('Tidak ada perubahan stok');
       DB.moveStock(p.id, c.name, delta, sel.type, note || { in: 'Stok masuk', out: 'Stok keluar', adjust: 'Stock opname' }[sel.type], form.date.value);
+      D().stockMoves[0].by = session.name;
+      logAct('stock', `${{ in: 'Stok masuk', out: 'Stok keluar', adjust: 'Stock opname' }[sel.type]} ${p.name} (${c.name}): ${before} → ${c.stock} pcs${note ? ' · ' + note : ''}`);
       save(); toast(`Stok ${p.name} (${c.name}) sekarang ${c.stock}`); closeModal(); render();
     };
   };
@@ -1368,7 +1421,7 @@
         <div class="table-wrap"><table class="table">
           <thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="num">Jumlah</th><th></th></tr></thead>
           <tbody>${list.map((e) => `<tr><td class="nowrap">${fmtDate(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.description)}</td><td class="num">${rupiah(e.amount)}</td>
-            <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editExpense" data-id="${e.id}">Edit</button><button class="btn btn-danger btn-sm" data-action="deleteExpense" data-id="${e.id}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-row">Belum ada pengeluaran.</td></tr>'}</tbody>
+            <td class="actions">${canDelete ? `<button class="btn btn-ghost btn-sm" data-action="editExpense" data-id="${e.id}">Edit</button><button class="btn btn-danger btn-sm" data-action="deleteExpense" data-id="${e.id}">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="empty-row">Belum ada pengeluaran.</td></tr>'}</tbody>
           ${list.length ? `<tfoot><tr><td colspan="3">Total</td><td class="num">${rupiah(list.reduce((s, e) => s + e.amount, 0))}</td><td></td></tr></tfoot>` : ''}
         </table></div>`;
     } else if (f.tab === 'income') {
@@ -1382,7 +1435,7 @@
         <div class="table-wrap"><table class="table">
           <thead><tr><th>Tanggal</th><th>Sumber</th><th class="num">Jumlah</th><th></th></tr></thead>
           <tbody>${rows.slice(0, 300).map((x) => `<tr><td class="nowrap">${fmtDate(x.date)}</td><td>${esc(x.src)}<br><small class="muted">${esc(x.sub)}</small></td><td class="num">${rupiah(x.amount)}</td>
-            <td class="actions">${x.id ? `<button class="btn btn-danger btn-sm" data-action="deleteIncome" data-id="${x.id}">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty-row">Belum ada pemasukan.</td></tr>'}</tbody>
+            <td class="actions">${x.id && canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteIncome" data-id="${x.id}">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty-row">Belum ada pemasukan.</td></tr>'}</tbody>
           ${rows.length ? `<tfoot><tr><td colspan="2">Total</td><td class="num">${rupiah(rows.reduce((s, x) => s + x.amount, 0))}</td><td></td></tr></tfoot>` : ''}
         </table></div>`;
     } else {
@@ -1395,11 +1448,13 @@
     }
   };
   ACTIONS.finTab = ({ tab }) => { ui.fin.tab = tab; render(); };
-  ACTIONS.markPaid = ({ id }) => { const o = D().orders.find((x) => x.id === id); o.payment = 'Lunas'; save(); toast(`${o.code} lunas`); render(); };
+  ACTIONS.markPaid = ({ id }) => { if (!canEditOrder) return; const o = D().orders.find((x) => x.id === id); o.payment = 'Lunas'; logAct('order', `Menandai lunas ${o.code} (${o.customer}) · ${rupiah(o.total)}`); save(); toast(`${o.code} lunas`); render(); };
   ACTIONS.newExpense = () => expenseForm();
-  ACTIONS.editExpense = ({ id }) => expenseForm(D().expenses.find((e) => e.id === id));
+  ACTIONS.editExpense = ({ id }) => canDelete && expenseForm(D().expenses.find((e) => e.id === id));
   ACTIONS.deleteExpense = async ({ id }) => {
+    if (!canDelete) return;
     if (!(await confirmDlg('Hapus catatan pengeluaran ini?'))) return;
+    const e = D().expenses.find((x) => x.id === id); if (e) logAct('finance', `Menghapus pengeluaran ${e.description} · ${rupiah(e.amount)}`);
     D().expenses = D().expenses.filter((e) => e.id !== id); save(); toast('Pengeluaran dihapus'); render();
   };
   ACTIONS.exportExpenses = () => {
@@ -1422,8 +1477,8 @@
     $('#saveExp', dlg).onclick = () => {
       const form = $('#expForm', dlg); if (!form.reportValidity()) return;
       const d = Object.fromEntries(new FormData(form)); d.amount = +d.amount;
-      if (ex) Object.assign(D().expenses.find((e) => e.id === ex.id), d);
-      else D().expenses.unshift({ id: uid('e'), ...d });
+      if (ex) { logAct('finance', `Mengedit pengeluaran ${ex.description}${ex.amount !== d.amount ? `: ${rupiah(ex.amount)} → ${rupiah(d.amount)}` : ''}`); Object.assign(D().expenses.find((e) => e.id === ex.id), d); }
+      else { logAct('finance', `Mencatat pengeluaran ${d.description} (${d.category}) · ${rupiah(d.amount)}`); D().expenses.unshift({ id: uid('e'), ...d }); }
       D().expenses.sort((a, b) => b.date.localeCompare(a.date));
       save(); toast('Pengeluaran tersimpan'); closeModal(); render();
     };
@@ -1443,11 +1498,14 @@
       const form = $('#incForm', dlg); if (!form.reportValidity()) return;
       const d = Object.fromEntries(new FormData(form));
       D().incomes.unshift({ id: uid('i'), date: d.date, amount: +d.amount, description: d.description, capital: !!d.capital });
+      logAct('finance', `Mencatat pemasukan ${d.description} · ${rupiah(+d.amount)}`);
       save(); toast('Pemasukan tersimpan'); closeModal(); render();
     };
   };
   ACTIONS.deleteIncome = async ({ id }) => {
+    if (!canDelete) return;
     if (!(await confirmDlg('Hapus pemasukan ini?'))) return;
+    const inc = D().incomes.find((x) => x.id === id); if (inc) logAct('finance', `Menghapus pemasukan ${inc.description} · ${rupiah(inc.amount)}`);
     D().incomes = D().incomes.filter((i) => i.id !== id); save(); render();
   };
 
@@ -1720,7 +1778,7 @@
             <td class="actions">
               <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${String(r.phone).replace(/\D/g, '').replace(/^0/, '62')}">WA</a>
               <button class="btn btn-ghost btn-sm" data-action="editReseller" data-id="${r.id}">Edit</button>
-              <button class="btn btn-danger btn-sm" data-action="deleteReseller" data-id="${r.id}">Hapus</button>
+              ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteReseller" data-id="${r.id}">Hapus</button>` : ''}
             </td></tr>`).join('') || '<tr><td colspan="8" class="empty-row">Belum ada mitra.</td></tr>'}</tbody>
         </table></div>
         <p class="field-hint" style="margin-top:10px">Pembelian dihitung dari pesanan channel "Reseller" dengan nama pelanggan yang sama.</p>
@@ -1729,7 +1787,9 @@
   ACTIONS.newReseller = () => resellerForm();
   ACTIONS.editReseller = ({ id }) => resellerForm(D().resellers.find((r) => r.id === id));
   ACTIONS.deleteReseller = async ({ id }) => {
+    if (!canDelete) return;
     if (!(await confirmDlg('Hapus data mitra ini?'))) return;
+    const r = D().resellers.find((x) => x.id === id); if (r) logAct('reseller', `Menghapus mitra ${r.name} (${r.type})`);
     D().resellers = D().resellers.filter((r) => r.id !== id); save(); render();
   };
   function resellerForm(r) {
@@ -1751,7 +1811,8 @@
     $('#saveRes', dlg).onclick = () => {
       const form = $('#resForm', dlg); if (!form.reportValidity()) return;
       const d = Object.fromEntries(new FormData(form));
-      if (r) Object.assign(D().resellers.find((x) => x.id === r.id), d); else D().resellers.unshift({ id: uid('r'), ...d });
+      if (r) { logAct('reseller', `Mengedit mitra ${d.name}${r.status !== d.status ? `: status ${r.status} → ${d.status}` : ''}`); Object.assign(D().resellers.find((x) => x.id === r.id), d); }
+      else { logAct('reseller', `Menambah mitra ${d.name} (${d.type})`); D().resellers.unshift({ id: uid('r'), ...d }); }
       save(); toast('Data mitra tersimpan'); closeModal(); render();
     };
   }
@@ -1761,7 +1822,7 @@
      ========================================================= */
   RENDER.pengaturan = function () {
     const t = ui.set.tab, s = D().settings;
-    const tabs = [['toko', 'Profil toko'], ['kategori', 'Kategori'], ['akun', 'Akun saya'], ...(isOwner ? [['users', 'Pengguna']] : [])];
+    const tabs = [['toko', 'Profil toko'], ['kategori', 'Kategori'], ['akun', 'Akun saya'], ...(isOwner ? [['users', 'Pengguna'], ['aktivitas', 'Riwayat aktivitas']] : [])];
     if (!tabs.some(([k]) => k === t)) { ui.set.tab = 'toko'; return RENDER.pengaturan(); }
     let body = '';
     if (t === 'toko') body = `
@@ -1819,7 +1880,7 @@
             <ul class="cat-list">${D().categories.map((c, i) => {
               const n = D().products.filter((p) => p.category === c).length;
               return `<li><span class="cat-name">${esc(c)}</span><span class="cat-count">${n} produk</span>
-                <span class="cat-actions"><button class="mini-btn" data-action="renameCat" data-i="${i}">Ubah</button><button class="mini-btn danger" data-action="deleteCat" data-i="${i}">Hapus</button></span></li>`;
+                <span class="cat-actions"><button class="mini-btn" data-action="renameCat" data-i="${i}">Ubah</button>${canDelete ? `<button class="mini-btn danger" data-action="deleteCat" data-i="${i}">Hapus</button>` : ''}</span></li>`;
             }).join('') || '<li class="muted">Belum ada kategori</li>'}</ul>
             <form class="cat-add" id="catForm"><input class="input" name="cat" placeholder="Nama kategori baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
           </div>
@@ -1829,7 +1890,7 @@
           <div class="set-fields">
             <ul class="cat-list">${D().expenseCategories.map((c, i) => `<li><span class="cat-name">${esc(c.name)}</span>
               <label class="cat-check" title="Pembelian persediaan"><input type="checkbox" data-stockcat="${i}" ${c.stock ? 'checked' : ''}/> Beli stok</label>
-              <span class="cat-actions"><button class="mini-btn danger" data-action="deleteExpCat" data-i="${i}">Hapus</button></span></li>`).join('')}</ul>
+              <span class="cat-actions">${canDelete ? `<button class="mini-btn danger" data-action="deleteExpCat" data-i="${i}">Hapus</button>` : ''}</span></li>`).join('')}</ul>
             <form class="cat-add" id="expCatForm"><input class="input" name="cat" placeholder="Nama kategori biaya baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
           </div>
         </section>
@@ -1848,7 +1909,7 @@
         <label class="btn btn-ghost btn-sm">Pilih file backup<input type="file" id="restoreFile" accept="application/json,.json" hidden /></label>
       </div>` : ''}`;
     if (t === 'users') body = `
-      <div class="toolbar" style="margin-bottom:12px"><span class="muted">Owner: akses penuh · Admin: semua kecuali kelola pengguna · Staff: produk, stok & pesanan tanpa data keuangan</span><span class="grow"></span><button class="btn btn-primary" data-action="newUser">+ Tambah pengguna</button></div>
+      <div class="toolbar" style="margin-bottom:12px"><span class="muted">Owner: akses penuh &amp; satu-satunya yang bisa menghapus · Admin: produk, harga, foto, pesanan, keuangan &amp; reseller (tanpa hapus) · Staff Gudang: stok, opname &amp; proses kirim pesanan (produk hanya bisa dilihat)</span><span class="grow"></span><button class="btn btn-primary" data-action="newUser">+ Tambah pengguna</button></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th></th></tr></thead>
         <tbody>${D().users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span></td>
@@ -1857,6 +1918,25 @@
       </table></div>
       ${(() => { const o = DB.otherStores(); return o.length ? `<div class="alert" style="margin-top:16px"><b>Toko terpisah di perangkat ini</b> — buka dengan keluar lalu masuk memakai username owner-nya:
         <ul style="margin:6px 0 0;padding-left:18px">${o.map((x) => `<li>${esc(x.owners.join(', ') || '(tanpa owner)')} · ${x.users} pengguna · ${x.products} produk</li>`).join('')}</ul></div>` : ''; })()}`;
+    if (t === 'aktivitas') {
+      const a = D().activity || [], fa = ui.set.act = ui.set.act || { user: '', type: '', period: { key: 'this-month' } };
+      const r = range(fa.period);
+      const people = [...new Set(a.map((x) => x.by))];
+      const list = a.filter((x) => inRange(localISO(new Date(x.at)), r) && (!fa.user || x.by === fa.user) && (!fa.type || x.type === fa.type));
+      const when = (t) => new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+      body = `
+        <div class="toolbar" style="margin-bottom:12px">
+          <select class="select" data-filter="set.act.user"><option value="">Semua pengguna</option>${people.map((n) => `<option ${fa.user === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+          <select class="select" data-filter="set.act.type"><option value="">Semua jenis</option>${Object.entries(ACT_TYPES).map(([k, l]) => `<option value="${k}" ${fa.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
+          ${periodControls(fa.period, 'set.act.period')}
+        </div>
+        <div class="table-wrap"><table class="table">
+          <thead><tr><th>Waktu</th><th>Pengguna</th><th>Jenis</th><th>Aktivitas</th></tr></thead>
+          <tbody>${list.slice(0, 400).map((x) => `<tr><td class="nowrap">${when(x.at)}</td><td class="nowrap">${esc(x.by)}<br><small class="muted">${ROLE_LABEL[x.role] || ''}</small></td>
+            <td><span class="badge plain">${ACT_TYPES[x.type] || esc(x.type)}</span></td><td>${esc(x.text)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty-row">Belum ada aktivitas pada filter ini.</td></tr>'}</tbody>
+        </table></div>
+        <p class="field-hint" style="margin-top:10px">Mencatat siapa yang membuat / mengubah / menghapus pesanan, produk (harga, foto, warna), stok, keuangan &amp; reseller. Hanya Owner yang bisa melihat halaman ini.</p>`;
+    }
     view.innerHTML = `
       <div class="card">
         <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${t === k ? 'active' : ''}" data-action="setTab" data-tab="${k}">${l}</button>`).join('')}</div>
@@ -1881,13 +1961,21 @@
       $('#waList').addEventListener('input', (e) => { const r = e.target.closest('[data-wa]'); wa[+r.dataset.wa][e.target.dataset.k] = e.target.value; });
       $('#waList').addEventListener('click', (e) => { const d = e.target.closest('[data-delwa]'); if (d) { wa.splice(+d.dataset.delwa, 1); draw(); } });
       $('#addWa').onclick = () => { wa.push({ name: '', number: '' }); draw(); };
-      $('#storeForm').onsubmit = (e) => {
+      if (!isOwner) {
+        // admin: profil toko hanya bisa dilihat
+        const f = $('#storeForm');
+        $$('input, textarea, select, button', f).forEach((el) => { el.disabled = true; });
+        $$('#addWa, [data-delwa], .set-actions', f).forEach((el) => el.remove());
+        f.insertAdjacentHTML('afterbegin', '<p class="alert" style="margin:0 0 6px">🔒 Profil toko hanya bisa diubah oleh <b>Owner</b>.</p>');
+        f.onsubmit = (e) => e.preventDefault();
+      }
+      if (isOwner) $('#storeForm').onsubmit = (e) => {
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.target));
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
         if ('orderApi' in d) { s.orderApi = d.orderApi.trim(); s.orderKey = d.orderKey.trim(); }
         s.whatsapp = wa.filter((w) => w.number).map((w) => ({ name: w.name || 'Admin', number: w.number.replace(/\D/g, '').replace(/^0/, '62') }));
-        save(); toast('Profil toko tersimpan'); render();
+        logAct('settings', 'Mengubah profil toko'); save(); toast('Profil toko tersimpan'); render();
       };
     }
     if (t === 'kategori') {
@@ -2000,12 +2088,16 @@
   ACTIONS.deleteCat = async ({ i }) => {
     const c = D().categories[i];
     if (D().products.some((p) => p.category === c)) return toast('Kategori masih dipakai produk. Pindahkan produknya dulu.', 'error');
+    if (!canDelete) return;
     if (!(await confirmDlg(`Hapus kategori <b>${esc(c)}</b>?`))) return;
+    logAct('settings', `Menghapus kategori ${c}`);
     D().categories.splice(i, 1); save(); render();
   };
   ACTIONS.deleteExpCat = async ({ i }) => {
     const c = D().expenseCategories[i];
+    if (!canDelete) return;
     if (!(await confirmDlg(`Hapus kategori biaya <b>${esc(c.name)}</b>? Catatan lama tetap tersimpan.`))) return;
+    logAct('settings', `Menghapus kategori biaya ${c.name}`);
     D().expenseCategories.splice(i, 1); save(); render();
   };
   ACTIONS.newUser = () => userForm();
@@ -2041,10 +2133,12 @@
       if (u) {
         const role = self ? u.role : d.role;
         if (u.role === 'owner' && role !== 'owner' && D().users.filter((x) => x.role === 'owner').length < 2) return toast('Minimal harus ada satu Owner', 'error');
+        if (u.role !== role) logAct('settings', `Mengubah peran ${u.username}: ${ROLE_LABEL[u.role]} → ${ROLE_LABEL[role]}`);
         Object.assign(u, { name: d.name, username: d.username, role });
         save(); toast('Pengguna diperbarui'); if (self) showMe();
       } else {
         D().users.push({ id: uid('u'), name: d.name, username: d.username, role: d.role, passHash: await Alawa.hash(d.password) });
+        logAct('settings', `Menambah pengguna ${d.username} (${ROLE_LABEL[d.role]})`);
         save(); toast('Pengguna ditambahkan');
       }
       closeModal(); render();
@@ -2059,12 +2153,13 @@
     });
     $('#rpOk', dlg).onclick = async () => {
       const f = $('#rpForm', dlg); if (!f.reportValidity()) return;
-      u.passHash = await Alawa.hash(f.p.value); save(); toast('Password direset'); closeModal();
+      u.passHash = await Alawa.hash(f.p.value); logAct('settings', `Mereset password ${u.username}`); save(); toast('Password direset'); closeModal();
     };
   };
   ACTIONS.deleteUser = async ({ id }) => {
     const u = D().users.find((x) => x.id === id);
     if (!(await confirmDlg(`Hapus pengguna <b>${esc(u.username)}</b>?`))) return;
+    logAct('settings', `Menghapus pengguna ${u.username} (${ROLE_LABEL[u.role]})`);
     D().users = D().users.filter((x) => x.id !== id); save(); render();
   };
 
