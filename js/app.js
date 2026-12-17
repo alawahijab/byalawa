@@ -12,9 +12,16 @@
   let mode = null;
   let loginBound = false;
 
+  // Dashboard hanya terbuka di tab yang baru saja login. Begitu tab itu membuka
+  // katalog (atau tab/browser ditutup), harus login lagi -> pengunjung katalog
+  // tidak bisa tahu / masuk ke dashboard walau di perangkat yang sama.
+  const UNLOCK = 'alawa_unlock_v1';
+  const unlocked = () => { try { return sessionStorage.getItem(UNLOCK) === '1'; } catch (e) { return false; } };
+  const lock = (on) => { try { on ? sessionStorage.setItem(UNLOCK, '1') : sessionStorage.removeItem(UNLOCK); } catch (e) {} };
+
   function wanted() {
     const h = location.hash.slice(1);
-    if (h === 'login' || h.startsWith('admin')) return DB.session() ? 'admin' : 'login';
+    if (h === 'login' || h.startsWith('admin')) return DB.session() && unlocked() ? 'admin' : 'login';
     return 'shop';
   }
 
@@ -28,6 +35,7 @@
 
   async function apply() {
     const m = wanted();
+    if (m === 'shop') lock(false);
     if (m !== mode) {
       const switching = mode !== null; // pindah halaman (bukan buka pertama)
       if (switching) html.classList.toggle('booting', true); // sembunyikan sesaat, tidak ada tampilan setengah jadi
@@ -86,7 +94,7 @@
       const btn = $('#loginBtn');
       btn.disabled = true; err.hidden = true;
       const s = await DB.login(form.username.value, form.password.value);
-      if (s) { form.reset(); btn.disabled = false; location.hash = 'admin/dashboard'; return; }
+      if (s) { form.reset(); btn.disabled = false; lock(true); location.hash = 'admin/dashboard'; return; }
       attempts++;
       err.textContent = 'Username atau password salah.';
       err.hidden = false;
@@ -109,6 +117,7 @@
       try {
         await DB.createOwner(f.name.value, f.username.value, f.password.value);
         f.reset();
+        lock(true);
         location.hash = 'admin/dashboard';
       } catch (err) {
         setupErr.textContent = err.message; setupErr.hidden = false;
