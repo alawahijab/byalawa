@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T07:06:19.467Z",
+  "generatedAt": "2026-12-17T02:04:06.041Z",
   "settings": {
     "storeName": "ALAWA",
     "subtitle": "Modest Wear",
@@ -17,7 +17,8 @@
     "city": "Bandung",
     "hours": "Senin – Sabtu, 09.00 – 17.00 WIB",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
-    "lowStockDefault": 5
+    "lowStockDefault": 5,
+    "orderApi": "https://script.google.com/macros/s/AKfycbzvZIh0qbUhwsRULrIugyYasyQmh5Jg8rAQUCbNFp4G6BRrkYhTvgcT9WPfJkZOX11r/exec"
   },
   "categories": [
     "Pashmina Voile",
