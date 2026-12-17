@@ -9,22 +9,23 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261217020716" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261217020716" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261217024536" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261217024536" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
       var h = location.hash.replace('#', '');
       var admin = h === 'login' || h.indexOf('admin') === 0;
-      document.getElementById(admin ? 'cssShop' : 'cssAdmin').disabled = true;
+      // pakai media (bukan disabled) agar kedua stylesheet tetap terunduh & siap -> pindah halaman tanpa tampilan polos
+      document.getElementById(admin ? 'cssShop' : 'cssAdmin').media = 'not all';
       // sembunyikan halaman sampai data & font siap (tidak ada tampilan setengah jadi)
       document.documentElement.className += ' booting';
       setTimeout(function () { document.documentElement.classList.toggle('booting', false); }, 4000); // pengaman
     })();
   </script>
   <style>
-    html.booting body { opacity: 0; }
-    body { transition: opacity .25s ease; }
+    html.booting body { opacity: 0; transition: none; }
+    body { transition: opacity .2s ease; }
   </style>
 </head>
 <body class="shop">
@@ -414,11 +415,11 @@
 
 </div>
 
-  <script src="js/db.js?v=20261217020716"></script>
-  <script src="js/colors.js?v=20261217020716"></script>
-  <script src="js/charts.js?v=20261217020716"></script>
-  <script src="js/shop.js?v=20261217020716"></script>
-  <script src="js/admin.js?v=20261217020716"></script>
-  <script src="js/app.js?v=20261217020716"></script>
+  <script src="js/db.js?v=20261217024536"></script>
+  <script src="js/colors.js?v=20261217024536"></script>
+  <script src="js/charts.js?v=20261217024536"></script>
+  <script src="js/shop.js?v=20261217024536"></script>
+  <script src="js/admin.js?v=20261217024536"></script>
+  <script src="js/app.js?v=20261217024536"></script>
 </body>
 </html>

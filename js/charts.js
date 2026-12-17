@@ -86,14 +86,22 @@
     el.querySelectorAll('.hit').forEach((r) => {
       const i = +r.dataset.i;
       const bars = el.querySelectorAll(`.bar[data-i="${i}"]`);
-      r.addEventListener('mousemove', (ev) => {
+      const show = (ev) => {
+        el.querySelectorAll('.bar.hover').forEach((b) => b.classList.remove('hover'));
         bars.forEach((b) => b.classList.add('hover'));
         const rows = series.map((s) => `<div><i style="background:${s.color}"></i>${s.name}: <b>${fmt(s.values[i] || 0)}</b></div>`).join('');
         showTip(`<div style="margin-bottom:2px;opacity:.75">${opt.fullLabels ? opt.fullLabels[i] : labels[i]}</div>${rows}`, ev);
-      });
-      r.addEventListener('mouseleave', () => { bars.forEach((b) => b.classList.remove('hover')); hideTip(); });
+      };
+      // mouse: ikuti kursor · HP/tablet: ketuk batang untuk melihat angka
+      r.addEventListener('pointermove', (ev) => { if (ev.pointerType === 'mouse') show(ev); });
+      r.addEventListener('pointerup', (ev) => { if (ev.pointerType !== 'mouse') show(ev); });
+      r.addEventListener('pointerleave', (ev) => { if (ev.pointerType === 'mouse') { bars.forEach((b) => b.classList.remove('hover')); hideTip(); } });
     });
   }
+  // HP: ketuk di luar grafik atau geser layar -> tutup tooltip
+  const clearTip = () => { document.querySelectorAll('.chart .bar.hover').forEach((b) => b.classList.remove('hover')); hideTip(); };
+  document.addEventListener('pointerdown', (ev) => { if (ev.pointerType !== 'mouse' && !ev.target.closest('.chart .hit')) clearTip(); });
+  addEventListener('scroll', () => { const t = tooltip(); if (t && !t.hidden) clearTip(); }, { passive: true });
 
   global.Charts = { barChart, short };
 })(window);

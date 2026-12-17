@@ -320,9 +320,11 @@
     $('#logoutBtn').onclick = () => { DB.logout(); location.hash = 'login'; location.reload(); };
     $('#menuToggle').onclick = () => { $('#sidebar').classList.add('open'); $('#sideOverlay').classList.add('open'); };
     $('#sideOverlay').onclick = closeSidebar;
+    // tutup sidebar (HP) setiap kali menu ditekan, termasuk menu halaman yang sedang dibuka
+    $('#sidebar').addEventListener('click', (e) => { if (e.target.closest('a, button')) closeSidebar(); });
     // sinkron antar tab (mis. pesanan baru dari toko di browser yang sama)
     window.addEventListener('storage', async (e) => {
-      if (e.key === 'alawa_db_v1') { DB.data = null; await DB.init(); updateBadges(); render(); }
+      if (e.key === DB.key) { DB.data = null; await DB.init(); updateBadges(); render(); }
     });
     updateBadges();
   }
@@ -527,8 +529,8 @@
         <thead><tr><th>Kode</th><th>Tanggal</th><th>Pelanggan</th><th>Channel</th><th>Item</th><th class="num">Total</th><th>Bayar</th><th>Status</th><th></th></tr></thead>
         <tbody>${list.slice(0, 300).map((o) => `
           <tr>
-            <td><button class="link" data-action="viewOrder" data-id="${o.id}">${esc(o.code)}</button>${o.ref && o.ref !== o.code ? `<br><small class="muted">${esc(o.ref)}</small>` : ''}</td>
-            <td>${fmtDate(o.date)}</td>
+            <td class="nowrap"><button class="link" data-action="viewOrder" data-id="${o.id}">${esc(o.code)}</button>${o.ref && o.ref !== o.code ? `<br><small class="muted">${esc(o.ref)}</small>` : ''}</td>
+            <td class="nowrap">${fmtDate(o.date)}</td>
             <td>${esc(o.customer)}<br><small class="muted">${esc(o.city || '')}</small></td>
             <td>${esc(o.channel)}</td>
             <td>${o.items.reduce((s, i) => s + i.qty, 0)} pcs<br><small class="muted">${esc(o.items.map((i) => i.name).slice(0, 2).join(', '))}${o.items.length > 2 ? '…' : ''}</small></td>
@@ -588,7 +590,7 @@
       const c = p.colors.find((x) => x.name.toLowerCase() === m[2].trim().toLowerCase()) || p.colors[0];
       items.push({ productId: p.id, name: p.name, color: c.name, qty: +m[3], price: p.price, cost: p.cost });
     });
-    return { ref: get('Ref'), customer: get('Nama'), phone: get('WA'), city: get('Alamat'), note: get('Catatan'), items };
+    return { ref: (get('No\\.?\\s*pesanan') || get('Ref')).toUpperCase(), customer: get('Nama'), phone: get('WA'), city: get('Alamat'), note: get('Catatan'), items };
   }
   ACTIONS.exportOrders = () => {
     const rows = [['Kode', 'Ref', 'Tanggal', 'Pelanggan', 'No HP', 'Kota', 'Channel', 'Produk', 'Warna', 'Qty', 'Harga', 'Subtotal Item', 'Diskon', 'Ongkir', 'Total', 'Pembayaran', 'Status']];
@@ -635,7 +637,7 @@
             <label class="field">Kota / alamat<input class="input" name="city" value="${esc(o.city)}" /></label>
             <label class="field">Tanggal<input class="input" type="date" name="date" required value="${o.date}" /></label>
             <label class="field">Channel<select class="select" name="channel">${CHANNELS.map((c) => `<option ${o.channel === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-            <label class="field">Kode WEB (dari chat WA, opsional)<input class="input" name="ref" value="${esc(o.ref || '')}" placeholder="WEB-XXXXXX" /></label>
+            <label class="field">Kode WEB (dari chat WA, opsional)<input class="input" name="ref" value="${esc(o.ref || '')}" placeholder="WEB-0001" /></label>
           </div>
           <div>
             <div class="field" style="margin-bottom:6px">Item pesanan <span class="field-hint">Produk · Warna · Qty · Harga satuan</span></div>
@@ -697,6 +699,8 @@
     if (waBtn) waBtn.onclick = () => {
       const r = parseWA($('#waText', dlg).value);
       if (!r.items.length && !r.customer) return toast('Format pesan tidak dikenali', 'error');
+      const dup = r.ref && D().orders.find((x) => x.code === r.ref || x.ref === r.ref);
+      if (dup) return toast(`Pesanan ${r.ref} sudah ada di daftar pesanan (${dup.customer})`, 'error');
       ['ref', 'customer', 'phone', 'city', 'note'].forEach((k) => { if (r[k]) form[k].value = r[k]; });
       if (r.ref) form.channel.value = 'Website';
       if (r.items.length) { o.items = r.items; drawItems(); }
@@ -773,10 +777,10 @@
         <div class="invoice">
           <div class="invoice-head">
             <div><div class="brand">${esc(s.storeName)}</div><small class="muted">${esc(s.subtitle)} · ${esc(s.city)}<br>${(s.whatsapp || []).map((w) => esc(w.number)).join(' / ')}</small></div>
-            <div style="text-align:right"><strong>INVOICE</strong><br>${esc(o.code)}<br><small class="muted">${fmtDate(o.date)}</small><br>${statusBadge(o.status)} ${payBadge(o.payment)}</div>
+            <div style="text-align:right"><strong>INVOICE</strong><br>${esc(o.code)}<br><small class="muted">${fmtDate(o.date)}</small><br>${statusBadge(o.status)} ${o.status === 'Batal' ? '' : payBadge(o.payment)}</div>
           </div>
           <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}<br><span class="muted">${esc(o.city || '')} · Channel: ${esc(o.channel)}${o.ref && o.ref !== o.code ? ' · Ref: ' + esc(o.ref) : ''}</span></p>
-          <table class="table">
+          <div class="table-wrap invoice-table"><table class="table">
             <thead><tr><th>Produk</th><th>Warna</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
             <tbody>${o.items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="num">${it.qty}</td><td class="num">${rupiah(it.price)}</td><td class="num">${rupiah(it.qty * it.price)}</td></tr>`).join('')}</tbody>
             <tfoot>
@@ -785,7 +789,7 @@
               <tr><td colspan="4">Ongkir</td><td class="num">${rupiah(o.shipping)}</td></tr>
               <tr><td colspan="4">Total</td><td class="num">${rupiah(o.total)}</td></tr>
             </tfoot>
-          </table>
+          </table></div>
           ${o.note ? `<p><strong>Catatan:</strong> ${esc(o.note)}</p>` : ''}
           ${o.resi ? `<p><strong>Pengiriman:</strong> ${esc(o.courier || '')} · resi ${esc(o.resi)}</p>` : ''}
           ${(o.history || []).length ? `<p class="muted no-print" style="font-size:.85rem"><strong>Riwayat:</strong> ${o.history.map((h) => `${esc(h.status)} (${fmtDate(h.at)})`).join(' → ')}</p>` : ''}
@@ -1126,7 +1130,7 @@
           <thead><tr><th>Tanggal</th><th>Produk</th><th>Warna</th><th>Jenis</th><th class="num">Qty</th><th>Keterangan</th></tr></thead>
           <tbody>${list.slice(0, 400).map((m) => {
             const p = DB.product(m.productId); const [l, b] = MOVE_TYPES[m.type] || [m.type, ''];
-            return `<tr><td>${fmtDate(m.date)}</td><td>${esc(p ? p.name : '(produk dihapus)')}</td><td>${esc(m.color)}</td>
+            return `<tr><td class="nowrap">${fmtDate(m.date)}</td><td>${esc(p ? p.name : '(produk dihapus)')}</td><td>${esc(m.color)}</td>
               <td><span class="badge ${b}">${l}</span></td>
               <td class="num ${m.qty < 0 ? 'neg' : 'pos'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="muted">${esc(m.note)}</td></tr>`;
           }).join('') || '<tr><td colspan="6" class="empty-row">Tidak ada mutasi pada periode ini.</td></tr>'}
@@ -1263,7 +1267,7 @@
         </div>
         <div class="table-wrap"><table class="table">
           <thead><tr><th>Tanggal</th><th>Kategori</th><th>Keterangan</th><th class="num">Jumlah</th><th></th></tr></thead>
-          <tbody>${list.map((e) => `<tr><td>${fmtDate(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.description)}</td><td class="num">${rupiah(e.amount)}</td>
+          <tbody>${list.map((e) => `<tr><td class="nowrap">${fmtDate(e.date)}</td><td>${esc(e.category)}</td><td>${esc(e.description)}</td><td class="num">${rupiah(e.amount)}</td>
             <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editExpense" data-id="${e.id}">Edit</button><button class="btn btn-danger btn-sm" data-action="deleteExpense" data-id="${e.id}">Hapus</button></td></tr>`).join('') || '<tr><td colspan="5" class="empty-row">Belum ada pengeluaran.</td></tr>'}</tbody>
           ${list.length ? `<tfoot><tr><td colspan="3">Total</td><td class="num">${rupiah(list.reduce((s, e) => s + e.amount, 0))}</td><td></td></tr></tfoot>` : ''}
         </table></div>`;
@@ -1277,7 +1281,7 @@
           <button class="btn btn-primary" data-action="newIncome">+ Pemasukan Lain</button></div>
         <div class="table-wrap"><table class="table">
           <thead><tr><th>Tanggal</th><th>Sumber</th><th class="num">Jumlah</th><th></th></tr></thead>
-          <tbody>${rows.slice(0, 300).map((x) => `<tr><td>${fmtDate(x.date)}</td><td>${esc(x.src)}<br><small class="muted">${esc(x.sub)}</small></td><td class="num">${rupiah(x.amount)}</td>
+          <tbody>${rows.slice(0, 300).map((x) => `<tr><td class="nowrap">${fmtDate(x.date)}</td><td>${esc(x.src)}<br><small class="muted">${esc(x.sub)}</small></td><td class="num">${rupiah(x.amount)}</td>
             <td class="actions">${x.id ? `<button class="btn btn-danger btn-sm" data-action="deleteIncome" data-id="${x.id}">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="4" class="empty-row">Belum ada pemasukan.</td></tr>'}</tbody>
           ${rows.length ? `<tfoot><tr><td colspan="2">Total</td><td class="num">${rupiah(rows.reduce((s, x) => s + x.amount, 0))}</td><td></td></tr></tfoot>` : ''}
         </table></div>`;
@@ -1285,7 +1289,7 @@
       el.innerHTML = `
         <div class="table-wrap"><table class="table">
           <thead><tr><th>Kode</th><th>Tanggal</th><th>Pelanggan</th><th>Status</th><th>Bayar</th><th class="num">Total</th><th></th></tr></thead>
-          <tbody>${receivable.map((o) => `<tr><td>${esc(o.code)}</td><td>${fmtDate(o.date)}</td><td>${esc(o.customer)}</td><td>${statusBadge(o.status)}</td><td>${payBadge(o.payment)}</td><td class="num">${rupiah(o.total)}</td>
+          <tbody>${receivable.map((o) => `<tr><td class="nowrap">${esc(o.code)}</td><td class="nowrap">${fmtDate(o.date)}</td><td>${esc(o.customer)}</td><td>${statusBadge(o.status)}</td><td>${payBadge(o.payment)}</td><td class="num">${rupiah(o.total)}</td>
             <td class="actions"><button class="btn btn-ghost btn-sm" data-action="markPaid" data-id="${o.id}">Tandai lunas</button></td></tr>`).join('') || '<tr><td colspan="7" class="empty-row">Tidak ada piutang 👍</td></tr>'}</tbody>
         </table></div>`;
     }
@@ -1611,7 +1615,7 @@
             <td><strong>${esc(r.name)}</strong><br><small class="muted">${esc(r.phone)}</small></td>
             <td>${esc(r.store || '-')}</td><td>${esc(r.city)}</td><td>${esc(r.type)}</td>
             <td><span class="badge ${r.status === 'Aktif' ? 'ok' : r.status === 'Baru' ? 'low' : ''}">${esc(r.status)}</span></td>
-            <td>${fmtDate(r.date)}</td>
+            <td class="nowrap">${fmtDate(r.date)}</td>
             <td class="num">${salesBy[r.name] ? rupiah(salesBy[r.name]) : '<span class="muted">-</span>'}</td>
             <td class="actions">
               <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${String(r.phone).replace(/\D/g, '').replace(/^0/, '62')}">WA</a>

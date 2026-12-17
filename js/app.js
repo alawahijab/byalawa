@@ -18,21 +18,41 @@
     return 'shop';
   }
 
+  const html = document.documentElement;
+  const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  // tunggu stylesheet benar-benar siap dipakai (maks. 2 detik)
+  const cssReady = (link) => new Promise((r) => {
+    try { if (link.sheet && link.sheet.cssRules) return r(); } catch (e) { return r(); }
+    link.addEventListener('load', r, { once: true }); link.addEventListener('error', r, { once: true }); setTimeout(r, 2000);
+  });
+
   async function apply() {
     const m = wanted();
     if (m !== mode) {
+      const switching = mode !== null; // pindah halaman (bukan buka pertama)
+      if (switching) html.classList.toggle('booting', true); // sembunyikan sesaat, tidak ada tampilan setengah jadi
       if (m !== 'shop') await DB.init();
-      $('#cssShop').disabled = m !== 'shop';
-      $('#cssAdmin').disabled = m === 'shop';
+      const css = m === 'shop' ? $('#cssShop') : $('#cssAdmin');
+      $('#cssShop').media = m === 'shop' ? 'all' : 'not all';
+      $('#cssAdmin').media = m === 'shop' ? 'not all' : 'all';
       $('#shopApp').hidden = m !== 'shop';
       $('#loginApp').hidden = m !== 'login';
       $('#adminApp').hidden = m !== 'admin';
       document.body.className = 'mode-' + m; // jangan pakai nama class layout (mis. "admin")
-      if (m === 'shop' && mode) ShopApp.reload();
+      const reloading = m === 'shop' && mode ? ShopApp.reload() : null;
       if (m === 'login') bindLogin();
       mode = m;
       window.scrollTo(0, 0);
+      if (switching) reveal = Promise.all([cssReady(css), reloading]).catch(() => {});
     }
+    try { await route(m); } finally {
+      // tampilkan lagi setelah css siap + isi halaman selesai dirender
+      if (reveal) { const r = reveal; reveal = null; await r; await frame(); html.classList.toggle('booting', false); }
+    }
+  }
+  let reveal = null;
+
+  async function route(m) {
     if (m === 'admin') {
       if (!location.hash.startsWith('#admin/')) { location.replace('#admin/dashboard'); return; }
       await AdminApp.start();
