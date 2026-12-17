@@ -311,7 +311,9 @@
     if (DB.isTrial()) {
       const bar = document.createElement('div');
       bar.className = 'trial-bar';
-      bar.innerHTML = '<b>AKUN COBA</b> Data di sini hanya untuk latihan dan tidak pernah tampil di website.';
+      bar.innerHTML = DB.isTrialOnly()
+        ? '<b>AKUN COBA</b> Data di sini hanya untuk latihan dan tidak pernah tampil di website.'
+        : '<b>TOKO TERPISAH</b> Data toko ini terpisah dan tidak mengubah website.';
       $('#view').before(bar);
     }
     $('#userRole').textContent = ROLE_LABEL[ROLE] || ROLE;
@@ -1710,16 +1712,7 @@
         </section>
         <div class="set-actions"><button class="btn btn-primary" type="submit">Simpan perubahan</button></div>
       </form>
-      ${isOwner ? `<section class="set-section danger-zone">
-        <div class="set-intro"><h3>Mulai dari data kosong</h3><p>Hapus semua produk, pesanan, keuangan, stok & reseller (termasuk data contoh). Akun, profil toko, WhatsApp & kategori tetap ada.</p></div>
-        <div class="set-fields"><p class="field-hint" style="margin:0 0 10px">Sebelum dikosongkan, file backup otomatis diunduh dulu. Website juga ikut kosong sampai kamu menambah produk.</p>
-          <div><button type="button" class="btn btn-danger" data-action="clearData">Kosongkan data</button></div></div>
-      </section>` : ''}
-      ${isOwner && !DB.isTrial() && !DB.hasTrial() ? `<section class="set-section danger-zone">
-        <div class="set-intro"><h3>Jadikan akun coba & buat toko baru</h3><p>Akun ini beserta semua datanya dipindah menjadi <b>akun coba</b> untuk latihan. Lalu kamu membuat akun owner baru dengan toko yang kosong.</p></div>
-        <div class="set-fields"><p class="field-hint" style="margin:0 0 10px">Akun coba tetap bisa dibuka dengan username & password yang sekarang, tapi tidak pernah mengubah website. Profil toko, WhatsApp, kategori & koneksi website ikut ke toko baru.</p>
-          <div><button type="button" class="btn btn-danger" data-action="moveToTrial">Jadikan akun coba</button></div></div>
-      </section>` : ''}`;
+`;
     if (t === 'kategori') body = `
       <div class="set-form">
         <section class="set-section">
@@ -1763,7 +1756,9 @@
         <tbody>${D().users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span></td>
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editUser" data-id="${u.id}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
           ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}</tbody>
-      </table></div>`;
+      </table></div>
+      ${(() => { const o = DB.otherStores(); return o.length ? `<div class="alert" style="margin-top:16px"><b>Toko terpisah di perangkat ini</b> — buka dengan keluar lalu masuk memakai username owner-nya:
+        <ul style="margin:6px 0 0;padding-left:18px">${o.map((x) => `<li>${esc(x.owners.join(', ') || '(tanpa owner)')} · ${x.users} pengguna · ${x.products} produk</li>`).join('')}</ul></div>` : ''; })()}`;
     view.innerHTML = `
       <div class="card">
         <div class="tabs">${tabs.map(([k, l]) => `<button class="tab ${t === k ? 'active' : ''}" data-action="setTab" data-tab="${k}">${l}</button>`).join('')}</div>
@@ -1925,16 +1920,25 @@
       body: `<form class="form" id="userForm"><div class="form-grid">
         <label class="field">Nama<input class="input" name="name" required value="${esc(u ? u.name : '')}" /></label>
         <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" value="${esc(u ? u.username : '')}" /></label>
-        <label class="field">Peran<select class="select" name="role" ${self ? 'disabled' : ''}>${opt('admin', 'Admin')}${opt('staff', 'Staff Gudang')}${opt('owner', 'Owner')}</select>
-          ${self ? '<span class="field-hint">Peran akun sendiri tidak bisa diubah.</span>' : ''}</label>
+        <label class="field">Peran<select class="select" name="role" ${self ? 'disabled' : ''}>${opt('admin', 'Admin')}${opt('staff', 'Staff Gudang')}${opt('owner', u ? 'Owner' : 'Owner (toko baru, data kosong)')}</select>
+          ${self ? '<span class="field-hint">Peran akun sendiri tidak bisa diubah.</span>' : ''}
+          ${u ? '' : '<span class="field-hint" id="ownerHint" hidden>Owner baru mendapat toko sendiri yang kosong. Data toko ini tidak ikut dan tidak berubah.</span>'}</label>
         ${u ? '' : '<label class="field">Password (min. 8)<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" /></label>'}
       </div></form>`,
       foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="saveUser">Simpan</button>`
     });
+    const hint = $('#ownerHint', dlg);
+    if (hint) $('#userForm', dlg).role.onchange = (e) => { hint.hidden = e.target.value !== 'owner'; };
     $('#saveUser', dlg).onclick = async () => {
       const f = $('#userForm', dlg); if (!f.reportValidity()) return;
       const d = Object.fromEntries(new FormData(f));
-      if (D().users.some((x) => x !== u && x.username.toLowerCase() === d.username.toLowerCase())) return toast('Username sudah dipakai', 'error');
+      if (DB.usernameTaken(d.username, u && u.id)) return toast('Username sudah dipakai', 'error');
+      if (!u && d.role === 'owner') {
+        try { await DB.createStoreOwner(d.name, d.username, d.password); }
+        catch (err) { return toast(err.message, 'error'); }
+        closeModal(); render();
+        return toast(`Owner ${d.username} dibuat dengan toko baru yang kosong. Keluar lalu masuk dengan username itu untuk membukanya.`);
+      }
       if (u) {
         const role = self ? u.role : d.role;
         if (u.role === 'owner' && role !== 'owner' && D().users.filter((x) => x.role === 'owner').length < 2) return toast('Minimal harus ada satu Owner', 'error');

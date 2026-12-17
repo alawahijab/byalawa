@@ -20,8 +20,8 @@
      3. Fallback ke data lokal / demo. */
   async function load() {
     const s = DB.session();
-    // pratinjau lokal hanya untuk toko asli; akun coba selalu melihat website yang sebenarnya
-    if (!s || s.store === 'trial') {
+    // pratinjau lokal hanya untuk toko utama; akun coba & toko terpisah selalu melihat website yang sebenarnya
+    if (!s || s.store !== 'main') {
       try {
         const res = await fetch('data/catalog.json', { cache: 'no-store' });
         if (res.ok) { catalog = await res.json(); source = 'json'; return; }

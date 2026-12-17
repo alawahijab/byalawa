@@ -8,6 +8,11 @@
   const DB_KEY = 'alawa_db_v1';            // toko asli (terhubung ke website)
   const TRIAL_KEY = 'alawa_db_trial_v1';   // akun coba / trial (tidak pernah dipublish)
   const SESSION_KEY = 'alawa_session_v1';
+  const EXTRA_PREFIX = 'alawa_db_s_';      // toko terpisah milik owner baru (data kosong, tidak mengubah website)
+  const storeKeys = () => [DB_KEY, TRIAL_KEY, ...Object.keys(localStorage).filter((k) => k.startsWith(EXTRA_PREFIX)).sort()];
+  const storeOf = (s) => !s || s.exp < Date.now() ? DB_KEY
+    : s.store === 'trial' ? TRIAL_KEY
+    : String(s.store || '').startsWith(EXTRA_PREFIX) ? s.store : DB_KEY;
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
   /* ---------- Helpers ---------- */
@@ -245,9 +250,9 @@
     key: DB_KEY,
 
     async init() {
-      // sesi akun coba -> buka data trial; selain itu toko asli
-      const s = readJSON(SESSION_KEY);
-      this.key = s && s.store === 'trial' && s.exp > Date.now() && localStorage.getItem(TRIAL_KEY) ? TRIAL_KEY : DB_KEY;
+      // sesi akun coba / toko terpisah -> buka datanya; selain itu toko utama
+      const k = storeOf(readJSON(SESSION_KEY));
+      this.key = localStorage.getItem(k) ? k : DB_KEY;
       this.data = readJSON(this.key);
       if (!this.data) {
         this.key = DB_KEY;
@@ -265,8 +270,11 @@
 
     save() { localStorage.setItem(this.key, JSON.stringify(this.data)); },
 
-    /* ---------- Akun coba (trial) ---------- */
-    isTrial() { return this.key === TRIAL_KEY; },
+    /* ---------- Akun coba (trial) & toko terpisah ----------
+       isTrial(): true untuk semua toko selain toko utama. Toko-toko ini tidak pernah
+       mengubah website, tidak ikut pesanan online & backup mingguan. */
+    isTrial() { return this.key !== DB_KEY; },
+    isTrialOnly() { return this.key === TRIAL_KEY; },
     hasTrial() { return !!localStorage.getItem(TRIAL_KEY); },
     /* Data sekarang (beserta akunnya) dipindah jadi akun coba.
        Toko asli dibuat kosong: profil toko, WhatsApp, kategori & koneksi website tetap. */
@@ -352,22 +360,48 @@
     },
 
     /* ---------- Auth ---------- */
+    /* username harus unik di semua toko di perangkat ini (login mencari di semua toko) */
+    usernameTaken(username, exceptId) {
+      const n = String(username).trim().toLowerCase();
+      return storeKeys().some((k) => {
+        const d = k === this.key ? this.data : readJSON(k);
+        return d && (d.users || []).some((x) => x.id !== exceptId && x.username.toLowerCase() === n);
+      });
+    },
+    /* Owner baru = toko baru yang kosong. Profil toko, WhatsApp & kategori disalin,
+       produk/pesanan/keuangan/stok/reseller kosong. Tidak terhubung ke website & pesanan online. */
+    async createStoreOwner(name, username, password) {
+      if (this.usernameTaken(username)) throw new Error('Username sudah dipakai');
+      const d = seed();
+      const settings = JSON.parse(JSON.stringify(this.data.settings || {}));
+      ['github', 'orderApi', 'orderKey', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners'].forEach((k) => delete settings[k]);
+      Object.assign(d, {
+        settings: Object.assign(d.settings, settings),
+        categories: [...(this.data.categories || d.categories)],
+        expenseCategories: JSON.parse(JSON.stringify(this.data.expenseCategories || d.expenseCategories)),
+        users: [{ id: uid('u'), name: name.trim(), username: username.trim(), role: 'owner', passHash: await hash(password) }],
+        products: [], orders: [], expenses: [], incomes: [], stockMoves: [], resellers: [], orderSeq: 1
+      });
+      localStorage.setItem(EXTRA_PREFIX + uid('t'), JSON.stringify(d));
+    },
+    /* daftar owner toko lain di perangkat ini (untuk info di Pengaturan -> Pengguna) */
+    otherStores() {
+      return storeKeys().filter((k) => k !== this.key && k.startsWith(EXTRA_PREFIX)).map((k) => readJSON(k)).filter(Boolean)
+        .map((d) => ({ owners: (d.users || []).filter((u) => u.role === 'owner').map((u) => `${u.name} (${u.username})`), users: (d.users || []).length, products: (d.products || []).length }));
+    },
 
-    /* ---------- Auth ---------- */
     needsSetup() { return !this.data.users || this.data.users.length === 0; },
     async createOwner(name, username, password) {
       if (this.isTrial() || !this.needsSetup()) throw new Error('Akun pemilik sudah ada');
-      const trial = readJSON(TRIAL_KEY);
-      if (trial && (trial.users || []).some((x) => x.username.toLowerCase() === username.trim().toLowerCase()))
-        throw new Error('Username ini sudah dipakai akun coba. Pakai username lain.');
+      if (this.usernameTaken(username)) throw new Error('Username ini sudah dipakai akun lain. Pakai username lain.');
       this.data.users = [{ id: uid('u'), name: name.trim(), username: username.trim(), role: 'owner', passHash: await hash(password) }];
       this.save();
       return this.login(username, password);
     },
     async login(username, password) {
-      // cari di toko asli dulu, lalu di akun coba
+      // cari di toko utama dulu, lalu akun coba & toko terpisah
       const name = String(username).trim().toLowerCase(), ph = await hash(password);
-      const stores = [[DB_KEY, readJSON(DB_KEY)], [TRIAL_KEY, readJSON(TRIAL_KEY)]];
+      const stores = storeKeys().map((k) => [k, readJSON(k)]);
       let found = null;
       for (const [key, data] of stores) {
         const u = data && (data.users || []).find((x) => x.username.toLowerCase() === name && x.passHash === ph);
@@ -376,7 +410,7 @@
       if (!found) return null;
       const { u } = found;
       this.key = found.key; this.data = found.data;
-      const session = { userId: u.id, name: u.name, role: u.role, username: u.username, store: found.key === TRIAL_KEY ? 'trial' : 'main', exp: Date.now() + 1000 * 60 * 60 * 12 };
+      const session = { userId: u.id, name: u.name, role: u.role, username: u.username, store: found.key === DB_KEY ? 'main' : found.key === TRIAL_KEY ? 'trial' : found.key, exp: Date.now() + 1000 * 60 * 60 * 12 };
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       return session;
     },
