@@ -14,16 +14,6 @@
 // di Dashboard -> Pengaturan -> Profil toko -> Pesanan online.
 const KUNCI = 'GANTI-DENGAN-KATA-RAHASIA';
 
-/* ---- WhatsApp otomatis (opsional) ----
-   Isi token dari fonnte.com (perangkat = nomor WA admin yang di-scan QR di Fonnte).
-   Bila diisi: pembeli otomatis menerima WA berisi nomor pesanan, pendaftar kemitraan
-   menerima ucapan terima kasih, dan admin menerima notifikasi pesanan/pendaftar baru.
-   Biarkan kosong ('') bila belum dipakai. */
-const WA_TOKEN = '';
-const ADMIN_WA = '';                                   // nomor admin untuk notifikasi, mis. '6281770921422' (boleh kosong)
-const TOKO_URL = 'https://alawahijab.github.io/byalawa/';
-const NAMA_TOKO = 'ALAWA Modest Wear';
-
 const STATUS = ['Pending', 'Diproses', 'Dikirim', 'Selesai', 'Batal'];
 const BAYAR = ['Belum Bayar', 'DP', 'Lunas', 'Batal'];
 const KURIR = ['JNE', 'J&T', 'SiCepat', 'AnterAja', 'Pos Indonesia', 'Ninja Xpress', 'Lion Parcel', 'ID Express', 'GoSend', 'GrabExpress', 'Ambil di toko'];
@@ -208,28 +198,6 @@ const normPhone_ = (p) => { let d = String(p || '').replace(/\D/g, ''); if (d[0]
 const tgl_ = (d) => Utilities.formatDate(d instanceof Date ? d : new Date(d), 'Asia/Jakarta', 'yyyy-MM-dd');
 const kunciOk_ = (k) => KUNCI.indexOf('GANTI') !== 0 && k === KUNCI;
 
-const rp_ = (n) => 'Rp ' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-
-/* Kirim WA lewat Fonnte (dari nomor admin). true = terkirim, false = tidak (token kosong / gagal). */
-function kirimWA_(nomor, pesan) {
-  if (!WA_TOKEN) return false;
-  try {
-    const res = UrlFetchApp.fetch('https://api.fonnte.com/send', {
-      method: 'post', headers: { Authorization: WA_TOKEN }, muteHttpExceptions: true,
-      payload: { target: normPhone_(nomor), message: pesan, countryCode: '62' }
-    });
-    const j = JSON.parse(res.getContentText() || '{}');
-    if (!j.status) console.warn('WA gagal: ' + res.getContentText());
-    return !!j.status;
-  } catch (err) { console.warn('WA gagal: ' + err); return false; }
-}
-
-/* Jalankan sekali dari editor (pilih fungsi ini lalu klik Jalankan) untuk memberi izin & mengetes WA */
-function tesWA() {
-  const ok = kirimWA_(ADMIN_WA, `Tes WA otomatis ${NAMA_TOKO} berhasil ✅`);
-  SpreadsheetApp.getActive().toast(ok ? 'WA tes terkirim ke ' + ADMIN_WA : 'Gagal. Cek WA_TOKEN & ADMIN_WA, dan perangkat di Fonnte harus "connected".', 'ALAWA');
-}
-
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
@@ -255,19 +223,7 @@ function doPost(e) {
     const data = { code, date: tgl_(at), name, phone, city, note, items, total };
     sh.appendRow([at, code, name, phone, city, items.map((i) => `${i.name} — ${i.color} x${i.qty}`).join('\n'), pcs, total,
       'Pending', 'Belum Bayar', '', '', note, at, JSON.stringify(data)]);
-    SpreadsheetApp.flush();
-    lock.releaseLock();
-    const rincian = items.map((i, n) => `${n + 1}. ${i.name} — ${i.color} x${i.qty} = ${rp_(i.qty * i.price)}`).join('\n');
-    const wa = kirimWA_(phone, [
-      `Halo ${name}, terima kasih sudah berbelanja di ${NAMA_TOKO} 🤍`, '',
-      'Pesanan kamu sudah kami terima:',
-      `*No. pesanan: ${code}*`, '', rincian, '',
-      `Total: ${rp_(total)} (${pcs} pcs)`, '',
-      'Admin akan segera menghubungi kamu untuk konfirmasi ongkir & pembayaran.',
-      `Cek status pesanan kapan saja di ${TOKO_URL}#lacak dengan nomor pesanan di atas + nomor WhatsApp ini.`
-    ].join('\n'));
-    if (ADMIN_WA) kirimWA_(ADMIN_WA, `🛍️ Pesanan baru ${code}\n${name} · ${phone}\n${city}\n\n${rincian}\n\nTotal: ${rp_(total)}${note ? '\nCatatan: ' + note : ''}`);
-    return json_({ ok: true, code, wa });
+    return json_({ ok: true, code });
   } catch (err) {
     return json_({ ok: false, error: String(err) });
   } finally {
@@ -282,9 +238,7 @@ function partner_(b) {
   };
   if (!d.name || normPhone_(d.phone).length < 9) return json_({ ok: false, error: 'Data pendaftaran tidak lengkap' });
   sheet_('Kemitraan').appendRow([new Date(), d.type, d.name, d.phone, d.city, d.store, 'Baru', '', JSON.stringify(d)]);
-  const wa = kirimWA_(d.phone, `Halo ${d.name}, terima kasih sudah mendaftar program *${d.type}* ${NAMA_TOKO} 🤍\n\nData kamu sudah kami terima. Admin akan segera menghubungi kamu lewat WhatsApp ini untuk info harga & langkah selanjutnya.`);
-  if (ADMIN_WA) kirimWA_(ADMIN_WA, `🤝 Pendaftar ${d.type} baru\n${d.name} · ${d.phone}\n${d.city}${d.store ? ' · ' + d.store : ''}`);
-  return json_({ ok: true, wa });
+  return json_({ ok: true });
 }
 
 /* Dashboard -> Sheet: status/pembayaran/kurir/resi terbaru */

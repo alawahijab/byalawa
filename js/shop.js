@@ -273,7 +273,7 @@
     $('#checkoutForm').hidden = !cart.length;
   }
 
-  /* Kirim ke Google Sheets -> { ok, code: 'WEB-0001', wa: true bila WA otomatis terkirim ke pembeli } */
+  /* Kirim ke Google Sheets -> { ok, code: 'WEB-0001' } */
   async function sendOnline(api, body) {
     const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
     const j = await res.json();
@@ -352,13 +352,11 @@
       if (waTab) waTab.location.href = waAdmin; else window.open(waAdmin, '_blank');
       return toast('Pesanan dikirim lewat WhatsApp. Terima kasih!');
     }
-    // Nomor pesanan TIDAK ditampilkan di layar: dikirim ke WA pembeli
+    // Nomor pesanan TIDAK ditampilkan di layar: admin yang mengirimkannya lewat WA
     const ph = esc(buyer.phone);
     showThanks({ title: 'Terima kasih sudah berbelanja!',
       html: `<p>Pesanan kamu di <b>${esc(s.storeName)}</b> berhasil dibuat 🤍</p>
-        ${res.wa
-          ? `<p class="thanks-wa">Nomor pesanan sudah dikirim ke WhatsApp <b>${ph}</b> dari admin ${esc(s.storeName)}.</p>`
-          : `<p class="thanks-wa">Admin ${esc(s.storeName)} akan segera mengirim nomor pesanan ke WhatsApp <b>${ph}</b>.</p>`}
+        <p class="thanks-wa">Admin ${esc(s.storeName)} akan segera menghubungi kamu lewat WhatsApp <b>${ph}</b> untuk konfirmasi pesanan & mengirim nomor pesanan.</p>
         <p class="muted small">Cek status kapan saja di bagian <b>Cek Status Pesanan</b> dengan nomor pesanan + nomor WhatsApp kamu.</p>` });
   }
 
