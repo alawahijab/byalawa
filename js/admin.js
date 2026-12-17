@@ -1922,8 +1922,9 @@
         <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" value="${esc(u ? u.username : '')}" /></label>
         <label class="field">Peran<select class="select" name="role" ${self ? 'disabled' : ''}>${opt('admin', 'Admin')}${opt('staff', 'Staff Gudang')}${opt('owner', u ? 'Owner' : 'Owner (toko baru, data kosong)')}</select>
           ${self ? '<span class="field-hint">Peran akun sendiri tidak bisa diubah.</span>' : ''}
-          ${u ? '' : '<span class="field-hint" id="ownerHint" hidden>Owner baru mendapat toko sendiri yang kosong. Data toko ini tidak ikut dan tidak berubah.</span>'}</label>
-        ${u ? '' : '<label class="field">Password (min. 8)<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" /></label>'}
+</label>
+        ${u ? '' : `<label class="field">Password (min. 8)<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" /></label>
+        <p class="alert full" id="ownerHint" hidden style="margin:0">Owner baru mendapat <b>toko sendiri yang kosong</b>. Data toko ini tidak ikut dan tidak berubah.</p>`}
       </div></form>`,
       foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="saveUser">Simpan</button>`
     });
