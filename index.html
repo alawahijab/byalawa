@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261217061813" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261217061813" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261217063029" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261217063029" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -399,6 +399,16 @@
         <p id="pageSub" class="muted"></p>
       </div>
       <div class="topbar-right">
+        <div class="notif" id="notif">
+          <button class="icon-btn notif-btn" id="notifBtn" aria-label="Notifikasi" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>
+            <span class="notif-count" id="notifCount" hidden>0</span>
+          </button>
+          <div class="notif-panel" id="notifPanel" hidden>
+            <div class="notif-head"><b>Notifikasi</b><button class="link" type="button" id="notifAll">Tandai semua dibaca</button></div>
+            <div class="notif-list" id="notifList"></div>
+          </div>
+        </div>
         <div class="user-chip">
           <div class="avatar" id="userAvatar">A</div>
           <div>
@@ -422,11 +432,11 @@
 
 </div>
 
-  <script src="js/db.js?v=20261217061813"></script>
-  <script src="js/colors.js?v=20261217061813"></script>
-  <script src="js/charts.js?v=20261217061813"></script>
-  <script src="js/shop.js?v=20261217061813"></script>
-  <script src="js/admin.js?v=20261217061813"></script>
-  <script src="js/app.js?v=20261217061813"></script>
+  <script src="js/db.js?v=20261217063029"></script>
+  <script src="js/colors.js?v=20261217063029"></script>
+  <script src="js/charts.js?v=20261217063029"></script>
+  <script src="js/shop.js?v=20261217063029"></script>
+  <script src="js/admin.js?v=20261217063029"></script>
+  <script src="js/app.js?v=20261217063029"></script>
 </body>
 </html>

@@ -165,6 +165,7 @@
   }
 
   function save() {
+    scanNotif();
     try { DB.save(); } catch (e) {
       toast('Penyimpanan browser penuh. Kurangi foto upload / gunakan URL gambar.', 'error');
       throw e;
@@ -326,8 +327,10 @@
     $('#sidebar').addEventListener('click', (e) => { if (e.target.closest('a, button')) closeSidebar(); });
     // sinkron antar tab (mis. pesanan baru dari toko di browser yang sama)
     window.addEventListener('storage', async (e) => {
-      if (e.key === DB.key) { DB.data = null; await DB.init(); updateBadges(); render(); }
+      if (e.key === DB.key) { DB.data = null; await DB.init(); if (scanNotif()) DB.save(); updateBadges(); render(); }
     });
+    bindNotif();
+    if (scanNotif()) DB.save();
     updateBadges();
   }
   function closeSidebar() { $('#sidebar').classList.remove('open'); $('#sideOverlay').classList.remove('open'); }
@@ -337,6 +340,101 @@
     const bp = $('#badgePending'), bl = $('#badgeLow');
     if (bp) { bp.textContent = pending; bp.hidden = !pending; }
     if (bl) { bl.textContent = low; bl.hidden = !low; }
+    updateBell();
+  }
+
+  /* =========================================================
+     NOTIFIKASI (lonceng di samping nama user)
+     Dibuat otomatis dari perubahan data: pesanan baru dari website, pendaftar
+     kemitraan dari website, stok menipis/habis. Tiap peran hanya melihat
+     notifikasi dari menu yang bisa ia buka (staff: pesanan & inventori).
+     ========================================================= */
+  const NOTIF_MAX = 80;
+  const canOpen = (pg) => { const m = PAGES[pg]; return !!m && (!m.roles || m.roles.includes(ROLE)); };
+  const notifData = () => { const d = D(); if (!d.notif) d.notif = { list: [], known: null, read: {} }; if (!d.notif.read) d.notif.read = {}; return d.notif; };
+  const isWebOrder = (o) => o.channel === 'Website';
+  const isWebPartner = (r) => /website/i.test(r.note || '');
+  function scanNotif() {
+    const n = notifData(), d = D();
+    const low = [];
+    d.products.forEach((p) => p.colors.forEach((c) => { if (c.stock <= lowMin(p)) low.push(`${p.id}|${c.name}|${c.stock <= 0 ? 'out' : 'low'}`); }));
+    const cur = { orders: d.orders.filter(isWebOrder).map((o) => o.id), partners: d.resellers.filter(isWebPartner).map((r) => r.id), low };
+    const add = (x) => n.list.unshift({ id: uid('n'), at: Date.now(), ...x });
+    const fresh = (key, list) => list.filter((id) => !n.known || !n.known[key].includes(id));
+    // pertama kali dipakai: hanya yang masih perlu tindakan
+    const first = !n.known;
+    fresh('orders', cur.orders).forEach((id) => {
+      const o = d.orders.find((x) => x.id === id);
+      if (first && o.status !== 'Pending') return;
+      const pcs = o.items.reduce((s, i) => s + i.qty, 0);
+      add({ type: 'order', page: 'pesanan', ref: id, text: `Pesanan baru ${o.code}`, sub: `${o.customer} · ${pcs} pcs · ${rupiah(o.total)}` });
+    });
+    fresh('partners', cur.partners).forEach((id) => {
+      const r = d.resellers.find((x) => x.id === id);
+      if (first && r.status !== 'Baru') return;
+      add({ type: 'partner', page: 'reseller', ref: id, text: `Pendaftar ${r.type} baru`, sub: `${r.name}${r.city ? ' · ' + r.city : ''}` });
+    });
+    fresh('low', cur.low).forEach((k) => {
+      const [pid, color, state] = k.split('|'); const p = d.products.find((x) => x.id === pid); if (!p) return;
+      const c = p.colors.find((x) => x.name === color);
+      add({ type: state === 'out' ? 'out' : 'stock', page: 'inventori', ref: pid,
+        text: state === 'out' ? 'Stok habis' : 'Stok menipis', sub: `${p.name} — ${color}${state === 'out' ? '' : ` (sisa ${c ? c.stock : 0} pcs)`}` });
+    });
+    const changed = first || JSON.stringify(n.known) !== JSON.stringify(cur); // ada yang baru/berubah -> perlu disimpan
+    n.known = cur;
+    if (n.list.length > NOTIF_MAX) n.list.length = NOTIF_MAX;
+    const ids = new Set(n.list.map((x) => x.id));
+    Object.keys(n.read).forEach((u) => { n.read[u] = n.read[u].filter((id) => ids.has(id)); });
+    return changed;
+  }
+  const myNotifs = () => notifData().list.filter((x) => canOpen(x.page));
+  const isRead = (x) => (notifData().read[session.userId] || []).includes(x.id);
+  const ago = (t) => { const m = Math.floor((Date.now() - t) / 60000);
+    return m < 1 ? 'baru saja' : m < 60 ? m + ' mnt lalu' : m < 1440 ? Math.floor(m / 60) + ' jam lalu' : Math.floor(m / 1440) + ' hari lalu'; };
+  const NOTIF_ICON = { order: '🛍️', partner: '🤝', stock: '⚠️', out: '⛔' };
+  let lastUnread = null;
+  function updateBell() {
+    const cnt = $('#notifCount'); if (!cnt) return;
+    const list = myNotifs(), unread = list.filter((x) => !isRead(x)).length;
+    cnt.textContent = unread > 99 ? '99+' : unread; cnt.hidden = !unread;
+    $('#notifBtn').setAttribute('aria-label', `Notifikasi${unread ? ` (${unread} belum dibaca)` : ''}`);
+    if (lastUnread !== null && unread > lastUnread) toast(`${unread - lastUnread} notifikasi baru`);
+    lastUnread = unread;
+    if (!$('#notifPanel').hidden) drawNotifs();
+  }
+  function drawNotifs() {
+    const list = myNotifs();
+    $('#notifAll').hidden = !list.some((x) => !isRead(x));
+    $('#notifList').innerHTML = list.length ? list.slice(0, 40).map((x) => `
+      <button class="notif-item ${isRead(x) ? '' : 'unread'}" data-notif="${x.id}">
+        <span class="notif-ico ${x.type}">${NOTIF_ICON[x.type] || '•'}</span>
+        <span class="notif-text"><b>${esc(x.text)}</b><small>${esc(x.sub || '')}</small></span>
+        <span class="notif-time">${ago(x.at)}</span>
+      </button>`).join('') : '<div class="notif-empty">Belum ada notifikasi.<br>Pesanan & pendaftar baru dari website serta stok menipis akan muncul di sini.</div>';
+  }
+  function markRead(ids) {
+    const n = notifData(); const mine = new Set(n.read[session.userId] || []);
+    ids.forEach((id) => mine.add(id)); n.read[session.userId] = [...mine];
+    DB.save(); updateBell();
+  }
+  function toggleNotif(open) {
+    const panel = $('#notifPanel'); open = open ?? panel.hidden;
+    panel.hidden = !open; $('#notifBtn').setAttribute('aria-expanded', open);
+    if (open) drawNotifs();
+  }
+  function bindNotif() {
+    $('#notifBtn').onclick = (e) => { e.stopPropagation(); toggleNotif(); };
+    $('#notifAll').onclick = (e) => { e.stopPropagation(); markRead(myNotifs().map((x) => x.id)); drawNotifs(); };
+    $('#notifList').onclick = (e) => {
+      const b = e.target.closest('[data-notif]'); if (!b) return;
+      const x = notifData().list.find((y) => y.id === b.dataset.notif); if (!x) return;
+      markRead([x.id]); toggleNotif(false);
+      if (location.hash !== '#admin/' + x.page) location.hash = 'admin/' + x.page;
+      if (x.type === 'order' && D().orders.some((o) => o.id === x.ref)) setTimeout(() => ACTIONS.viewOrder({ id: x.ref }), 60);
+    };
+    document.addEventListener('click', (e) => { if (!$('#notifPanel').hidden && !e.target.closest('#notif')) toggleNotif(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#notifPanel').hidden) toggleNotif(false); });
+    setInterval(() => { if (!$('#notifPanel').hidden) drawNotifs(); }, 60000); // perbarui "x mnt lalu"
   }
 
   /* Delegasi event: filter (data-filter="obj.key") & aksi (data-action) */
