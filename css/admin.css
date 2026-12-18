@@ -391,3 +391,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .pw-eye { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
 .pw-eye:hover { background: var(--brand-soft); color: var(--ink); }
 .pw-eye svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Harga & modal (form produk) */
+.price-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fdfbf9; gap: 12px; }
+.price-box-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.price-box .summary-box .neg { color: var(--out); font-weight: 600; }

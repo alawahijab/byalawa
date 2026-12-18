@@ -292,7 +292,7 @@
   const ui = {
     dash: {},
     orders: { q: '', status: '', channel: '', period: { key: 'this-month' } },
-    products: { q: '', category: '', state: '' },
+    products: { q: '', category: '', state: '', supplier: '' },
     inv: { tab: 'stok', q: '', state: '', category: '', mtype: '', period: { key: 'this-month' } },
     fin: { tab: 'expense', category: '', period: { key: 'this-month' } },
     rep: { tab: 'pl', period: { key: 'this-month' } },
@@ -943,7 +943,8 @@
       if (f.state === 'active' && !p.active) return false;
       if (f.state === 'hidden' && p.active) return false;
       if (f.state === 'low' && !p.colors.some((c) => c.stock <= lowMin(p))) return false;
-      if (q && ![p.name, p.sku, p.material, p.category, ...p.colors.map((c) => c.name)].join(' ').toLowerCase().includes(q)) return false;
+      if (f.supplier && (p.supplier || '') !== (f.supplier === '-' ? '' : f.supplier)) return false;
+      if (q && ![p.name, p.sku, p.material, p.category, canFinance ? p.supplier || '' : '', ...p.colors.map((c) => c.name)].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
   }
@@ -964,6 +965,7 @@
           <select class="select" data-filter="products.state">
             ${[['', 'Semua status'], ['active', 'Tampil'], ['hidden', 'Disembunyikan'], ['low', 'Ada stok menipis']].map(([v, l]) => `<option value="${v}" ${f.state === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
+          ${canFinance && suppliers().length ? `<select class="select" data-filter="products.supplier"><option value="">Semua supplier</option>${suppliers().map((s) => `<option ${f.supplier === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}<option value="-" ${f.supplier === '-' ? 'selected' : ''}>(tanpa supplier)</option></select>` : ''}
           <button class="btn btn-ghost" data-action="exportProducts">Export Excel</button>
           ${canEditCatalog ? '<button class="btn btn-primary" data-action="newProduct">+ Tambah Produk</button>' : ''}
         </div>
@@ -975,15 +977,16 @@
     const list = filteredProducts();
     $('#productTable').innerHTML = `
       <table class="table">
-        <thead><tr><th>Produk</th><th>Kategori</th><th class="num">Harga</th>${canFinance ? '<th class="num">HPP</th><th class="num">Margin</th>' : ''}<th>Warna</th><th class="num">Stok</th><th>Status stok</th><th>Website</th><th></th></tr></thead>
+        <thead><tr><th>Produk</th><th>Kategori</th>${canFinance ? '<th>Supplier</th>' : ''}<th class="num">Harga</th>${canFinance ? '<th class="num">HPP</th><th class="num">Margin</th>' : ''}<th>Warna</th><th class="num">Stok</th><th>Status stok</th><th>Website</th><th></th></tr></thead>
         <tbody>${list.map((p) => {
           const t = DB.totalStock(p);
           const worst = p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
           return `<tr>
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
+            ${canFinance ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
             <td class="num">${rupiah(p.price)}</td>
-            ${canFinance ? `<td class="num">${rupiah(p.cost)}</td><td class="num">${pct((p.price - p.cost) / p.price)}</td>` : ''}
+            ${canFinance ? `<td class="num">${rupiah(p.cost)}${p.extraCost ? `<br><small class="muted">beli ${rupiah(p.buyPrice || 0)} + ${rupiah(p.extraCost)}</small>` : ''}</td><td class="num">${pct((p.price - p.cost) / p.price)}</td>` : ''}
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
             <td class="num">${t}</td>
             <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}</td>
@@ -992,7 +995,7 @@
               <button class="btn btn-ghost btn-sm" data-action="editProduct" data-id="${p.id}">${canEditCatalog ? 'Edit' : 'Lihat'}</button>
               ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteProduct" data-id="${p.id}">Hapus</button>` : ''}
             </td></tr>`;
-        }).join('') || '<tr><td colspan="10" class="empty-row">Belum ada produk.</td></tr>'}
+        }).join('') || '<tr><td colspan="11" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>
       </table>`;
     $$('[data-toggle-active]').forEach((cb) => cb.addEventListener('change', () => {
@@ -1002,6 +1005,7 @@
       toast(`${p.name} ${p.active ? 'ditampilkan' : 'disembunyikan'} di website`); REFRESH.produk();
     }));
   };
+  const suppliers = () => [...new Set(D().products.map((p) => (p.supplier || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   ACTIONS.newProduct = () => canEditCatalog && productForm();
   ACTIONS.editProduct = ({ id }) => productForm(DB.product(id));
   ACTIONS.deleteProduct = async ({ id }) => {
@@ -1012,8 +1016,12 @@
     D().products = D().products.filter((x) => x.id !== id); save(); toast('Produk dihapus'); render();
   };
   ACTIONS.exportProducts = () => {
-    const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', 'Harga', 'HPP', 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
-    filteredProducts().forEach((p) => p.colors.forEach((c) => rows.push([p.sku, p.name, p.category, p.material, p.size, p.price, canFinance ? p.cost : '', c.name, c.hex, c.stock, lowMin(p), p.active ? 'Ya' : 'Tidak'])));
+    const fin = canFinance;
+    const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', ...(fin ? ['Supplier', 'Harga beli supplier', 'Biaya tambahan/pcs', 'HPP'] : []), 'Harga jual', ...(fin ? ['Laba/pcs', 'Margin %'] : []), 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
+    filteredProducts().forEach((p) => p.colors.forEach((c) => rows.push([p.sku, p.name, p.category, p.material, p.size,
+      ...(fin ? [p.supplier || '', p.buyPrice ?? p.cost, p.extraCost || 0, p.cost] : []), p.price,
+      ...(fin ? [p.price - p.cost, p.price ? Math.round((p.price - p.cost) / p.price * 1000) / 10 : 0] : []),
+      c.name, c.hex, c.stock, lowMin(p), p.active ? 'Ya' : 'Tidak'])));
     downloadExcel(`produk-${todayISO()}.xlsx`, rows);
   };
 
@@ -1024,6 +1032,7 @@
       active: true, featured: false, isNew: true, createdAt: todayISO()
     };
     const isNew = !existing;
+    if (p.buyPrice === undefined) { p.buyPrice = p.cost || 0; p.extraCost = 0; } // produk lama: HPP lama = harga beli
     if (!isNew) p.colors.forEach((c) => (c._orig = c.name)); // lacak nama asli agar rename warna tidak menghapus stok
     const variantRow = (c, i) => `
       <div class="variant-row${c._unknown ? ' unknown' : ''}" data-v="${i}">
@@ -1046,8 +1055,18 @@
             <label class="field">Bahan<input class="input" name="material" value="${esc(p.material)}" /></label>
             <label class="field">Ukuran<input class="input" name="size" value="${esc(p.size)}" placeholder="115 x 115 cm" /></label>
             <label class="field">Batas stok menipis (per warna)<input class="input" type="number" min="0" name="minStock" value="${p.minStock}" /></label>
-            <label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>
-            ${canFinance ? `<label class="field">HPP / modal per pcs (Rp)<input class="input" type="number" min="0" name="cost" value="${p.cost}" /><span class="field-hint" id="marginHint"></span></label>` : ''}
+            ${canFinance ? `
+            <div class="field full price-box">
+              <div class="price-box-head"><b>Harga &amp; modal</b><span class="field-hint">HPP, laba &amp; margin dihitung otomatis</span></div>
+              <div class="form-grid">
+                <label class="field">Supplier / distributor<input class="input" name="supplier" list="supplierList" value="${esc(p.supplier || '')}" placeholder="mis. Konveksi Bu Rina / produksi sendiri" autocomplete="off" />
+                  <datalist id="supplierList">${suppliers().map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
+                <label class="field">Harga beli dari supplier (Rp/pcs)<input class="input" type="number" min="0" name="buyPrice" value="${p.buyPrice}" /><span class="field-hint">Harga khusus reseller / private label dari supplier</span></label>
+                <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || 0}" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>
+                <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>
+              </div>
+              <div class="summary-box" id="costSum"></div>
+            </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>`}
             <label class="field full">Deskripsi<textarea class="input" name="description" rows="3">${esc(p.description)}</textarea></label>
             <div class="field full">Foto utama
               <div class="img-preview">
@@ -1086,8 +1105,15 @@
       const url = form.image.value.trim() || uploaded;
       $('#imgPrev', dlg).src = url || Alawa.fabricArt(p.colors[0]?.hex || '#d9c2a0');
       if (canFinance) {
-        const pr = +form.price.value, co = +form.cost.value;
-        $('#marginHint', dlg).textContent = pr ? `Margin ${pct((pr - co) / pr)} · Laba ${rupiah(pr - co)}/pcs` : '';
+        const pr = +form.price.value || 0, buy = +form.buyPrice.value || 0, extra = +form.extraCost.value || 0, co = buy + extra, gain = pr - co;
+        $('#costSum', dlg).innerHTML = `
+          <div><span>Harga beli supplier</span><span>${rupiah(buy)}</span></div>
+          <div><span>Biaya tambahan</span><span>${rupiah(extra)}</span></div>
+          <div><span><b>HPP / modal per pcs</b></span><span><b>${rupiah(co)}</b></span></div>
+          <div class="big"><span>Laba per pcs</span><span style="color:var(--${gain < 0 ? 'out' : 'ok'})">${rupiah(gain)}</span></div>
+          <div><span>Margin (dari harga jual)</span><span>${pr ? pct(gain / pr) : '-'}</span></div>
+          <div><span>Markup (dari modal)</span><span>${co ? pct(gain / co) : '-'}</span></div>
+          ${pr && gain < 0 ? '<div class="neg"><span>⚠️ Harga jual di bawah modal</span></div>' : ''}`;
       }
     };
     const setHex = (row, c, hex, from) => {
@@ -1129,7 +1155,7 @@
       try { uploaded = await readImage(file); form.image.value = ''; preview(); } catch { toast('Gagal membaca gambar', 'error'); }
     };
     $('#imgClear', dlg).onclick = () => { uploaded = ''; form.image.value = ''; preview(); };
-    form.addEventListener('input', (e) => { if (['image', 'price', 'cost'].includes(e.target.name)) preview(); });
+    form.addEventListener('input', (e) => { if (['image', 'price', 'buyPrice', 'extraCost'].includes(e.target.name)) preview(); });
     drawVariants(); preview();
     if (!canEditCatalog) {
       // staff: kolom ditutup, tidak bisa diubah
@@ -1147,7 +1173,8 @@
       const data = {
         name: fd.get('name').trim(), sku: fd.get('sku').trim(), category: fd.get('category'), material: fd.get('material').trim(),
         size: fd.get('size').trim(), minStock: +fd.get('minStock') || 0, price: +fd.get('price') || 0,
-        cost: canFinance ? +fd.get('cost') || 0 : p.cost, description: fd.get('description').trim(),
+        ...(canFinance ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0 } : {}),
+        cost: canFinance ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost, description: fd.get('description').trim(),
         image: fd.get('image').trim() || uploaded, active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
       };
       const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
@@ -1159,6 +1186,7 @@
         if (existing.name !== data.name) ch.push(`nama "${existing.name}" → "${data.name}"`);
         if (existing.price !== data.price) ch.push(`harga ${rupiah(existing.price)} → ${rupiah(data.price)}`);
         if (existing.cost !== data.cost) ch.push(`HPP ${rupiah(existing.cost)} → ${rupiah(data.cost)}`);
+        if (canFinance && (existing.supplier || '') !== data.supplier) ch.push(`supplier "${existing.supplier || '-'}" → "${data.supplier || '-'}"`);
         if ((existing.image || '') !== data.image) ch.push('foto diganti');
         const before = existing.colors.map((c) => c.name), after = colors.map((c) => c._orig);
         const added = colors.filter((c) => !c._orig).map((c) => c.name), removed = before.filter((n) => !after.includes(n));

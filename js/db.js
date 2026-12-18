@@ -333,7 +333,7 @@
         settings: s,
         categories: d.categories,
         products: d.products.filter((p) => p.active).map((p) => {
-          const { cost, ...rest } = p; return rest;
+          const { cost, buyPrice, extraCost, supplier, ...rest } = p; return rest;
         })
       };
     },
