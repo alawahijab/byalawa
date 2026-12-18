@@ -322,12 +322,10 @@
   }
   function setupLayout() {
     showMe();
-    if (DB.isTrial()) {
+    if (DB.isTrialOnly()) { // toko terpisah (owner baru) tanpa keterangan; hanya akun coba yang diberi tanda
       const bar = document.createElement('div');
       bar.className = 'trial-bar';
-      bar.innerHTML = DB.isTrialOnly()
-        ? '<b>AKUN COBA</b> Data di sini hanya untuk latihan dan tidak pernah tampil di website.'
-        : '<b>TOKO TERPISAH</b> Data toko ini terpisah dan tidak mengubah website.';
+      bar.innerHTML = '<b>AKUN COBA</b> Data di sini hanya untuk latihan dan tidak pernah tampil di website.';
       $('#view').before(bar);
     }
     $('#userRole').textContent = ROLE_LABEL[ROLE] || ROLE;
