@@ -143,13 +143,13 @@
     });
   }
 
-  /* CSV export */
-  function downloadCSV(filename, rows) {
-    const csv = rows.map((r) => r.map((c) => {
-      const s = String(c ?? '');
-      return /[",;\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    }).join(',')).join('\n');
-    download(filename, '﻿' + csv, 'text/csv;charset=utf-8');
+  /* Export Excel (.xlsx) — angka tetap angka, judul kolom tebal */
+  function downloadExcel(filename, rows) {
+    const sheet = filename.replace(/-\d{4}-\d{2}-\d{2}.*$/, '').replace(/-/g, ' ').replace(/^./, (c) => c.toUpperCase());
+    const blob = Alawa.xlsx(rows, sheet);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
   function download(filename, content, type = 'application/json') {
     const blob = new Blob([content], { type });
@@ -618,7 +618,7 @@
           <select class="select" data-filter="orders.status"><option value="">Semua status</option>${STATUSES.map((s) => `<option ${f.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           <select class="select" data-filter="orders.channel"><option value="">Semua channel</option>${CHANNELS.map((s) => `<option ${f.channel === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           ${periodControls(f.period, 'orders.period')}
-          <button class="btn btn-ghost" data-action="exportOrders">Export CSV</button>
+          <button class="btn btn-ghost" data-action="exportOrders">Export Excel</button>
           ${canEditOrder ? '<button class="btn btn-primary" data-action="newOrder">+ Pesanan Baru</button>' : ''}
         </div>
         <div id="orderSummary"></div>
@@ -711,7 +711,7 @@
     filteredOrders().forEach((o) => o.items.forEach((it, i) => rows.push([
       o.code, o.ref || '', o.date, o.customer, o.phone, o.city, o.channel, it.name, it.color, it.qty, it.price, it.qty * it.price,
       i === 0 ? o.discount : '', i === 0 ? o.shipping : '', i === 0 ? o.total : '', o.payment, o.status])));
-    downloadCSV(`pesanan-${todayISO()}.csv`, rows);
+    downloadExcel(`pesanan-${todayISO()}.xlsx`, rows);
   };
 
   function orderForm(existing) {
@@ -964,7 +964,7 @@
           <select class="select" data-filter="products.state">
             ${[['', 'Semua status'], ['active', 'Tampil'], ['hidden', 'Disembunyikan'], ['low', 'Ada stok menipis']].map(([v, l]) => `<option value="${v}" ${f.state === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
-          <button class="btn btn-ghost" data-action="exportProducts">Export CSV</button>
+          <button class="btn btn-ghost" data-action="exportProducts">Export Excel</button>
           ${canEditCatalog ? '<button class="btn btn-primary" data-action="newProduct">+ Tambah Produk</button>' : ''}
         </div>
         <div class="table-wrap" id="productTable"></div>
@@ -1014,7 +1014,7 @@
   ACTIONS.exportProducts = () => {
     const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', 'Harga', 'HPP', 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
     filteredProducts().forEach((p) => p.colors.forEach((c) => rows.push([p.sku, p.name, p.category, p.material, p.size, p.price, canFinance ? p.cost : '', c.name, c.hex, c.stock, lowMin(p), p.active ? 'Ya' : 'Tidak'])));
-    downloadCSV(`produk-${todayISO()}.csv`, rows);
+    downloadExcel(`produk-${todayISO()}.xlsx`, rows);
   };
 
   function productForm(existing) {
@@ -1233,7 +1233,7 @@
             <input class="input search grow" placeholder="Cari produk / warna…" data-filter="inv.q" data-soft value="${esc(f.q)}" />
             <select class="select" data-filter="inv.category"><option value="">Semua kategori</option>${D().categories.map((c) => `<option ${f.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
             <select class="select" data-filter="inv.state">${[['', 'Semua status'], ['ok', 'Tersedia'], ['low', 'Stok menipis'], ['out', 'Habis']].map(([v, l]) => `<option value="${v}" ${f.state === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-            <button class="btn btn-ghost" data-action="exportStock">Export CSV</button>
+            <button class="btn btn-ghost" data-action="exportStock">Export Excel</button>
             <button class="btn btn-primary" data-action="stockMove">+ Mutasi Stok</button>
           </div>
           <div class="table-wrap" id="invTable"></div>` : `
@@ -1241,7 +1241,7 @@
             <select class="select" data-filter="inv.mtype"><option value="">Semua jenis</option>${Object.entries(MOVE_TYPES).map(([k, [l]]) => `<option value="${k}" ${f.mtype === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
             ${periodControls(f.period, 'inv.period')}
             <span class="grow"></span>
-            <button class="btn btn-ghost" data-action="exportMoves">Export CSV</button>
+            <button class="btn btn-ghost" data-action="exportMoves">Export Excel</button>
           </div>
           <div class="table-wrap" id="moveTable"></div>`}
       </div>`;
@@ -1283,7 +1283,7 @@
           }).join('') || '<tr><td colspan="6" class="empty-row">Tidak ada mutasi pada periode ini.</td></tr>'}
           </tbody>
         </table>
-        ${list.length > 400 ? `<p class="muted" style="font-size:.85rem">Menampilkan 400 dari ${list.length}. Export CSV untuk data lengkap.</p>` : ''}`;
+        ${list.length > 400 ? `<p class="muted" style="font-size:.85rem">Menampilkan 400 dari ${list.length}. Export Excel untuk data lengkap.</p>` : ''}`;
     }
   };
   ACTIONS.invTab = ({ tab }) => { ui.inv.tab = tab; render(); };
@@ -1291,14 +1291,14 @@
     const rows = [['SKU', 'Produk', 'Kategori', 'Warna', 'Stok', 'Min', 'Status', 'HPP', 'Nilai HPP', 'Harga jual', 'Nilai jual']];
     variants().forEach(({ p, c }) => rows.push([p.sku, p.name, p.category, c.name, c.stock, lowMin(p), DB.stockStatus(c.stock, lowMin(p)).label,
       canFinance ? p.cost : '', canFinance ? p.cost * c.stock : '', p.price, p.price * c.stock]));
-    downloadCSV(`stok-${todayISO()}.csv`, rows);
+    downloadExcel(`stok-${todayISO()}.xlsx`, rows);
   };
   ACTIONS.exportMoves = () => {
     const r = range(ui.inv.period);
     const rows = [['Tanggal', 'Produk', 'Warna', 'Jenis', 'Qty', 'Keterangan']];
     D().stockMoves.filter((m) => inRange(m.date, r) && (!ui.inv.mtype || m.type === ui.inv.mtype))
       .forEach((m) => { const p = DB.product(m.productId); rows.push([m.date, p ? p.name : m.productId, m.color, (MOVE_TYPES[m.type] || [m.type])[0], m.qty, m.note]); });
-    downloadCSV(`mutasi-stok-${todayISO()}.csv`, rows);
+    downloadExcel(`mutasi-stok-${todayISO()}.xlsx`, rows);
   };
   ACTIONS.stockMove = ({ id, color, type }) => {
     const products = D().products;
@@ -1413,7 +1413,7 @@
         <div class="toolbar" style="margin-bottom:12px">
           <select class="select" data-filter="fin.category"><option value="">Semua kategori</option>${D().expenseCategories.map((c) => `<option ${f.category === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
           <span class="grow"></span>
-          <button class="btn btn-ghost" data-action="exportExpenses">Export CSV</button>
+          <button class="btn btn-ghost" data-action="exportExpenses">Export Excel</button>
           <button class="btn btn-primary" data-action="newExpense">+ Catat Pengeluaran</button>
         </div>
         <div class="table-wrap"><table class="table">
@@ -1459,7 +1459,7 @@
     const r = range(ui.fin.period);
     const rows = [['Tanggal', 'Kategori', 'Keterangan', 'Jumlah']];
     D().expenses.filter((e) => inRange(e.date, r)).forEach((e) => rows.push([e.date, e.category, e.description, e.amount]));
-    downloadCSV(`pengeluaran-${todayISO()}.csv`, rows);
+    downloadExcel(`pengeluaran-${todayISO()}.xlsx`, rows);
   };
   function expenseForm(ex) {
     const dlg = openModal({
@@ -1535,7 +1535,7 @@
           ${f.tab !== 'cash' ? periodControls(f.period, 'rep.period') : '<span class="muted">12 bulan terakhir</span>'}
           ${f.tab !== 'cash' ? `<span class="muted">${rangeText(f.period)}</span>` : ''}
           <span class="grow"></span>
-          <button class="btn btn-ghost" data-action="repExport">Export CSV</button>
+          <button class="btn btn-ghost" data-action="repExport">Export Excel</button>
           <button class="btn btn-ghost" data-action="repPrint">Cetak / PDF</button>
         </div>
       </div>
@@ -1546,7 +1546,8 @@
   ACTIONS.repTab = ({ tab }) => { ui.rep.tab = tab; render(); };
   ACTIONS.repPrint = () => window.print();
   let repCSV = () => [];
-  ACTIONS.repExport = () => downloadCSV(`laporan-${ui.rep.tab}-${todayISO()}.csv`, repCSV());
+  const REP_FILE = { pl: 'laba-rugi', cash: 'arus-kas', sales: 'penjualan-per-produk', stock: 'persediaan' };
+  ACTIONS.repExport = () => downloadExcel(`laporan-${REP_FILE[ui.rep.tab] || ui.rep.tab}-${todayISO()}.xlsx`, repCSV());
 
   function repPL() {
     const r = range(ui.rep.period), d = plData(r);
