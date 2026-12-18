@@ -284,7 +284,7 @@
     keuangan: { title: 'Keuangan', sub: 'Pemasukan, pengeluaran & piutang', roles: ['owner', 'admin'] },
     laporan: { title: 'Laporan', sub: 'Laba rugi, arus kas, penjualan & inventori', roles: ['owner', 'admin'] },
     reseller: { title: 'Reseller', sub: 'Mitra reseller & private label', roles: ['owner', 'admin'] },
-    pengaturan: { title: 'Pengaturan', sub: 'Profil toko, kategori & pengguna', roles: ['owner', 'admin'] }
+    pengaturan: { title: 'Pengaturan', sub: 'Profil toko, akun & pengguna', roles: ['owner', 'admin'] }
   };
   let page = 'dashboard';
 
@@ -292,7 +292,7 @@
   const ui = {
     dash: {},
     orders: { q: '', status: '', channel: '', period: { key: 'this-month' } },
-    products: { q: '', category: '', state: '', supplier: '' },
+    products: { tab: 'list', q: '', category: '', state: '', supplier: '' },
     inv: { tab: 'stok', q: '', state: '', category: '', mtype: '', period: { key: 'this-month' } },
     fin: { tab: 'expense', category: '', period: { key: 'this-month' } },
     rep: { tab: 'pl', period: { key: 'this-month' } },
@@ -951,6 +951,11 @@
   RENDER.produk = function () {
     const f = ui.products;
     const all = D().products;
+    if (!canEditCatalog) f.tab = 'list';
+    const prodTabs = canEditCatalog ? `<div class="tabs" style="margin-bottom:14px">
+          <button class="tab ${f.tab !== 'cat' ? 'active' : ''}" data-action="prodTab" data-tab="list">Daftar produk</button>
+          <button class="tab ${f.tab === 'cat' ? 'active' : ''}" data-action="prodTab" data-tab="cat">Kategori</button>
+        </div>` : '';
     view.innerHTML = `
       <div class="kpis">
         ${kpi('Total produk', num(all.length), `<span class="muted">${all.filter((p) => p.active).length} tampil di website</span>`)}
@@ -959,7 +964,8 @@
         ${canFinance ? kpi('Rata-rata margin', pct(all.reduce((s, p) => s + (p.price - p.cost) / p.price, 0) / (all.length || 1))) : ''}
       </div>
       <div class="card">
-        <div class="toolbar" style="margin-bottom:14px">
+        ${prodTabs}
+        ${f.tab === 'cat' ? prodCatHTML() : `<div class="toolbar" style="margin-bottom:14px">
           <input class="input search grow" placeholder="Cari nama, SKU, bahan, warna…" data-filter="products.q" data-soft value="${esc(f.q)}" />
           <select class="select" data-filter="products.category"><option value="">Semua kategori</option>${D().categories.map((c) => `<option ${f.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
           <select class="select" data-filter="products.state">
@@ -969,11 +975,13 @@
           <button class="btn btn-ghost" data-action="exportProducts">Export Excel</button>
           ${canEditCatalog ? '<button class="btn btn-primary" data-action="newProduct">+ Tambah Produk</button>' : ''}
         </div>
-        <div class="table-wrap" id="productTable"></div>
+        <div class="table-wrap" id="productTable"></div>`}
       </div>`;
+    if (f.tab === 'cat') return bindProdCat();
     REFRESH.produk();
   };
   REFRESH.produk = function () {
+    if (!$('#productTable')) return;
     const list = filteredProducts();
     $('#productTable').innerHTML = `
       <table class="table">
@@ -1006,6 +1014,43 @@
     }));
   };
   const suppliers = () => [...new Set(D().products.map((p) => (p.supplier || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  /* ---------- Kategori produk (tab di halaman Produk) ---------- */
+  const prodCatHTML = () => `
+    <div class="cat-panel">
+      <p class="muted" style="margin:0 0 12px;font-size:.88rem">Pengelompokan produk di katalog dan di menu "Kategori" website.</p>
+      <ul class="cat-list">${D().categories.map((c, i) => {
+        const n = D().products.filter((p) => p.category === c).length;
+        return `<li><span class="cat-name">${esc(c)}</span><span class="cat-count">${n} produk</span>
+          <span class="cat-actions"><button class="mini-btn" data-action="renameCat" data-i="${i}">Ubah</button>${canDelete ? `<button class="mini-btn danger" data-action="deleteCat" data-i="${i}">Hapus</button>` : ''}</span></li>`;
+      }).join('') || '<li class="muted">Belum ada kategori</li>'}</ul>
+      <form class="cat-add" id="catForm"><input class="input" name="cat" placeholder="Nama kategori baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
+    </div>`;
+  function bindProdCat() {
+    $('#catForm').onsubmit = (e) => {
+      e.preventDefault(); const v = e.target.cat.value.trim();
+      if (D().categories.includes(v)) return toast('Kategori sudah ada', 'error');
+      D().categories.push(v); logAct('product', `Menambah kategori ${v}`); save(); toast('Kategori ditambahkan'); render();
+    };
+  }
+  /* ---------- Kategori biaya (tab di halaman Keuangan) ---------- */
+  const expCatHTML = () => `
+    <div class="cat-panel">
+      <p class="muted" style="margin:0 0 12px;font-size:.88rem">Dipakai saat mencatat pengeluaran. Centang <b>Beli stok</b> untuk pembelian bahan / ongkos produksi agar tidak terhitung dua kali dengan HPP di Laba Rugi.</p>
+      <ul class="cat-list">${D().expenseCategories.map((c, i) => `<li><span class="cat-name">${esc(c.name)}</span>
+        <label class="cat-check" title="Pembelian persediaan"><input type="checkbox" data-stockcat="${i}" ${c.stock ? 'checked' : ''}/> Beli stok</label>
+        <span class="cat-actions">${canDelete ? `<button class="mini-btn danger" data-action="deleteExpCat" data-i="${i}">Hapus</button>` : ''}</span></li>`).join('')}</ul>
+      <form class="cat-add" id="expCatForm"><input class="input" name="cat" placeholder="Nama kategori biaya baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
+    </div>`;
+  function bindExpCat() {
+    $('#expCatForm').onsubmit = (e) => {
+      e.preventDefault(); const v = e.target.cat.value.trim();
+      if (D().expenseCategories.some((c) => c.name === v)) return toast('Kategori sudah ada', 'error');
+      D().expenseCategories.push({ name: v, stock: false }); logAct('finance', `Menambah kategori biaya ${v}`); save(); toast('Kategori ditambahkan'); render();
+    };
+    $$('[data-stockcat]').forEach((cb) => cb.onchange = () => { D().expenseCategories[+cb.dataset.stockcat].stock = cb.checked; save(); toast('Tersimpan'); });
+  }
+  ACTIONS.prodTab = ({ tab }) => { ui.products.tab = tab; render(); };
+
   ACTIONS.newProduct = () => canEditCatalog && productForm();
   ACTIONS.editProduct = ({ id }) => productForm(DB.product(id));
   ACTIONS.deleteProduct = async ({ id }) => {
@@ -1416,6 +1461,7 @@
             <button class="tab ${f.tab === 'expense' ? 'active' : ''}" data-action="finTab" data-tab="expense">Pengeluaran</button>
             <button class="tab ${f.tab === 'income' ? 'active' : ''}" data-action="finTab" data-tab="income">Pemasukan</button>
             <button class="tab ${f.tab === 'receivable' ? 'active' : ''}" data-action="finTab" data-tab="receivable">Piutang</button>
+            <button class="tab ${f.tab === 'cats' ? 'active' : ''}" data-action="finTab" data-tab="cats">Kategori biaya</button>
           </div>
           <div style="height:14px"></div>
           <div id="finBody"></div>
@@ -1435,6 +1481,7 @@
     const f = ui.fin, r = range(f.period);
     const { paid, other, exp, receivable } = finData(r);
     const el = $('#finBody');
+    if (f.tab === 'cats') { el.innerHTML = expCatHTML(); return bindExpCat(); }
     if (f.tab === 'expense') {
       const list = exp.filter((e) => !f.category || e.category === f.category);
       el.innerHTML = `
@@ -1849,7 +1896,7 @@
      ========================================================= */
   RENDER.pengaturan = function () {
     const t = ui.set.tab, s = D().settings;
-    const tabs = [['toko', 'Profil toko'], ['kategori', 'Kategori'], ['akun', 'Akun saya'], ...(isOwner ? [['users', 'Pengguna'], ['aktivitas', 'Riwayat aktivitas']] : [])];
+    const tabs = [['toko', 'Profil toko'], ['akun', 'Akun saya'], ...(isOwner ? [['users', 'Pengguna'], ['aktivitas', 'Riwayat aktivitas']] : [])];
     if (!tabs.some(([k]) => k === t)) { ui.set.tab = 'toko'; return RENDER.pengaturan(); }
     let body = '';
     if (t === 'toko') body = `
@@ -1899,29 +1946,6 @@
         <div class="set-actions"><button class="btn btn-primary" type="submit">Simpan perubahan</button></div>
       </form>
 `;
-    if (t === 'kategori') body = `
-      <div class="set-form">
-        <section class="set-section">
-          <div class="set-intro"><h3>Kategori produk</h3><p>Pengelompokan produk di katalog dan di menu "Kategori" website.</p></div>
-          <div class="set-fields">
-            <ul class="cat-list">${D().categories.map((c, i) => {
-              const n = D().products.filter((p) => p.category === c).length;
-              return `<li><span class="cat-name">${esc(c)}</span><span class="cat-count">${n} produk</span>
-                <span class="cat-actions"><button class="mini-btn" data-action="renameCat" data-i="${i}">Ubah</button>${canDelete ? `<button class="mini-btn danger" data-action="deleteCat" data-i="${i}">Hapus</button>` : ''}</span></li>`;
-            }).join('') || '<li class="muted">Belum ada kategori</li>'}</ul>
-            <form class="cat-add" id="catForm"><input class="input" name="cat" placeholder="Nama kategori baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
-          </div>
-        </section>
-        <section class="set-section">
-          <div class="set-intro"><h3>Kategori biaya</h3><p>Dipakai saat mencatat pengeluaran. Centang <b>Beli stok</b> untuk pembelian bahan / ongkos produksi agar tidak terhitung dua kali dengan HPP di Laba Rugi.</p></div>
-          <div class="set-fields">
-            <ul class="cat-list">${D().expenseCategories.map((c, i) => `<li><span class="cat-name">${esc(c.name)}</span>
-              <label class="cat-check" title="Pembelian persediaan"><input type="checkbox" data-stockcat="${i}" ${c.stock ? 'checked' : ''}/> Beli stok</label>
-              <span class="cat-actions">${canDelete ? `<button class="mini-btn danger" data-action="deleteExpCat" data-i="${i}">Hapus</button>` : ''}</span></li>`).join('')}</ul>
-            <form class="cat-add" id="expCatForm"><input class="input" name="cat" placeholder="Nama kategori biaya baru" required autocomplete="off" /><button class="btn btn-primary btn-sm">+ Tambah</button></form>
-          </div>
-        </section>
-      </div>`;
     if (t === 'akun') body = `
       <form class="form" id="passForm" style="max-width:420px">
         <p class="muted" style="margin:0">Masuk sebagai <b>${esc(session.username)}</b> (${ROLE_LABEL[ROLE]})</p>
@@ -2007,19 +2031,6 @@
         s.whatsapp = wa.filter((w) => w.number).map((w) => ({ name: w.name || 'Admin', number: w.number.replace(/\D/g, '').replace(/^0/, '62') }));
         logAct('settings', 'Mengubah profil toko'); save(); toast('Profil toko tersimpan'); render();
       };
-    }
-    if (t === 'kategori') {
-      $('#catForm').onsubmit = (e) => {
-        e.preventDefault(); const v = e.target.cat.value.trim();
-        if (D().categories.includes(v)) return toast('Kategori sudah ada', 'error');
-        D().categories.push(v); save(); render();
-      };
-      $('#expCatForm').onsubmit = (e) => {
-        e.preventDefault(); const v = e.target.cat.value.trim();
-        if (D().expenseCategories.some((c) => c.name === v)) return toast('Kategori sudah ada', 'error');
-        D().expenseCategories.push({ name: v, stock: false }); save(); render();
-      };
-      $$('[data-stockcat]').forEach((cb) => cb.onchange = () => { D().expenseCategories[+cb.dataset.stockcat].stock = cb.checked; save(); toast('Tersimpan'); });
     }
     if (t === 'akun') {
       $('#passForm').onsubmit = async (e) => {

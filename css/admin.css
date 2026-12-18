@@ -396,3 +396,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .price-box { border: 1px solid var(--line); border-radius: 12px; padding: 14px; background: #fdfbf9; gap: 12px; }
 .price-box-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .price-box .summary-box .neg { color: var(--out); font-weight: 600; }
+
+/* Kategori (tab di Produk & Keuangan) */
+.cat-panel { display: grid; gap: 10px; max-width: 620px; }
+.cat-panel .cat-list, .cat-panel .cat-add { max-width: none; }
