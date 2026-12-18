@@ -1914,10 +1914,13 @@
         <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th></th></tr></thead>
         <tbody>${D().users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span></td>
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editUser" data-id="${u.id}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
-          ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}</tbody>
+          ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}
+        ${extStores().map((st) => st.userList.map((u) => `<tr class="ext-user"><td>${esc(u.name)}<br><small class="muted">Toko terpisah · ${st.products} produk · ${st.orders} pesanan</small></td><td>${esc(u.username)}</td>
+          <td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span> <span class="badge plain">Toko terpisah</span></td>
+          <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Reset password</button>
+          <button class="btn btn-danger btn-sm" data-action="deleteExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Hapus</button></td></tr>`).join('')).join('')}</tbody>
       </table></div>
-      ${(() => { const o = DB.otherStores(); return o.length ? `<div class="alert" style="margin-top:16px"><b>Toko terpisah di perangkat ini</b> — buka dengan keluar lalu masuk memakai username owner-nya:
-        <ul style="margin:6px 0 0;padding-left:18px">${o.map((x) => `<li>${esc(x.owners.join(', ') || '(tanpa owner)')} · ${x.users} pengguna · ${x.products} produk</li>`).join('')}</ul></div>` : ''; })()}`;
+      ${extStores().length ? `<p class="field-hint" style="margin-top:10px">Akun bertanda <b>Toko terpisah</b> dibuat dengan peran "Owner (toko baru, data kosong)". Data tokonya terpisah dari toko ini — buka dengan keluar lalu masuk memakai username-nya.</p>` : ''}`;
     if (t === 'aktivitas') {
       const a = D().activity || [], fa = ui.set.act = ui.set.act || { user: '', type: '', period: { key: 'this-month' } };
       const r = range(fa.period);
@@ -2155,6 +2158,50 @@
       const f = $('#rpForm', dlg); if (!f.reportValidity()) return;
       u.passHash = await Alawa.hash(f.p.value); logAct('settings', `Mereset password ${u.username}`); save(); toast('Password direset'); closeModal();
     };
+  };
+  /* Akun di toko terpisah (hanya dikelola dari toko utama) */
+  const extStores = () => (isOwner && !DB.isTrial() ? DB.otherStores() : []);
+  const extUser = (store, id) => { const st = extStores().find((x) => x.key === store); return st && { st, u: st.userList.find((x) => x.id === id) }; };
+  ACTIONS.editExtUser = ({ store, id }) => {
+    const r = extUser(store, id); if (!r || !r.u) return;
+    const dlg = openModal({
+      title: 'Edit Pengguna (toko terpisah)',
+      body: `<form class="form" id="extForm"><div class="form-grid">
+        <label class="field">Nama<input class="input" name="name" required value="${esc(r.u.name)}" /></label>
+        <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" value="${esc(r.u.username)}" /></label>
+        <label class="field">Peran<select class="select" disabled><option>${ROLE_LABEL[r.u.role]} · toko terpisah</option></select></label>
+      </div></form>`,
+      foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="extOk">Simpan</button>`
+    });
+    $('#extOk', dlg).onclick = async () => {
+      const f = $('#extForm', dlg); if (!f.reportValidity()) return;
+      try { await DB.updateStoreUser(store, id, { name: f.name.value, username: f.username.value }); }
+      catch (err) { return toast(err.message, 'error'); }
+      logAct('settings', `Mengedit akun toko terpisah ${f.username.value}`); save(); toast('Pengguna diperbarui'); closeModal(); render();
+    };
+  };
+  ACTIONS.resetExtUser = ({ store, id }) => {
+    const r = extUser(store, id); if (!r || !r.u) return;
+    const dlg = openModal({
+      title: `Reset Password — ${esc(r.u.username)}`,
+      body: `<form class="form" id="rpForm"><label class="field">Password baru (min. 8)<input class="input" type="password" name="p" minlength="8" required autocomplete="new-password" /></label></form>`,
+      foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="rpOk">Simpan</button>`
+    });
+    $('#rpOk', dlg).onclick = async () => {
+      const f = $('#rpForm', dlg); if (!f.reportValidity()) return;
+      await DB.updateStoreUser(store, id, { password: f.p.value });
+      logAct('settings', `Mereset password ${r.u.username} (toko terpisah)`); save(); toast('Password direset'); closeModal();
+    };
+  };
+  ACTIONS.deleteExtUser = async ({ store, id }) => {
+    const r = extUser(store, id); if (!r || !r.u) return;
+    const lastOwner = r.u.role === 'owner' && r.st.userList.filter((x) => x.role === 'owner').length < 2;
+    const msg = lastOwner
+      ? `Hapus akun <b>${esc(r.u.username)}</b>?<br><br>Ini owner terakhir, jadi <b>toko terpisahnya ikut dihapus</b> (${r.st.products} produk, ${r.st.orders} pesanan, ${r.st.users} pengguna). Data toko ini tidak berubah.`
+      : `Hapus akun <b>${esc(r.u.username)}</b> dari toko terpisah?`;
+    if (!(await confirmDlg(msg))) return;
+    DB.removeStoreUser(store, id);
+    logAct('settings', `Menghapus akun ${r.u.username} (toko terpisah)${lastOwner ? ' beserta tokonya' : ''}`); save(); toast('Akun dihapus'); render();
   };
   ACTIONS.deleteUser = async ({ id }) => {
     const u = D().users.find((x) => x.id === id);

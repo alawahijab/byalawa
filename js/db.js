@@ -386,8 +386,27 @@
     },
     /* daftar owner toko lain di perangkat ini (untuk info di Pengaturan -> Pengguna) */
     otherStores() {
-      return storeKeys().filter((k) => k !== this.key && k.startsWith(EXTRA_PREFIX)).map((k) => readJSON(k)).filter(Boolean)
-        .map((d) => ({ owners: (d.users || []).filter((u) => u.role === 'owner').map((u) => `${u.name} (${u.username})`), users: (d.users || []).length, products: (d.products || []).length }));
+      return storeKeys().filter((k) => k !== this.key && k.startsWith(EXTRA_PREFIX)).map((k) => [k, readJSON(k)]).filter(([, d]) => d)
+        .map(([key, d]) => ({ key, owners: (d.users || []).filter((u) => u.role === 'owner').map((u) => `${u.name} (${u.username})`),
+          userList: (d.users || []).map(({ passHash, ...u }) => u), users: (d.users || []).length, products: (d.products || []).length, orders: (d.orders || []).length }));
+    },
+    /* ubah / hapus akun di toko terpisah (dari Pengaturan -> Pengguna toko utama) */
+    async updateStoreUser(key, id, patch) {
+      if (!key.startsWith(EXTRA_PREFIX)) throw new Error('Toko tidak dikenal');
+      const d = readJSON(key); const u = d && (d.users || []).find((x) => x.id === id); if (!u) throw new Error('Akun tidak ditemukan');
+      if (patch.username !== undefined && this.usernameTaken(patch.username, id)) throw new Error('Username sudah dipakai');
+      if (patch.name !== undefined) u.name = String(patch.name).trim();
+      if (patch.username !== undefined) u.username = String(patch.username).trim();
+      if (patch.password) u.passHash = await hash(patch.password);
+      localStorage.setItem(key, JSON.stringify(d));
+    },
+    removeStoreUser(key, id) {
+      if (!key.startsWith(EXTRA_PREFIX)) throw new Error('Toko tidak dikenal');
+      const d = readJSON(key); if (!d) return;
+      d.users = (d.users || []).filter((x) => x.id !== id);
+      // tidak ada owner lagi -> toko terpisah ikut dihapus
+      if (!d.users.some((u) => u.role === 'owner')) localStorage.removeItem(key);
+      else localStorage.setItem(key, JSON.stringify(d));
     },
 
     needsSetup() { return !this.data.users || this.data.users.length === 0; },
