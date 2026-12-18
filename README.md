@@ -10,8 +10,8 @@ Aplikasi satu halaman (HTML, CSS, JS murni, tanpa build). Semua ada di **`index.
 | `index.html#admin/dashboard` | Dashboard: Dashboard, Pesanan, Produk, Inventori, Keuangan, Laporan, Reseller, Pengaturan |
 
 ## Akun
-Tidak ada akun bawaan. Saat dashboard pertama kali dibuka di sebuah browser, muncul form
-**Buat Akun Pemilik**. Akun lain (admin / staff gudang) ditambahkan dari Pengaturan → Pengguna.
+Tidak ada akun bawaan dan tidak ada pendaftaran: tombol **Masuk** hanya menampilkan form login.
+Akun pemilik di perangkat baru dibuat oleh pemilik sendiri. Akun lain (admin / staff gudang) ditambahkan dari Pengaturan → Pengguna.
 
 ## Alur pesanan
 1. Pelanggan checkout di toko → pesan WhatsApp terkirim berisi kode `WEB-XXXXXX`.

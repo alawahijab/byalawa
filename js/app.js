@@ -21,7 +21,7 @@
 
   function wanted() {
     const h = location.hash.slice(1);
-    if (h === 'login' || h.startsWith('admin')) return DB.session() && unlocked() ? 'admin' : 'login';
+    if (h === 'login' || h === 'setup' || h.startsWith('admin')) return DB.session() && unlocked() ? 'admin' : 'login';
     return 'shop';
   }
 
@@ -66,12 +66,14 @@
       await AdminApp.start();
       AdminApp.route();
     } else if (m === 'login') {
-      if (location.hash !== '#login') history.replaceState(null, '', '#login');
-      const setup = DB.needsSetup();
+      // Tombol "Masuk" selalu membuka form login. Form buat akun pemilik hanya lewat alamat
+      // rahasia #setup dan hanya bila perangkat ini belum punya akun sama sekali.
+      const setup = location.hash === '#setup' && DB.needsSetup();
+      if (!setup && location.hash !== '#login') history.replaceState(null, '', '#login');
       $('#loginForm').hidden = setup;
       $('#setupForm').hidden = !setup;
       $('#toLogin').hidden = !DB.hasTrial();
-      $('#toSetup').hidden = !setup;
+      $('#toSetup').hidden = true;
       // form login selalu kosong (tidak menampilkan akun yang terakhir dipakai)
       const clearLogin = () => { const f = $('#loginForm'); if (document.activeElement && f.contains(document.activeElement) && f.username.value) return;
         f.reset(); $('#password').type = 'password'; $('#passToggle').textContent = 'Lihat'; $('#loginError').hidden = true; };
