@@ -349,6 +349,19 @@
       if (e.key === DB.key) { DB.reloadCache(); updateBadges(); if ($('#modal').hidden) render(); }
     });
     bindNotif();
+    // Ada versi baru website -> tab dashboard yang lama memuat ulang sendiri (kecuali sedang mengisi form)
+    const myVer = ((document.querySelector('script[src*="js/admin.js"]') || {}).src || '').split('v=')[1];
+    const checkVersion = async () => {
+      try {
+        const html = await (await fetch('./?ver=' + Date.now(), { cache: 'no-store' })).text();
+        const v = (html.match(/js\/admin\.js\?v=(\w+)/) || [])[1];
+        if (!v || !myVer || v === myVer) return;
+        const busy = !$('#modal').hidden || (document.activeElement && document.activeElement.matches('#view input, #view textarea, #view select'));
+        if (!busy) { await DB.flush(); location.reload(); }
+      } catch (e) { /* offline */ }
+    };
+    setInterval(checkVersion, 120000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
     DB.startSync(() => { scanNotif(); updateBadges(); if ($('#modal').hidden && !document.activeElement.closest('#view input, #view textarea, #view select')) render(); });
     let syncErrAt = 0;
     DB.onSyncError = (err) => {
