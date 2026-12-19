@@ -794,7 +794,7 @@
       if (k === 'productId') {
         const p = DB.product(it.productId);
         it.color = p ? (p.colors.find((c) => c.stock > 0) || p.colors[0]).name : '';
-        it.price = p ? p.price : 0; it.name = p ? p.name : ''; it.cost = p ? p.cost : 0;
+        it.price = p ? (form.channel.value === 'Reseller' && p.resellerPrice ? p.resellerPrice : p.price) : 0; it.name = p ? p.name : ''; it.cost = p ? p.cost : 0;
         drawItems();
       } else sum();
     });
@@ -993,7 +993,7 @@
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
             ${canFinance ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
-            <td class="num">${rupiah(p.price)}</td>
+            <td class="num">${rupiah(p.price)}${p.resellerPrice ? `<br><small class="muted">reseller ${rupiah(p.resellerPrice)} (min ${p.resellerMin || 1})</small>` : ''}${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
             ${canFinance ? `<td class="num">${rupiah(p.cost)}${p.extraCost ? `<br><small class="muted">beli ${rupiah(p.buyPrice || 0)} + ${rupiah(p.extraCost)}</small>` : ''}</td><td class="num">${pct((p.price - p.cost) / p.price)}</td>` : ''}
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
             <td class="num">${t}</td>
@@ -1076,10 +1076,10 @@
   };
   ACTIONS.exportProducts = () => {
     const fin = canFinance;
-    const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', ...(fin ? ['Supplier', 'Harga beli supplier', 'Biaya tambahan/pcs', 'HPP'] : []), 'Harga jual', ...(fin ? ['Laba/pcs', 'Margin %'] : []), 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
+    const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', ...(fin ? ['Supplier', 'Harga beli supplier', 'Biaya tambahan/pcs', 'HPP'] : []), 'Harga jual', ...(fin ? ['Laba/pcs', 'Margin %', 'Harga reseller', 'Min reseller (pcs)', 'Non label', 'Min non label (pcs)', 'Harga non label'] : []), 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
     filteredProducts().forEach((p) => p.colors.forEach((c) => rows.push([p.sku, p.name, p.category, p.material, p.size,
       ...(fin ? [p.supplier || '', p.buyPrice ?? p.cost, p.extraCost || 0, p.cost] : []), p.price,
-      ...(fin ? [p.price - p.cost, p.price ? Math.round((p.price - p.cost) / p.price * 1000) / 10 : 0] : []),
+      ...(fin ? [p.price - p.cost, p.price ? Math.round((p.price - p.cost) / p.price * 1000) / 10 : 0, p.resellerPrice || '', p.resellerPrice ? p.resellerMin || 1 : '', p.nonLabel ? 'Ya' : 'Tidak', p.nonLabel ? p.nonLabelMin || '' : '', p.nonLabel ? p.nonLabelPrice || '' : ''] : []),
       c.name, c.hex, c.stock, lowMin(p), p.active ? 'Ya' : 'Tidak'])));
     downloadExcel(`produk-${todayISO()}.xlsx`, rows);
   };
@@ -1123,10 +1123,16 @@
                   <datalist id="supplierList">${suppliers().map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
                 <label class="field">Harga beli dari supplier (Rp/pcs)<input class="input" type="number" min="0" name="buyPrice" value="${p.buyPrice}" /><span class="field-hint">Harga khusus reseller / private label dari supplier</span></label>
                 <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || 0}" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>
-                <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>
+                <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /><span class="field-hint">Harga ecer di website</span></label>
+                <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" min="0" name="resellerPrice" value="${p.resellerPrice || ''}" placeholder="Kosongkan bila tidak ada" /><span class="field-hint">Tampil di website & otomatis dipakai di keranjang</span></label>
+                <label class="field">Minimal beli harga reseller (pcs)<input class="input" type="number" min="1" name="resellerMin" value="${p.resellerMin || 6}" /><span class="field-hint">Dihitung per produk, boleh campur warna</span></label>
+                <label class="check full"><input type="checkbox" name="nonLabel" ${p.nonLabel ? 'checked' : ''} /> <span>Tersedia versi <b>non label</b> (tanpa merek) — pembeli diarahkan tanya harga lewat WhatsApp</span></label>
+                <label class="field nl-field">Minimal beli non label (pcs)<input class="input" type="number" min="1" name="nonLabelMin" value="${p.nonLabelMin || ''}" placeholder="mis. 50" /></label>
+                <label class="field nl-field">Harga non label (Rp/pcs)<input class="input" type="number" min="0" name="nonLabelPrice" value="${p.nonLabelPrice || ''}" /><span class="field-hint">Catatan admin saja, tidak tampil di website</span></label>
               </div>
               <div class="summary-box" id="costSum"></div>
-            </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>`}
+            </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>
+            <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" name="resellerPrice" value="${p.resellerPrice || ''}" /></label>`}
             <label class="field full">Deskripsi<textarea class="input" name="description" rows="3">${esc(p.description)}</textarea></label>
             <div class="field full">Foto utama
               <div class="img-preview">
@@ -1173,7 +1179,13 @@
           <div class="big"><span>Laba per pcs</span><span style="color:var(--${gain < 0 ? 'out' : 'ok'})">${rupiah(gain)}</span></div>
           <div><span>Margin (dari harga jual)</span><span>${pr ? pct(gain / pr) : '-'}</span></div>
           <div><span>Markup (dari modal)</span><span>${co ? pct(gain / co) : '-'}</span></div>
-          ${pr && gain < 0 ? '<div class="neg"><span>⚠️ Harga jual di bawah modal</span></div>' : ''}`;
+          ${pr && gain < 0 ? '<div class="neg"><span>⚠️ Harga jual di bawah modal</span></div>' : ''}
+          ${(() => { const rp = +form.resellerPrice.value || 0; if (!rp) return ''; const g = rp - co;
+            return `<div class="big"><span>Laba harga reseller</span><span style="color:var(--${g < 0 ? 'out' : 'ok'})">${rupiah(g)}</span></div>
+              <div><span>Margin reseller</span><span>${pct(g / rp)}</span></div>
+              ${g < 0 ? '<div class="neg"><span>⚠️ Harga reseller di bawah modal</span></div>' : ''}${pr && rp >= pr ? '<div class="neg"><span>⚠️ Harga reseller harus lebih murah dari harga ecer</span></div>' : ''}`; })()}
+          ${(() => { const np = +form.nonLabelPrice.value || 0; return form.nonLabel.checked && np ? `<div><span>Laba non label</span><span>${rupiah(np - co)} (${pct((np - co) / np)})</span></div>` : ''; })()}`;
+        $$('.nl-field', form).forEach((el) => { el.hidden = !form.nonLabel.checked; });
       }
     };
     const setHex = (row, c, hex, from) => {
@@ -1215,7 +1227,8 @@
       try { uploaded = await readImage(file); form.image.value = ''; preview(); } catch { toast('Gagal membaca gambar', 'error'); }
     };
     $('#imgClear', dlg).onclick = () => { uploaded = ''; form.image.value = ''; preview(); };
-    form.addEventListener('input', (e) => { if (['image', 'price', 'buyPrice', 'extraCost'].includes(e.target.name)) preview(); });
+    form.addEventListener('input', (e) => { if (['image', 'price', 'buyPrice', 'extraCost', 'resellerPrice', 'nonLabelPrice'].includes(e.target.name)) preview(); });
+    if (form.nonLabel) form.nonLabel.addEventListener('change', preview);
     drawVariants(); preview();
     // SKU otomatis: ALW-<kode kategori>-<kode nama>, mis. Segitiga / Square + Syahla Paris Jadul -> ALW-SS-SPJ
     let skuManual = !isNew && !!p.sku; // produk lama tetap memakai SKU-nya
@@ -1237,11 +1250,14 @@
       if (!form.reportValidity()) return;
       const names = p.colors.map((c) => c.name.trim());
       if (new Set(names).size !== names.length) return toast('Nama warna tidak boleh sama', 'error');
+      if (form.resellerPrice && +form.resellerPrice.value && +form.resellerPrice.value >= +form.price.value) return toast('Harga reseller harus lebih murah dari harga jual', 'error');
       const fd = new FormData(form);
       const data = {
         name: fd.get('name').trim(), sku: fd.get('sku').trim() || makeSku(fd.get('name'), fd.get('category'), p.id), category: fd.get('category'), material: fd.get('material').trim(),
         size: fd.get('size').trim(), minStock: +fd.get('minStock') || 0, price: +fd.get('price') || 0,
-        ...(canFinance ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0 } : {}),
+        ...(canFinance ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0,
+          resellerPrice: +fd.get('resellerPrice') || 0, resellerMin: Math.max(1, +fd.get('resellerMin') || 1),
+          nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || 0, nonLabelPrice: +fd.get('nonLabelPrice') || 0 } : {}),
         cost: canFinance ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost, description: fd.get('description').trim(),
         image: fd.get('image').trim() || uploaded, active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
       };
@@ -1253,6 +1269,7 @@
         const ch = [];
         if (existing.name !== data.name) ch.push(`nama "${existing.name}" → "${data.name}"`);
         if (existing.price !== data.price) ch.push(`harga ${rupiah(existing.price)} → ${rupiah(data.price)}`);
+        if (canFinance && (existing.resellerPrice || 0) !== data.resellerPrice) ch.push(`harga reseller ${rupiah(existing.resellerPrice || 0)} → ${rupiah(data.resellerPrice)}`);
         if (existing.cost !== data.cost) ch.push(`HPP ${rupiah(existing.cost)} → ${rupiah(data.cost)}`);
         if (canFinance && (existing.supplier || '') !== data.supplier) ch.push(`supplier "${existing.supplier || '-'}" → "${data.supplier || '-'}"`);
         if ((existing.image || '') !== data.image) ch.push('foto diganti');

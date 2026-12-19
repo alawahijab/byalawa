@@ -342,3 +342,16 @@ select:invalid { color: var(--ink-2); }
 .thanks-dialog .thanks-warn { background: #fbe9e4; color: #8a3b2a; border-radius: 10px; padding: 10px 14px; font-size: .92rem; }
 .thanks-dialog .btn { margin-top: 6px; min-width: 200px; }
 .placed-icon.warn { background: #fbe9e4; color: #a23b3b; }
+
+/* Harga reseller & non label */
+.card-reseller { display: block; font-size: .78rem; color: var(--brand); margin-top: 2px; }
+.pd-tiers { display: grid; gap: 6px; background: var(--sand); border-radius: 12px; padding: 12px 14px; font-size: .9rem; }
+.pd-tiers .row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.pd-tiers .row b { white-space: nowrap; }
+.pd-tiers .row b { font-weight: 600; }
+.pd-tiers small { color: var(--ink-2); }
+.pd-nonlabel { margin-top: 14px; border: 1px dashed var(--rose); border-radius: 12px; padding: 12px 14px; display: grid; gap: 8px; font-size: .9rem; }
+.pd-nonlabel p { margin: 0; }
+.pd-nonlabel .btn { justify-self: start; }
+.cart-tier { display: inline-block; font-size: .72rem; font-weight: 600; color: var(--ok); background: var(--ok-bg); border-radius: 999px; padding: .1em .6em; margin-left: 4px; }
+.cart-hint { display: block; font-size: .76rem; color: var(--brand); margin-top: 2px; }

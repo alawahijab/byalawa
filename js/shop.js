@@ -166,6 +166,7 @@
           <span class="card-cat">${esc(p.category)} · ${esc(p.material)}</span>
           <h3 class="card-title">${esc(p.name)}</h3>
           <span class="card-price">${rupiah(p.price)}</span>
+          ${hasReseller(p) ? `<span class="card-reseller">Reseller ${rupiah(p.resellerPrice)} · min. ${resellerMin(p)} pcs</span>` : ''}
           <div class="card-foot">
             <div class="swatches">${p.colors.map((c) => `<span class="swatch ${c.stock <= 0 ? 'soldout' : ''}" style="background:${esc(c.hex)}" title="${esc(c.name)}${c.stock <= 0 ? ' (habis)' : ''}"></span>`).join('')}</div>
             <span class="badge ${st.key}">${st.label}</span>
@@ -174,6 +175,13 @@
       </article>`;
     }).join('');
   }
+
+  /* ---------- Harga reseller (otomatis bila jumlah per produk >= minimal) ---------- */
+  const hasReseller = (p) => p.resellerPrice > 0 && p.resellerPrice < p.price;
+  const resellerMin = (p) => Math.max(1, p.resellerMin || 1);
+  const productQty = (id) => cart.filter((x) => x.id === id).reduce((s, x) => s + x.qty, 0);
+  const unitPrice = (p) => (hasReseller(p) && productQty(p.id) >= resellerMin(p) ? p.resellerPrice : p.price);
+  const adminWA = () => ((catalog.settings.whatsapp || [])[0] || {}).number;
 
   /* ---------- Product modal ---------- */
   function openProduct(id, color) {
@@ -184,6 +192,11 @@
     $('#pdCategory').textContent = p.category;
     $('#pdName').textContent = p.name;
     $('#pdPrice').textContent = rupiah(p.price);
+    $('#pdTiers').hidden = !hasReseller(p);
+    $('#pdTiers').innerHTML = hasReseller(p) ? `
+      <div class="row"><span>Harga ecer</span><b>${rupiah(p.price)} / pcs</b></div>
+      <div class="row"><span>Harga reseller<br><small>min. ${resellerMin(p)} pcs, boleh campur warna</small></span><b>${rupiah(p.resellerPrice)} / pcs</b></div>
+      <small>Harga reseller otomatis dipakai di keranjang saat jumlahnya cukup.</small>` : '';
     $('#pdDesc').textContent = p.description || '';
     $('#pdMaterial').textContent = p.material || '-';
     $('#pdSize').textContent = p.size || '-';
@@ -210,6 +223,15 @@
     $('#addToCart').disabled = c.stock <= 0;
     $('#addToCart').textContent = c.stock <= 0 ? 'Stok Habis' : 'Tambah ke Keranjang';
     $('#qtyInput').max = c.stock;
+    // Non label (tanpa merek): harga khusus & minimal beli -> tanya lewat WhatsApp admin
+    const nl = $('#pdNonLabel'), wa = adminWA();
+    nl.hidden = !p.nonLabel || !wa;
+    if (!nl.hidden) {
+      const qty = Math.max(p.nonLabelMin || 1, +$('#qtyInput').value || 1);
+      const text = `Assalamu'alaikum ${catalog.settings.storeName}, saya mau tanya harga *non label* (tanpa merek):\n\n${p.name}${p.sku ? ` (${p.sku})` : ''}\nWarna: ${color}\nRencana beli: ${qty} pcs\n\nTerima kasih.`;
+      nl.innerHTML = `<p><b>Tersedia versi non label</b> (tanpa merek) dengan harga khusus${p.nonLabelMin ? `, minimal beli <b>${p.nonLabelMin} pcs</b>` : ''}.</p>
+        <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(text)}">Tanya harga non label via WhatsApp</a>`;
+    }
   }
 
   function closeModal() { $('#productModal').hidden = true; document.body.style.overflow = ''; }
@@ -245,12 +267,15 @@
     let total = 0;
     $('#cartItems').innerHTML = cart.length ? cart.map((it, i) => {
       const { p, c } = findVariant(it);
-      total += p.price * it.qty;
+      const unit = unitPrice(p), tier = unit !== p.price;
+      const need = hasReseller(p) && !tier ? resellerMin(p) - productQty(p.id) : 0;
+      total += unit * it.qty;
       return `<div class="cart-item">
         <img src="${img(p, it.color)}" alt="" />
         <div>
           <h4>${esc(p.name)}</h4>
-          <small>${esc(it.color)} · ${rupiah(p.price)}</small>
+          <small>${esc(it.color)} · ${rupiah(unit)}${tier ? '<span class="cart-tier">harga reseller</span>' : ''}</small>
+          ${need > 0 ? `<span class="cart-hint">Tambah ${need} pcs lagi untuk harga reseller ${rupiah(p.resellerPrice)}</span>` : ''}
           <div class="qty">
             <button data-dec="${i}">−</button>
             <input value="${it.qty}" readonly />
@@ -258,7 +283,7 @@
           </div>
         </div>
         <div style="text-align:right">
-          <strong>${rupiah(p.price * it.qty)}</strong><br />
+          <strong>${rupiah(unit * it.qty)}</strong><br />
           <button class="link-btn" data-remove="${i}">Hapus</button>
         </div>
       </div>`;
@@ -302,7 +327,7 @@
     const waTab = s.orderApi ? null : window.open('', '_blank');
     btn.disabled = true; const label = btn.textContent; btn.textContent = 'Mengirim pesanan…';
 
-    const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: p.name, color: it.color, qty: it.qty, price: p.price }; });
+    const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: p.name, color: it.color, qty: it.qty, price: unitPrice(p) }; });
     const total = items.reduce((a, i) => a + i.price * i.qty, 0);
     const count = items.reduce((a, i) => a + i.qty, 0);
     const buyer = { name: f.get('name'), phone: f.get('phone'), city: f.get('city'), note: f.get('note') || '' };
