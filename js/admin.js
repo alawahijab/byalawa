@@ -985,7 +985,7 @@
     const list = filteredProducts();
     $('#productTable').innerHTML = `
       <table class="table">
-        <thead><tr><th>Produk</th><th>Kategori</th>${canFinance ? '<th>Supplier</th>' : ''}<th class="num">Harga jual &amp; reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
+        <thead><tr><th>Produk</th><th>Kategori</th>${canFinance ? '<th>Supplier</th>' : ''}<th class="num">Harga jual</th><th class="num">Harga reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
         <tbody>${list.map((p) => {
           const t = DB.totalStock(p);
           const worst = p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
@@ -993,7 +993,8 @@
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
             ${canFinance ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
-            <td class="num">${rupiah(p.price)}<br><small class="muted">${p.resellerPrice ? `reseller ${rupiah(p.resellerPrice)} · min ${p.resellerMin || 1}` : 'reseller -'}</small>${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
+            <td class="num">${rupiah(p.price)}${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
+            <td class="num">${p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1} pcs</small>` : '<span class="muted">-</span>'}</td>
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
             <td class="num">${t}</td>
             <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
@@ -1001,7 +1002,7 @@
               <button class="btn btn-ghost btn-sm" data-action="editProduct" data-id="${p.id}">${canEditCatalog ? 'Edit' : 'Lihat'}</button>
               ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteProduct" data-id="${p.id}">Hapus</button>` : ''}
             </div></td></tr>`;
-        }).join('') || '<tr><td colspan="8" class="empty-row">Belum ada produk.</td></tr>'}
+        }).join('') || '<tr><td colspan="9" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>
       </table>`;
   };
