@@ -400,3 +400,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 /* Kategori (tab di Produk & Keuangan) */
 .cat-panel { display: grid; gap: 10px; max-width: 620px; }
 .cat-panel .cat-list, .cat-panel .cat-add { max-width: none; }
+
+.row-actions { display: inline-flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+select.select:invalid { color: var(--ink-3); }
+select.select option { color: var(--ink); }

@@ -15,13 +15,14 @@
   let current = null; // { product, color }
 
   /* ---------- Load data ----------
-     1. Jika owner/admin toko asli sedang login di browser ini -> pakai data lokal (preview langsung).
+     1. Jika ada akun yang login di browser ini -> pakai katalog toko akun itu (asli atau dummy).
      2. Selain itu coba data/catalog.json (hasil "Publish" dari dashboard).
      3. Fallback ke data lokal / demo. */
   async function load() {
     const s = DB.session();
-    // pratinjau lokal hanya untuk toko utama; akun coba & toko terpisah selalu melihat website yang sebenarnya
-    if (!s || s.store !== 'main') {
+    // Katalog per akun: yang sedang login di perangkat ini melihat katalog tokonya sendiri
+    // (toko utama = katalog asli, toko dummy/terpisah = katalog dummy). Pengunjung lain melihat website asli.
+    if (!s) {
       try {
         const res = await fetch('data/catalog.json', { cache: 'no-store' });
         if (res.ok) { catalog = await res.json(); source = 'json'; return; }

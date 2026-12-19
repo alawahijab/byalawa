@@ -985,7 +985,7 @@
     const list = filteredProducts();
     $('#productTable').innerHTML = `
       <table class="table">
-        <thead><tr><th>Produk</th><th>Kategori</th>${canFinance ? '<th>Supplier</th>' : ''}<th class="num">Harga</th>${canFinance ? '<th class="num">HPP</th><th class="num">Margin</th>' : ''}<th>Warna</th><th class="num">Stok</th><th>Status stok</th><th>Website</th><th></th></tr></thead>
+        <thead><tr><th>Produk</th><th>Kategori</th>${canFinance ? '<th>Supplier</th>' : ''}<th class="num">Harga jual &amp; reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
         <tbody>${list.map((p) => {
           const t = DB.totalStock(p);
           const worst = p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
@@ -993,25 +993,17 @@
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
             ${canFinance ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
-            <td class="num">${rupiah(p.price)}${p.resellerPrice ? `<br><small class="muted">reseller ${rupiah(p.resellerPrice)} (min ${p.resellerMin || 1})</small>` : ''}${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
-            ${canFinance ? `<td class="num">${rupiah(p.cost)}${p.extraCost ? `<br><small class="muted">beli ${rupiah(p.buyPrice || 0)} + ${rupiah(p.extraCost)}</small>` : ''}</td><td class="num">${pct((p.price - p.cost) / p.price)}</td>` : ''}
+            <td class="num">${rupiah(p.price)}<br><small class="muted">${p.resellerPrice ? `reseller ${rupiah(p.resellerPrice)} · min ${p.resellerMin || 1}` : 'reseller -'}</small>${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
             <td class="num">${t}</td>
-            <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}</td>
-            <td><label class="check"><input type="checkbox" data-toggle-active="${p.id}" ${p.active ? 'checked' : ''} ${canEditCatalog ? '' : 'disabled'}/> ${p.active ? 'Tampil' : 'Sembunyi'}</label></td>
-            <td class="actions">
+            <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
+            <td class="actions num"><div class="row-actions">
               <button class="btn btn-ghost btn-sm" data-action="editProduct" data-id="${p.id}">${canEditCatalog ? 'Edit' : 'Lihat'}</button>
               ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteProduct" data-id="${p.id}">Hapus</button>` : ''}
-            </td></tr>`;
-        }).join('') || '<tr><td colspan="11" class="empty-row">Belum ada produk.</td></tr>'}
+            </div></td></tr>`;
+        }).join('') || '<tr><td colspan="8" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>
       </table>`;
-    $$('[data-toggle-active]').forEach((cb) => cb.addEventListener('change', () => {
-      if (!canEditCatalog) return;
-      const p = DB.product(cb.dataset.toggleActive); p.active = cb.checked;
-      logAct('product', `${p.active ? 'Menampilkan' : 'Menyembunyikan'} ${p.name} di website`); save();
-      toast(`${p.name} ${p.active ? 'ditampilkan' : 'disembunyikan'} di website`); REFRESH.produk();
-    }));
   };
   const suppliers = () => [...new Set(D().products.map((p) => (p.supplier || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   /* ---------- Kategori produk (tab di halaman Produk) ---------- */
@@ -1086,7 +1078,7 @@
 
   function productForm(existing) {
     const p = existing ? JSON.parse(JSON.stringify(existing)) : {
-      id: uid('p'), sku: '', name: '', category: D().categories[0] || '', material: '', size: '', price: 0, cost: 0,
+      id: uid('p'), sku: '', name: '', category: '', material: '', size: '', price: 0, cost: 0,
       description: '', image: '', colors: [{ name: '', hex: '#d9c2a0', stock: 0 }], minStock: D().settings.lowStockDefault || 5,
       active: true, featured: false, isNew: true, createdAt: todayISO()
     };
@@ -1109,9 +1101,8 @@
           ${canEditCatalog ? '' : '<p class="alert" style="margin:0">🔒 Hanya <b>Admin</b> dan <b>Owner</b> yang bisa mengubah harga, foto, dan warna. Untuk menambah / mengurangi stok atau stock opname, pakai menu <b>Inventori</b>.</p>'}
           <div class="form-grid">
             <label class="field">Nama produk<input class="input" name="name" required value="${esc(p.name)}" /></label>
-            <label class="field">SKU<input class="input mono" name="sku" value="${esc(p.sku)}" placeholder="Otomatis dari kategori + nama" autocomplete="off" />
-              ${canEditCatalog ? '<span class="field-hint">Otomatis dari kategori + nama produk · <button type="button" class="link" id="skuAuto">buat ulang</button></span>' : ''}</label>
-            <label class="field">Kategori<select class="select" name="category">${D().categories.map((c) => `<option ${p.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+            <label class="field">SKU<input class="input mono" name="sku" value="${esc(p.sku)}" placeholder="Terisi otomatis" autocomplete="off" /></label>
+            <label class="field">Kategori<select class="select" name="category" required><option value="" disabled hidden ${p.category ? '' : 'selected'}>Pilih kategori</option>${D().categories.map((c) => `<option ${p.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
             <label class="field">Bahan<input class="input" name="material" value="${esc(p.material)}" /></label>
             <label class="field">Ukuran<input class="input" name="size" value="${esc(p.size)}" placeholder="115 x 115 cm" /></label>
             <label class="field">Batas stok menipis (per warna)<input class="input" type="number" min="0" name="minStock" value="${p.minStock}" /></label>
@@ -1236,8 +1227,6 @@
     form.sku.addEventListener('input', () => { skuManual = !!form.sku.value.trim(); });
     form.name.addEventListener('input', () => { if (!skuManual) fillSku(); });
     form.category.addEventListener('change', () => { if (!skuManual) fillSku(); });
-    const skuBtn = $('#skuAuto', dlg);
-    if (skuBtn) skuBtn.onclick = (e) => { e.preventDefault(); skuManual = false; fillSku(); };
     if (!canEditCatalog) {
       // staff: kolom ditutup, tidak bisa diubah
       $$('input, select, textarea', form).forEach((el) => { el.disabled = true; });
@@ -1250,6 +1239,7 @@
       if (!form.reportValidity()) return;
       const names = p.colors.map((c) => c.name.trim());
       if (new Set(names).size !== names.length) return toast('Nama warna tidak boleh sama', 'error');
+      if (!form.category.value) { form.category.focus(); return toast('Pilih kategori dulu', 'error'); }
       if (form.resellerPrice && +form.resellerPrice.value && +form.resellerPrice.value >= +form.price.value) return toast('Harga reseller harus lebih murah dari harga jual', 'error');
       const fd = new FormData(form);
       const data = {
