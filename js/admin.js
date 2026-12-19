@@ -980,6 +980,9 @@
     if (f.tab === 'cat') return bindProdCat();
     REFRESH.produk();
   };
+  const ICO_EDIT = '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/></svg>';
+  const ICO_DEL = '<svg viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
+  const ICO_VIEW = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   REFRESH.produk = function () {
     if (!$('#productTable')) return;
     const list = filteredProducts();
@@ -999,8 +1002,8 @@
             <td class="num">${t}</td>
             <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
             <td class="actions num"><div class="row-actions">
-              <button class="btn btn-ghost btn-sm" data-action="editProduct" data-id="${p.id}">${canEditCatalog ? 'Edit' : 'Lihat'}</button>
-              ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteProduct" data-id="${p.id}">Hapus</button>` : ''}
+              <button class="icon-btn" data-action="editProduct" data-id="${p.id}" title="${canEditCatalog ? 'Edit' : 'Lihat'}" aria-label="${canEditCatalog ? 'Edit' : 'Lihat'} ${esc(p.name)}">${canEditCatalog ? ICO_EDIT : ICO_VIEW}</button>
+              ${canDelete ? `<button class="icon-btn danger" data-action="deleteProduct" data-id="${p.id}" title="Hapus" aria-label="Hapus ${esc(p.name)}">${ICO_DEL}</button>` : ''}
             </div></td></tr>`;
         }).join('') || '<tr><td colspan="9" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>
