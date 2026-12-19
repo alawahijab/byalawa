@@ -1051,6 +1051,20 @@
   }
   ACTIONS.prodTab = ({ tab }) => { ui.products.tab = tab; render(); };
 
+  /* SKU otomatis dari kategori + nama: tiap kata diambil huruf depannya (satu kata: 3 huruf pertama) */
+  const skuCode = (s, n) => {
+    const w = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+    if (!w.length) return '';
+    return (w.length === 1 ? w[0] : w.map((x) => x[0]).join('')).slice(0, n);
+  };
+  function makeSku(name, cat, selfId) {
+    const nm = skuCode(name, 4); if (!nm) return '';
+    const base = ['ALW', skuCode(cat, 3), nm].filter(Boolean).join('-');
+    const used = new Set(D().products.filter((x) => x.id !== selfId).map((x) => String(x.sku || '').toUpperCase()));
+    let sku = base, i = 2;
+    while (used.has(sku)) sku = `${base}-${i++}`;
+    return sku;
+  }
   ACTIONS.newProduct = () => canEditCatalog && productForm();
   ACTIONS.editProduct = ({ id }) => productForm(DB.product(id));
   ACTIONS.deleteProduct = async ({ id }) => {
@@ -1095,7 +1109,8 @@
           ${canEditCatalog ? '' : '<p class="alert" style="margin:0">🔒 Hanya <b>Admin</b> dan <b>Owner</b> yang bisa mengubah harga, foto, dan warna. Untuk menambah / mengurangi stok atau stock opname, pakai menu <b>Inventori</b>.</p>'}
           <div class="form-grid">
             <label class="field">Nama produk<input class="input" name="name" required value="${esc(p.name)}" /></label>
-            <label class="field">SKU<input class="input" name="sku" value="${esc(p.sku)}" placeholder="ALW-XXX" /></label>
+            <label class="field">SKU<input class="input mono" name="sku" value="${esc(p.sku)}" placeholder="Otomatis dari kategori + nama" autocomplete="off" />
+              ${canEditCatalog ? '<span class="field-hint">Otomatis dari kategori + nama produk · <button type="button" class="link" id="skuAuto">buat ulang</button></span>' : ''}</label>
             <label class="field">Kategori<select class="select" name="category">${D().categories.map((c) => `<option ${p.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
             <label class="field">Bahan<input class="input" name="material" value="${esc(p.material)}" /></label>
             <label class="field">Ukuran<input class="input" name="size" value="${esc(p.size)}" placeholder="115 x 115 cm" /></label>
@@ -1202,6 +1217,14 @@
     $('#imgClear', dlg).onclick = () => { uploaded = ''; form.image.value = ''; preview(); };
     form.addEventListener('input', (e) => { if (['image', 'price', 'buyPrice', 'extraCost'].includes(e.target.name)) preview(); });
     drawVariants(); preview();
+    // SKU otomatis: ALW-<kode kategori>-<kode nama>, mis. Segitiga / Square + Syahla Paris Jadul -> ALW-SS-SPJ
+    let skuManual = !isNew && !!p.sku; // produk lama tetap memakai SKU-nya
+    const fillSku = () => { form.sku.value = makeSku(form.name.value, form.category.value, p.id); };
+    form.sku.addEventListener('input', () => { skuManual = !!form.sku.value.trim(); });
+    form.name.addEventListener('input', () => { if (!skuManual) fillSku(); });
+    form.category.addEventListener('change', () => { if (!skuManual) fillSku(); });
+    const skuBtn = $('#skuAuto', dlg);
+    if (skuBtn) skuBtn.onclick = (e) => { e.preventDefault(); skuManual = false; fillSku(); };
     if (!canEditCatalog) {
       // staff: kolom ditutup, tidak bisa diubah
       $$('input, select, textarea', form).forEach((el) => { el.disabled = true; });
@@ -1216,7 +1239,7 @@
       if (new Set(names).size !== names.length) return toast('Nama warna tidak boleh sama', 'error');
       const fd = new FormData(form);
       const data = {
-        name: fd.get('name').trim(), sku: fd.get('sku').trim(), category: fd.get('category'), material: fd.get('material').trim(),
+        name: fd.get('name').trim(), sku: fd.get('sku').trim() || makeSku(fd.get('name'), fd.get('category'), p.id), category: fd.get('category'), material: fd.get('material').trim(),
         size: fd.get('size').trim(), minStock: +fd.get('minStock') || 0, price: +fd.get('price') || 0,
         ...(canFinance ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0 } : {}),
         cost: canFinance ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost, description: fd.get('description').trim(),
