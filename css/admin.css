@@ -100,7 +100,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; }
 .notif { position: relative; }
 .notif-btn { position: relative; color: var(--ink-2); }
 .notif-btn[aria-expanded="true"] { background: var(--brand-soft); }
-.notif-count { position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #c0392b; color: #fff; font-size: .68rem; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--surface); }
+.notif-count { position: absolute; top: -3px; left: 24px; right: auto; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #c0392b; color: #fff; font-size: .68rem; font-weight: 700; display: grid; place-items: center; line-height: 1; border: 2px solid var(--surface); }
 .notif-count[hidden] { display: none; }
 .notif-panel { position: absolute; right: 0; top: calc(100% + 10px); width: 360px; max-height: min(480px, 75vh); display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 50px rgba(0,0,0,.16); z-index: 60; overflow: hidden; }
 .notif-panel[hidden] { display: none; }
