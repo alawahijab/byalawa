@@ -375,7 +375,6 @@
       });
       DB.save();
     }
-    localStorage.setItem(PROFILE_KEY, JSON.stringify({ name: buyer.name, phone: buyer.phone, city: buyer.city }));
     statusCache = null;
     cart = []; saveCart(); form.reset(); closeCart();
 
@@ -392,9 +391,6 @@
   }
 
   const openCart = () => {
-    // isi otomatis data pembeli yang tersimpan
-    const pr = profile(), f = $('#checkoutForm');
-    ['name', 'phone', 'city'].forEach((k) => { if (!f[k].value && pr[k]) f[k].value = pr[k]; });
     $('#cartDrawer').hidden = false; document.body.style.overflow = 'hidden';
   };
   const closeCart = () => { $('#cartDrawer').hidden = true; document.body.style.overflow = ''; };
@@ -429,7 +425,8 @@
   /* ---------- Pesanan Saya / Lacak pesanan ---------- */
   const MY_KEY = 'alawa_my_orders_v1', PROFILE_KEY = 'alawa_profile_v1';
   localStorage.removeItem(MY_KEY); // dulu menyimpan nomor pesanan di perangkat; kini hanya lewat WA
-  const profile = () => { try { return JSON.parse(localStorage.getItem(PROFILE_KEY)) || {}; } catch { return {}; } };
+  // data pembeli tidak disimpan di perangkat: form pesanan selalu kosong (HP bisa dipakai orang lain)
+  localStorage.removeItem(PROFILE_KEY);
   let statusCache = null;
 
   /* Sumber status: data/status.json (hasil publish admin) atau data lokal */
@@ -487,8 +484,6 @@
 
   /* Bagian "Cek Status Pesanan" ada di halaman katalog (#lacak) */
   function openAccount(smooth) {
-    const pr = profile(), tf = $('#trackForm');
-    if (!tf.phone.value && pr.phone) tf.phone.value = pr.phone;
     $('#lacak').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
   }
 
