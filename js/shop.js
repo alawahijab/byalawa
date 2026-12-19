@@ -6,7 +6,10 @@
   const { DB, rupiah, esc, fabricArt } = Alawa;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-  const CART_KEY = 'alawa_cart_v1';
+  // ?toko=<slug> -> katalog milik toko lain (dibagikan owner-nya); tanpa parameter -> toko utama
+  const SLUG = ((new URLSearchParams(location.search).get('toko') || '').toLowerCase().match(/^[a-z0-9-]{1,40}$/) || [''])[0];
+  const CART_KEY = 'alawa_cart_v1' + (SLUG ? '_' + SLUG : '');
+  let base = 'data/';
 
   let catalog = null;   // { settings, categories, products }
   let source = 'local'; // 'json' | 'local'
@@ -19,17 +22,20 @@
      2. Selain itu coba data/catalog.json (hasil "Publish" dari dashboard).
      3. Fallback ke data lokal / demo. */
   async function load() {
-    const s = DB.session();
-    // Katalog per akun: yang sedang login di perangkat ini melihat katalog tokonya sendiri
-    // (toko utama = katalog asli, toko dummy/terpisah = katalog dummy). Pengunjung lain melihat website asli.
-    if (!s) {
-      try {
-        const res = await fetch('data/catalog.json', { cache: 'no-store' });
-        if (res.ok) { catalog = await res.json(); source = 'json'; return; }
-      } catch (e) { /* file:// atau belum dipublish */ }
+    // Akun yang login di tab ini & membuka katalog tokonya sendiri -> data lokal (paling baru)
+    if (DB.session()) {
+      await DB.init();
+      if (DB.shareSlug() === SLUG) { catalog = DB.publicCatalog(); source = 'local'; return; }
     }
-    await DB.init();
-    catalog = DB.publicCatalog();
+    base = SLUG ? `data/toko/${SLUG}/` : 'data/';
+    try {
+      const res = await fetch(base + 'catalog.json', { cache: 'no-store' });
+      if (res.ok) { catalog = await res.json(); source = 'json'; return; }
+    } catch (e) { /* file:// atau belum dipublish */ }
+    // belum online: pakai data di perangkat ini bila tokonya ada
+    const key = DB.storeBySlug(SLUG);
+    if (key) { if (!DB.data) await DB.init(); DB.openStore(key); catalog = DB.publicCatalog(); }
+    else { if (!DB.data) await DB.init(); DB.openStore(DB.storeBySlug('')); catalog = { ...DB.publicCatalog(), products: [] }; } // link salah -> katalog kosong
     source = 'local';
   }
 
@@ -431,7 +437,7 @@
     if (statusCache) return statusCache;
     if (source === 'json') {
       try {
-        const res = await fetch('data/status.json', { cache: 'no-store' });
+        const res = await fetch(base + 'status.json', { cache: 'no-store' });
         if (res.ok) return (statusCache = await res.json());
       } catch (e) { /* belum dipublish */ }
       return (statusCache = { orders: {} });

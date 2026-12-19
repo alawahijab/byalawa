@@ -14,6 +14,10 @@
     : s.store === 'trial' ? TRIAL_KEY
     : String(s.store || '').startsWith(EXTRA_PREFIX) ? s.store : DB_KEY;
   const readJSON = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+  // Sesi login disimpan per tab: dua tab bisa memakai akun berbeda dan refresh tetap di akun tab itu.
+  const readSession = () => { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; } };
+  try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* sesi lama (dulu dibagi semua tab) */ }
+  const slugify = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'toko';
 
   /* ---------- Helpers ---------- */
   const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -251,7 +255,7 @@
 
     async init() {
       // sesi akun coba / toko terpisah -> buka datanya; selain itu toko utama
-      const k = storeOf(readJSON(SESSION_KEY));
+      const k = storeOf(readSession());
       this.key = localStorage.getItem(k) ? k : DB_KEY;
       this.data = readJSON(this.key);
       if (!this.data) {
@@ -325,9 +329,27 @@
     },
 
     /* Data publik untuk website (tanpa harga modal / data internal) */
+    /* Link katalog per toko: toko utama = alamat website; toko lain = ?toko=<slug> */
+    shareSlug() {
+      if (this.key === DB_KEY) return '';
+      const s = this.data.settings;
+      if (!s.shareSlug) {
+        const owner = (this.data.users || []).find((u) => u.role === 'owner') || {};
+        s.shareSlug = `${slugify(owner.name || s.storeName)}-${Math.random().toString(36).slice(2, 6)}`;
+        this.save();
+      }
+      return s.shareSlug;
+    },
+    storeBySlug(slug) {
+      if (!slug) return DB_KEY;
+      return storeKeys().find((k) => k !== DB_KEY && ((readJSON(k) || {}).settings || {}).shareSlug === slug) || null;
+    },
+    openStore(key) { const d = readJSON(key); if (d) { this.key = key; this.data = d; } return !!d; },
+    mainGithub() { return ((readJSON(DB_KEY) || {}).settings || {}).github || null; },
     publicCatalog() {
       const d = this.data;
-      const s = { ...d.settings }; delete s.github; delete s.orderKey; delete s.orderSyncRow; delete s.partnerSyncRow; delete s.orderSyncAt; delete s.importedOrders; delete s.importedPartners;
+      const s = { ...d.settings }; delete s.github; delete s.orderKey; delete s.shareOn;
+      if (this.key !== DB_KEY) delete s.orderApi; // pesanan toko lain lewat WhatsApp, tidak masuk Sheet toko utama delete s.orderSyncRow; delete s.partnerSyncRow; delete s.orderSyncAt; delete s.importedOrders; delete s.importedPartners;
       return {
         generatedAt: new Date().toISOString(),
         settings: s,
@@ -430,17 +452,17 @@
       const { u } = found;
       this.key = found.key; this.data = found.data;
       const session = { userId: u.id, name: u.name, role: u.role, username: u.username, store: found.key === DB_KEY ? 'main' : found.key === TRIAL_KEY ? 'trial' : found.key, exp: Date.now() + 1000 * 60 * 60 * 12 };
-      localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
       return session;
     },
     session() {
       try {
-        const s = JSON.parse(localStorage.getItem(SESSION_KEY));
+        const s = readSession();
         if (!s || s.exp < Date.now()) return null;
         return s;
       } catch { return null; }
     },
-    logout() { localStorage.removeItem(SESSION_KEY); this.key = DB_KEY; this.data = readJSON(DB_KEY) || this.data; },
+    logout() { sessionStorage.removeItem(SESSION_KEY); this.key = DB_KEY; this.data = readJSON(DB_KEY) || this.data; },
     hash
   };
 

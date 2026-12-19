@@ -191,6 +191,11 @@
   /* Publish otomatis ke GitHub beberapa detik setelah ada perubahan */
   let autoT, autoBusy = false;
   function ghConf() {
+    if (DB.isTrial()) { // toko lain memakai koneksi GitHub toko utama, file-nya terpisah
+      const m = DB.mainGithub() || {}, h = location.hostname.match(/^([^.]+)\.github\.io$/i);
+      return { owner: m.owner || (h ? h[1] : 'alawahijab'), repo: m.repo || (h && location.pathname.split('/')[1]) || 'byalawa',
+        branch: m.branch || 'main', token: m.token, path: `data/toko/${DB.shareSlug()}/catalog.json` };
+    }
     const s = D().settings; const g = s.github = s.github || {};
     const h = location.hostname.match(/^([^.]+)\.github\.io$/i);
     if (!g.owner) g.owner = h ? h[1] : 'alawahijab';
@@ -199,7 +204,7 @@
     return g;
   }
   function scheduleAutoPublish() {
-    if (DB.isTrial()) return; // akun coba tidak pernah mengubah website
+    if (DB.isTrial() && !D().settings.shareOn) return; // toko lain hanya online setelah owner menekan "Bagikan Katalog"
     const g = ghConf();
     if (!g.token) return;
     clearTimeout(autoT);
@@ -332,6 +337,8 @@
     $$('#sideNav a[data-role]').forEach((a) => { if (!a.dataset.role.split(',').includes(ROLE)) a.remove(); });
     $$('#sideNav .side-label').forEach((l) => { const n = l.nextElementSibling; if (!n || n.tagName !== 'A') l.remove(); });
     $('#logoutBtn').onclick = () => { DB.logout(); location.hash = 'login'; location.reload(); };
+    $('.side-store').href = DB.isTrial() ? `./?toko=${DB.shareSlug()}` : './';
+    if (!isOwner) $('#shareBtn').remove(); else $('#shareBtn').onclick = () => { closeSidebar(); ACTIONS.shareCatalog(); };
     $('#menuToggle').onclick = () => { $('#sidebar').classList.add('open'); $('#sideOverlay').classList.add('open'); };
     $('#sideOverlay').onclick = closeSidebar;
     // tutup sidebar (HP) setiap kali menu ditekan, termasuk menu halaman yang sedang dibuka
@@ -2116,6 +2123,51 @@
     if (!res.ok) throw new Error(`GitHub ${res.status}: ${(await res.json().catch(() => ({}))).message || ''}`);
   }
 
+  /* ---------- Bagikan katalog (tiap owner punya link sendiri) ---------- */
+  const shareUrl = () => location.origin + location.pathname + (DB.isTrial() ? `?toko=${DB.shareSlug()}` : '');
+  ACTIONS.shareCatalog = () => {
+    if (!isOwner) return;
+    const s = D().settings, online = !DB.isTrial() || s.shareOn, url = shareUrl();
+    const msg = `Assalamu'alaikum, ini katalog ${s.storeName || 'kami'} 🌸\nSilakan pilih produknya di sini:\n${url}`;
+    openModal({
+      title: 'Bagikan Katalog',
+      body: online ? `
+        <p class="muted" style="margin-top:0">Kirim link ini ke pembeli atau reseller. Mereka hanya melihat katalog, tanpa harga modal & supplier.</p>
+        <label class="field">Link katalog<input class="input mono" id="shareLink" readonly value="${esc(url)}" /></label>
+        <div class="share-actions">
+          <button class="btn btn-primary" id="shareCopy">Salin link</button>
+          <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Kirim via WhatsApp</a>
+          <a class="btn btn-ghost" target="_blank" rel="noopener" href="${esc(url)}">Buka katalog</a>
+        </div>
+        ${DB.isTrial() ? '<p class="muted" style="font-size:.85rem">Setiap perubahan produk otomatis ikut ter-update di link ini. <button class="link" id="shareStop">Hentikan berbagi</button></p>' : ''}`
+      : `<p style="margin-top:0">Katalog toko ini belum online. Tekan <b>Aktifkan</b> untuk mengunggah produk yang "Tampil di website" supaya bisa dibuka pembeli lewat link khusus toko ini.</p>
+        <p class="muted" style="font-size:.85rem">Yang diunggah hanya nama, foto, harga jual/reseller, warna & stok. Harga modal, supplier, pesanan & keuangan tetap di perangkat ini.</p>`,
+      foot: online ? '<button class="btn btn-ghost" data-close>Tutup</button>' : '<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="shareOn">Aktifkan</button>',
+      onMount: (dlg) => {
+        const copy = $('#shareCopy', dlg);
+        if (copy) copy.onclick = async () => { const i = $('#shareLink', dlg); i.select(); try { await navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); } toast('Link katalog disalin'); };
+        const on = $('#shareOn', dlg);
+        if (on) on.onclick = async () => {
+          const g = ghConf();
+          if (!g.token) return toast('Website belum terhubung. Login ke akun toko utama lalu hubungkan website di Dashboard dulu.', 'error');
+          on.disabled = true; on.textContent = 'Mengunggah...';
+          try {
+            s.shareOn = true; await publishGithub(g); DB.save();
+            logAct('settings', 'Mengaktifkan link katalog toko'); toast('Katalog online. Link siap dibagikan (butuh ±1 menit sampai bisa dibuka).');
+            closeModal(); ACTIONS.shareCatalog();
+          } catch (err) { delete s.shareOn; DB.save(); on.disabled = false; on.textContent = 'Aktifkan'; toast('Gagal mengunggah: ' + err.message, 'error'); }
+        };
+        const stop = $('#shareStop', dlg);
+        if (stop) stop.onclick = async () => {
+          if (!(await confirmDlg('Link katalog toko ini akan dikosongkan dan tidak menampilkan produk lagi. Lanjutkan?', 'Hentikan'))) return;
+          const g = ghConf(); delete s.shareOn; DB.save();
+          try { if (g.token) await putFile(g, g.path, JSON.stringify({ ...DB.publicCatalog(), products: [] }, null, 2)); toast('Berbagi katalog dihentikan'); }
+          catch (err) { toast('Link belum dikosongkan: ' + err.message, 'error'); }
+          logAct('settings', 'Menghentikan link katalog toko');
+        };
+      }
+    });
+  };
   ACTIONS.downloadCatalog = () => download('catalog.json', JSON.stringify(DB.publicCatalog(), null, 2));
   ACTIONS.downloadStatus = async () => download('status.json', JSON.stringify(await DB.publicStatus()));
   ACTIONS.moveToTrial = async () => {
