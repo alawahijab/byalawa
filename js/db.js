@@ -348,8 +348,9 @@
     mainGithub() { return ((readJSON(DB_KEY) || {}).settings || {}).github || null; },
     publicCatalog() {
       const d = this.data;
-      const s = { ...d.settings }; delete s.github; delete s.orderKey; delete s.shareOn;
-      if (this.key !== DB_KEY) delete s.orderApi; // pesanan toko lain lewat WhatsApp, tidak masuk Sheet toko utama delete s.orderSyncRow; delete s.partnerSyncRow; delete s.orderSyncAt; delete s.importedOrders; delete s.importedPartners;
+      const s = { ...d.settings };
+      ['github', 'orderKey', 'shareOn', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners'].forEach((k) => delete s[k]);
+      if (this.key !== DB_KEY) delete s.orderApi; // pesanan toko lain lewat WhatsApp, tidak masuk Sheet toko utama
       return {
         generatedAt: new Date().toISOString(),
         settings: s,
