@@ -2140,7 +2140,8 @@
       title: 'Bagikan Katalog',
       body: online ? `
         <p class="muted" style="margin-top:0">Kirim link ini ke pembeli atau reseller. Mereka hanya melihat katalog, tanpa harga modal & supplier.</p>
-        <label class="field">Link katalog<input class="input mono" id="shareLink" readonly value="${esc(url)}" /></label>
+        <label class="field">Link katalog<input class="input mono" id="shareLink" readonly value="${esc(DB.isTrial() ? url.replace(/\?toko=.*$/, '?toko=••••••••') : url)}" />
+          ${DB.isTrial() ? '<span class="field-hint">Link ini punya kode khusus toko di bagian belakang (disembunyikan di sini). Tombol <b>Salin link</b> &amp; <b>Kirim via WhatsApp</b> tetap memakai link lengkap.</span>' : ''}</label>
         <div class="share-actions">
           <button class="btn btn-primary" id="shareCopy">Salin link</button>
           <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Kirim via WhatsApp</a>
@@ -2152,7 +2153,11 @@
       foot: online ? '<button class="btn btn-ghost" data-close>Tutup</button>' : '<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="shareOn">Aktifkan</button>',
       onMount: (dlg) => {
         const copy = $('#shareCopy', dlg);
-        if (copy) copy.onclick = async () => { const i = $('#shareLink', dlg); i.select(); try { await navigator.clipboard.writeText(i.value); } catch (e) { document.execCommand('copy'); } toast('Link katalog disalin'); };
+        if (copy) copy.onclick = async () => {
+          try { await navigator.clipboard.writeText(url); }
+          catch (e) { const t = document.createElement('textarea'); t.value = url; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); }
+          toast('Link katalog disalin');
+        };
         const on = $('#shareOn', dlg);
         if (on) on.onclick = async () => {
           const g = ghConf();
