@@ -7,8 +7,11 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   // ?toko=<slug> -> katalog milik toko lain (dibagikan owner-nya); tanpa parameter -> toko utama
-  const SLUG = ((new URLSearchParams(location.search).get('toko') || '').toLowerCase().match(/^[a-z0-9-]{1,40}$/) || [''])[0];
-  const CART_KEY = 'alawa_cart_v1' + (SLUG ? '_' + SLUG : '');
+  // kode toko = 8 huruf/angka acak. Format lama (memuat nama, mis. nama-xxxx) sudah tidak berlaku.
+  const RAW_SLUG = (new URLSearchParams(location.search).get('toko') || '').toLowerCase();
+  const SLUG = /^[a-z0-9]{8}$/.test(RAW_SLUG) ? RAW_SLUG : '';
+  const BAD_LINK = !!RAW_SLUG && !SLUG;
+  const CART_KEY = 'alawa_cart_v1' + (SLUG ? '_' + SLUG : BAD_LINK ? '_x' : '');
   let base = 'data/';
 
   let catalog = null;   // { settings, categories, products }
@@ -22,6 +25,11 @@
      2. Selain itu coba data/catalog.json (hasil "Publish" dari dashboard).
      3. Fallback ke data lokal / demo. */
   async function load() {
+    if (BAD_LINK) { // link lama / salah: jangan tampilkan katalog apa pun
+      let s = {};
+      try { s = (await (await fetch('data/catalog.json', { cache: 'no-store' })).json()).settings || {}; } catch (e) { /* offline */ }
+      catalog = { settings: { ...s, orderApi: '' }, categories: [], products: [] }; source = 'json'; return;
+    }
     // Akun yang login di tab ini & membuka katalog tokonya sendiri -> data lokal (paling baru)
     if (DB.session()) {
       await DB.init();
@@ -587,7 +595,14 @@
 
   /* ---------- Start ---------- */
   const renderAll = () => { renderSettings(); renderFilters(); renderGrid(); renderCart(); };
-  const ready = load().then(() => { renderAll(); bind(); });
+  const ready = load().then(() => {
+    renderAll(); bind();
+    if (BAD_LINK) {
+      const n = document.createElement('div'); n.className = 'link-expired';
+      n.innerHTML = '<b>Link katalog ini sudah tidak berlaku.</b> Minta link terbaru ke penjual.';
+      $('#productGrid').before(n);
+    }
+  });
 
   window.ShopApp = {
     ready,
