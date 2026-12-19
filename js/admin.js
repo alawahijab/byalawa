@@ -159,7 +159,7 @@
   }
 
   /* Kompres gambar upload -> dataURL */
-  function readImage(file, max = 900) {
+  function readImage(file, max = 720) {
     return new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => {
@@ -169,7 +169,8 @@
           const c = document.createElement('canvas');
           c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
           c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          res(c.toDataURL('image/jpeg', 0.8));
+          const webp = c.toDataURL('image/webp', 0.72);
+          res(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.72));
         };
         im.onerror = rej; im.src = fr.result;
       };
@@ -345,9 +346,15 @@
     $('#sidebar').addEventListener('click', (e) => { if (e.target.closest('a, button')) closeSidebar(); });
     // sinkron antar tab (mis. pesanan baru dari toko di browser yang sama)
     window.addEventListener('storage', async (e) => {
-      if (e.key === DB.key) { DB.data = null; await DB.init(); if (scanNotif()) DB.save(); updateBadges(); render(); }
+      if (e.key === DB.key) { DB.reloadCache(); updateBadges(); if ($('#modal').hidden) render(); }
     });
     bindNotif();
+    DB.startSync(() => { scanNotif(); updateBadges(); if ($('#modal').hidden && !document.activeElement.closest('#view input, #view textarea, #view select')) render(); });
+    let syncErrAt = 0;
+    DB.onSyncError = (err) => {
+      if (Date.now() - syncErrAt < 60000) return; syncErrAt = Date.now();
+      toast('Belum tersimpan ke server: ' + (navigator.onLine ? err.message : 'tidak ada internet') + '. Dicoba lagi otomatis.', 'error');
+    };
     if (scanNotif()) DB.save();
     updateBadges();
   }
@@ -2076,10 +2083,9 @@
     if (t === 'akun') {
       $('#passForm').onsubmit = async (e) => {
         e.preventDefault(); const f = e.target;
-        const u = D().users.find((x) => x.id === session.userId);
-        if (u.passHash !== (await Alawa.hash(f.old.value))) return toast('Password lama salah', 'error');
         if (f.new1.value !== f.new2.value) return toast('Password baru tidak sama', 'error');
-        u.passHash = await Alawa.hash(f.new1.value); save(); f.reset(); toast('Password berhasil diganti');
+        try { await DB.changeMyPassword(f.old.value, f.new1.value); } catch (err) { return toast(err.message, 'error'); }
+        f.reset(); toast('Password berhasil diganti');
       };
       const rf = $('#restoreFile');
       if (rf) rf.onchange = async () => {
@@ -2089,7 +2095,8 @@
           const data = JSON.parse(await file.text());
           if (!data.products || !data.orders || !data.users) throw new Error('format tidak dikenali');
           if (!(await confirmDlg(`Ganti semua data toko dengan isi file <b>${esc(file.name)}</b>?<br>(${data.products.length} produk, ${data.orders.length} pesanan)`, 'Pulihkan'))) return;
-          DB.data = data; save();
+          if (DB.cloud) { const users = D().users; delete data.users; Object.assign(D(), data, { users }); } else DB.data = data;
+          save(); await DB.flush();
           toast('Data berhasil dipulihkan. Silakan masuk lagi.');
           setTimeout(() => { DB.logout(); location.hash = 'login'; location.reload(); }, 1200);
         } catch (err) { toast('File backup tidak valid: ' + err.message, 'error'); }
@@ -2251,23 +2258,26 @@
       const f = $('#userForm', dlg); if (!f.reportValidity()) return;
       const d = Object.fromEntries(new FormData(f));
       if (DB.usernameTaken(d.username, u && u.id)) return toast('Username sudah dipakai', 'error');
-      if (!u && d.role === 'owner') {
-        try { await DB.createStoreOwner(d.name, d.username, d.password); }
-        catch (err) { return toast(err.message, 'error'); }
-        closeModal(); render();
-        return toast(`Owner ${d.username} dibuat dengan toko baru yang kosong. Keluar lalu masuk dengan username itu untuk membukanya.`);
-      }
-      if (u) {
-        const role = self ? u.role : d.role;
-        if (u.role === 'owner' && role !== 'owner' && D().users.filter((x) => x.role === 'owner').length < 2) return toast('Minimal harus ada satu Owner', 'error');
-        if (u.role !== role) logAct('settings', `Mengubah peran ${u.username}: ${ROLE_LABEL[u.role]} → ${ROLE_LABEL[role]}`);
-        Object.assign(u, { name: d.name, username: d.username, role });
-        save(); toast('Pengguna diperbarui'); if (self) showMe();
-      } else {
-        D().users.push({ id: uid('u'), name: d.name, username: d.username, role: d.role, passHash: await Alawa.hash(d.password) });
-        logAct('settings', `Menambah pengguna ${d.username} (${ROLE_LABEL[d.role]})`);
-        save(); toast('Pengguna ditambahkan');
-      }
+      const btn = $('#saveUser', dlg); btn.disabled = true;
+      try {
+        if (!u && d.role === 'owner') {
+          await DB.createStoreOwner(d.name, d.username, d.password);
+          logAct('settings', `Membuat owner toko baru ${d.username}`); save();
+          closeModal(); render();
+          return toast(`Owner ${d.username} dibuat dengan toko baru yang kosong. Keluar lalu masuk dengan username itu untuk membukanya.`);
+        }
+        if (u) {
+          const role = self ? u.role : d.role;
+          if (u.role === 'owner' && role !== 'owner' && D().users.filter((x) => x.role === 'owner').length < 2) { btn.disabled = false; return toast('Minimal harus ada satu Owner', 'error'); }
+          if (u.role !== role) logAct('settings', `Mengubah peran ${u.username}: ${ROLE_LABEL[u.role]} → ${ROLE_LABEL[role]}`);
+          await DB.updateUser(u.id, { name: d.name, username: d.username, role });
+          save(); toast('Pengguna diperbarui'); if (self) showMe();
+        } else {
+          await DB.addUser({ name: d.name, username: d.username, password: d.password, role: d.role });
+          logAct('settings', `Menambah pengguna ${d.username} (${ROLE_LABEL[d.role]})`);
+          save(); toast('Pengguna ditambahkan');
+        }
+      } catch (err) { btn.disabled = false; return toast(err.message, 'error'); }
       closeModal(); render();
     };
   }
@@ -2280,11 +2290,13 @@
     });
     $('#rpOk', dlg).onclick = async () => {
       const f = $('#rpForm', dlg); if (!f.reportValidity()) return;
-      u.passHash = await Alawa.hash(f.p.value); logAct('settings', `Mereset password ${u.username}`); save(); toast('Password direset'); closeModal();
+      try { await DB.updateUser(u.id, { password: f.p.value }); } catch (err) { return toast(err.message, 'error'); }
+      logAct('settings', `Mereset password ${u.username}`); save(); toast('Password direset'); closeModal();
     };
   };
   /* Akun di toko terpisah (hanya dikelola dari toko utama) */
   const extStores = () => (isOwner && !DB.isTrial() ? DB.otherStores() : []);
+  if (isOwner && !DB.isTrial() && DB.cloud) { try { DB._others = await DB.otherStoresAsync(); } catch (e) { DB._others = []; } }
   const extUser = (store, id) => { const st = extStores().find((x) => x.key === store); return st && { st, u: st.userList.find((x) => x.id === id) }; };
   ACTIONS.editExtUser = ({ store, id }) => {
     const r = extUser(store, id); if (!r || !r.u) return;
@@ -2313,7 +2325,7 @@
     });
     $('#rpOk', dlg).onclick = async () => {
       const f = $('#rpForm', dlg); if (!f.reportValidity()) return;
-      await DB.updateStoreUser(store, id, { password: f.p.value });
+      try { await DB.updateStoreUser(store, id, { password: f.p.value }); } catch (err) { return toast(err.message, 'error'); }
       logAct('settings', `Mereset password ${r.u.username} (toko terpisah)`); save(); toast('Password direset'); closeModal();
     };
   };
@@ -2324,14 +2336,15 @@
       ? `Hapus akun <b>${esc(r.u.username)}</b>?<br><br>Ini owner terakhir, jadi <b>toko terpisahnya ikut dihapus</b> (${r.st.products} produk, ${r.st.orders} pesanan, ${r.st.users} pengguna). Data toko ini tidak berubah.`
       : `Hapus akun <b>${esc(r.u.username)}</b> dari toko terpisah?`;
     if (!(await confirmDlg(msg))) return;
-    DB.removeStoreUser(store, id);
+    try { await DB.removeStoreUser(store, id); } catch (err) { return toast(err.message, 'error'); }
     logAct('settings', `Menghapus akun ${r.u.username} (toko terpisah)${lastOwner ? ' beserta tokonya' : ''}`); save(); toast('Akun dihapus'); render();
   };
   ACTIONS.deleteUser = async ({ id }) => {
     const u = D().users.find((x) => x.id === id);
     if (!(await confirmDlg(`Hapus pengguna <b>${esc(u.username)}</b>?`))) return;
     logAct('settings', `Menghapus pengguna ${u.username} (${ROLE_LABEL[u.role]})`);
-    D().users = D().users.filter((x) => x.id !== id); save(); render();
+    try { await DB.removeUser(id); } catch (err) { return toast(err.message, 'error'); }
+    save(); render();
   };
 
   /* ---------- Pesanan online (Google Sheets) -> dashboard ---------- */

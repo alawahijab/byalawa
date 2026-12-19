@@ -331,7 +331,7 @@
     /* Data publik untuk website (tanpa harga modal / data internal) */
     /* Link katalog per toko: toko utama = alamat website; toko lain = ?toko=<slug> */
     shareSlug() {
-      if (this.key === DB_KEY) return '';
+      if (!this.isTrial()) return '';
       const s = this.data.settings;
       if (!s.shareSlug) {
         const owner = (this.data.users || []).find((u) => u.role === 'owner') || {};
@@ -350,7 +350,7 @@
       const d = this.data;
       const s = { ...d.settings };
       ['github', 'orderKey', 'shareOn', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners'].forEach((k) => delete s[k]);
-      if (this.key !== DB_KEY) delete s.orderApi; // pesanan toko lain lewat WhatsApp, tidak masuk Sheet toko utama
+      if (this.isTrial()) delete s.orderApi; // pesanan toko lain lewat WhatsApp, tidak masuk Sheet toko utama
       return {
         generatedAt: new Date().toISOString(),
         settings: s,
@@ -464,6 +464,30 @@
       } catch { return null; }
     },
     logout() { sessionStorage.removeItem(SESSION_KEY); this.key = DB_KEY; this.data = readJSON(DB_KEY) || this.data; },
+    /* ---- fungsi yang juga dimiliki versi Supabase (js/cloud.js) ---- */
+    cloud: false,
+    reloadCache() { this.data = readJSON(this.key) || this.data; return this.data; },
+    async flush() {},
+    startSync() {},
+    async addUser({ name, username, password, role }) {
+      if (this.usernameTaken(username)) throw new Error('Username sudah dipakai');
+      if (role === 'owner') return this.createStoreOwner(name, username, password);
+      this.data.users.push({ id: uid('u'), name: name.trim(), username: username.trim(), role, passHash: await hash(password) }); this.save();
+    },
+    async updateUser(id, { name, username, role, password }) {
+      const u = this.data.users.find((x) => x.id === id); if (!u) throw new Error('Akun tidak ditemukan');
+      if (username !== undefined && this.usernameTaken(username, id)) throw new Error('Username sudah dipakai');
+      if (name !== undefined) u.name = name; if (username !== undefined) u.username = username; if (role) u.role = role;
+      if (password) u.passHash = await hash(password);
+      this.save();
+    },
+    async removeUser(id) { this.data.users = this.data.users.filter((x) => x.id !== id); this.save(); },
+    async changeMyPassword(oldPw, newPw) {
+      const s = this.session(), u = s && this.data.users.find((x) => x.id === s.userId);
+      if (!u || u.passHash !== (await hash(oldPw))) throw new Error('Password lama salah');
+      u.passHash = await hash(newPw); this.save();
+    },
+    async otherStoresAsync() { return this.otherStores(); },
     hash
   };
 

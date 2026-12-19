@@ -99,10 +99,15 @@
       e.preventDefault();
       const btn = $('#loginBtn');
       btn.disabled = true; err.hidden = true;
-      const s = await DB.login(form.username.value, form.password.value);
+      const label = btn.textContent;
+      DB.onMigrateStep = (t) => { btn.textContent = t; };
+      let s = null, msg = 'Username atau password salah.';
+      try { s = await DB.login(form.username.value, form.password.value); }
+      catch (ex) { msg = ex.message; }
+      btn.textContent = label;
       if (s) { form.reset(); btn.disabled = false; lock(true); location.hash = 'admin/dashboard'; return; }
       attempts++;
-      err.textContent = 'Username atau password salah.';
+      err.textContent = msg;
       err.hidden = false;
       setTimeout(() => (btn.disabled = false), attempts > 3 ? 3000 : 400);
     });
