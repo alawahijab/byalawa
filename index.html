@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261219064829" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261219064829" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261219070005" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261219070005" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -280,22 +280,41 @@
     <div class="modal-backdrop" data-close-cart></div>
     <div class="drawer-panel">
       <div class="drawer-head">
-        <h3>Keranjang Belanja</h3>
+        <button class="drawer-back" type="button" id="cartBack" hidden aria-label="Kembali ke keranjang">‹</button>
+        <h3 id="cartTitle">Keranjang Belanja</h3>
         <button class="modal-close static" data-close-cart aria-label="Tutup">×</button>
       </div>
-      <div class="drawer-body" id="cartItems"></div>
-      <div class="drawer-foot">
-        <div class="ship-note" id="shipNote"></div>
-        <div class="total-row"><span>Subtotal</span><strong id="cartTotal">Rp 0</strong></div>
-        <form id="checkoutForm" class="form compact">
-          <input name="name" placeholder="Nama penerima" required autocomplete="off" />
-          <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" autocomplete="off" />
-          <input name="city" placeholder="Kota / alamat singkat" required autocomplete="off" />
-          <textarea name="note" rows="2" placeholder="Catatan (opsional)"></textarea>
-          <select name="admin" id="adminSelect"></select>
-          <button class="btn btn-primary btn-block" type="submit" id="checkoutBtn">Pesan via WhatsApp</button>
-        </form>
+      <!-- Langkah 1: daftar pesanan -->
+      <div class="cart-step" id="cartStep1">
+        <div class="drawer-body" id="cartItems"></div>
+        <div class="drawer-foot" id="cartFoot">
+          <div class="ship-note" id="shipNote"></div>
+          <div class="total-row"><span>Subtotal</span><strong id="cartTotal">Rp 0</strong></div>
+          <button class="btn btn-primary btn-block" type="button" id="cartNext">Lanjutkan</button>
+        </div>
       </div>
+      <!-- Langkah 2: data penerima + pembayaran -->
+      <form id="checkoutForm" class="cart-step" hidden>
+        <div class="drawer-body co-body">
+          <div class="co-summary" id="coSummary"></div>
+          <h4 class="co-title">Data penerima</h4>
+          <div class="form compact">
+            <input name="name" placeholder="Nama penerima" required autocomplete="off" />
+            <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" autocomplete="off" />
+            <textarea name="city" rows="3" placeholder="Alamat lengkap (jalan, no. rumah, kecamatan, kota, kode pos)" required autocomplete="off" maxlength="200"></textarea>
+            <textarea name="note" rows="2" placeholder="Catatan (opsional)"></textarea>
+            <select name="admin" id="adminSelect"></select>
+          </div>
+          <div id="paySection">
+            <h4 class="co-title">Metode pembayaran</h4>
+            <div class="pay-list" id="payList"></div>
+          </div>
+        </div>
+        <div class="drawer-foot">
+          <div class="total-row"><span>Total</span><strong id="coTotal">Rp 0</strong></div>
+          <button class="btn btn-primary btn-block" type="submit" id="checkoutBtn">Pesan via WhatsApp</button>
+        </div>
+      </form>
     </div>
   </aside>
 
@@ -435,14 +454,14 @@
 
 </div>
 
-  <script src="js/config.js?v=20261219064829"></script>
-  <script src="js/db.js?v=20261219064829"></script>
-  <script src="js/cloud.js?v=20261219064829"></script>
-  <script src="js/xlsx.js?v=20261219064829"></script>
-  <script src="js/colors.js?v=20261219064829"></script>
-  <script src="js/charts.js?v=20261219064829"></script>
-  <script src="js/shop.js?v=20261219064829"></script>
-  <script src="js/admin.js?v=20261219064829"></script>
-  <script src="js/app.js?v=20261219064829"></script>
+  <script src="js/config.js?v=20261219070005"></script>
+  <script src="js/db.js?v=20261219070005"></script>
+  <script src="js/cloud.js?v=20261219070005"></script>
+  <script src="js/xlsx.js?v=20261219070005"></script>
+  <script src="js/colors.js?v=20261219070005"></script>
+  <script src="js/charts.js?v=20261219070005"></script>
+  <script src="js/shop.js?v=20261219070005"></script>
+  <script src="js/admin.js?v=20261219070005"></script>
+  <script src="js/app.js?v=20261219070005"></script>
 </body>
 </html>

@@ -208,7 +208,7 @@ function doPost(e) {
       productId: clean_(i.productId, 40), name: clean_(i.name, 80), color: clean_(i.color, 40),
       qty: Math.max(1, Math.min(999, parseInt(i.qty, 10) || 1)), price: Math.max(0, Number(i.price) || 0)
     }));
-    const name = clean_(b.name, 80), phone = clean_(b.phone, 20), city = clean_(b.city, 200), note = clean_(b.note, 300);
+    const name = clean_(b.name, 80), phone = clean_(b.phone, 20), city = clean_(b.city, 200), note = clean_(b.note, 300), payMethod = clean_(b.payMethod, 40);
     if (!items.length || !name || normPhone_(phone).length < 9) return json_({ ok: false, error: 'Data pesanan tidak lengkap' });
     const total = items.reduce((s, i) => s + i.qty * i.price, 0);
     const pcs = items.reduce((s, i) => s + i.qty, 0);
@@ -220,7 +220,7 @@ function doPost(e) {
     props.setProperty('seq', String(seq));
     const code = 'WEB-' + String(seq).padStart(4, '0');
     const at = new Date();
-    const data = { code, date: tgl_(at), name, phone, city, note, items, total };
+    const data = { code, date: tgl_(at), name, phone, city, note, payMethod, items, total };
     sh.appendRow([at, code, name, phone, city, items.map((i) => `${i.name} — ${i.color} x${i.qty}`).join('\n'), pcs, total,
       'Pending', 'Belum Bayar', '', '', note, at, JSON.stringify(data)]);
     return json_({ ok: true, code });

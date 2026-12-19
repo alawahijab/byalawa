@@ -159,7 +159,7 @@
   }
 
   /* Kompres gambar upload -> dataURL */
-  function readImage(file, max = 720) {
+  function readImage(file, max = 720, q = 0.72) {
     return new Promise((res, rej) => {
       const fr = new FileReader();
       fr.onload = () => {
@@ -169,8 +169,8 @@
           const c = document.createElement('canvas');
           c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
           c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-          const webp = c.toDataURL('image/webp', 0.72);
-          res(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', 0.72));
+          const webp = c.toDataURL('image/webp', q);
+          res(webp.startsWith('data:image/webp') ? webp : c.toDataURL('image/jpeg', q));
         };
         im.onerror = rej; im.src = fr.result;
       };
@@ -1997,6 +1997,10 @@
             ${s.orderApi ? `<div class="field full"><button type="button" class="btn btn-ghost btn-sm" data-action="syncOrders" style="justify-self:start">Ambil pesanan sekarang</button>${s.orderSyncAt ? `<span class="field-hint">Terakhir dicek: ${new Date(s.orderSyncAt).toLocaleString('id-ID')}</span>` : ''}</div>` : ''}
           </div>
         </section>` : ''}
+        ${isOwner ? `<section class="set-section">
+          <div class="set-intro"><h3>Metode pembayaran</h3><p>Pilihan bayar di keranjang website. Centang yang dipakai, isi nomor rekening / HP &amp; atas nama. Untuk QRIS, upload gambar QRIS-nya. Nomor yang kosong: pembeli diberi tahu admin akan mengirim detail lewat WhatsApp.</p></div>
+          <div class="set-fields"><div id="payRows" class="pay-rows"></div></div>
+        </section>` : ''}
         <section class="set-section">
           <div class="set-intro"><h3>Aturan toko</h3><p>Pengaturan untuk keranjang belanja dan peringatan stok.</p></div>
           <div class="set-fields form-grid">
@@ -2076,6 +2080,31 @@
       $('#waList').addEventListener('input', (e) => { const r = e.target.closest('[data-wa]'); wa[+r.dataset.wa][e.target.dataset.k] = e.target.value; });
       $('#waList').addEventListener('click', (e) => { const d = e.target.closest('[data-delwa]'); if (d) { wa.splice(+d.dataset.delwa, 1); draw(); } });
       $('#addWa').onclick = () => { wa.push({ name: '', number: '' }); draw(); };
+      const pay = Alawa.payMethods(s);
+      const drawPay = () => {
+        const box = $('#payRows'); if (!box) return;
+        box.innerHTML = pay.map((m, i) => `<div class="pay-row ${m.on ? '' : 'off'}" data-pay="${i}">
+          <label class="pay-on"><input type="checkbox" data-k="on" ${m.on ? 'checked' : ''} /> <b>${esc(m.name)}</b><small>${esc(m.info)}</small></label>
+          <input class="input" data-k="number" value="${esc(m.number || '')}" placeholder="${m.kind === 'bank' ? 'No. rekening' : m.kind === 'qris' ? 'NMID / no. DANA (opsional)' : 'No. HP ShopeePay'}" />
+          <input class="input" data-k="holder" value="${esc(m.holder || '')}" placeholder="Atas nama" />
+          ${m.kind === 'qris' ? `<div class="pay-qris">${m.qris ? `<img src="${m.qris}" alt="QRIS" /><button type="button" class="btn btn-ghost btn-sm" data-delqris="${i}">Hapus</button>` : ''}
+            <label class="btn btn-ghost btn-sm">${m.qris ? 'Ganti' : 'Upload'} gambar QRIS<input type="file" accept="image/*" data-qris="${i}" hidden /></label></div>` : ''}
+        </div>`).join('');
+      };
+      drawPay();
+      if ($('#payRows')) {
+        $('#payRows').addEventListener('input', (e) => {
+          const r = e.target.closest('[data-pay]'); if (!r || !e.target.dataset.k) return;
+          const m = pay[+r.dataset.pay];
+          if (e.target.dataset.k === 'on') { m.on = e.target.checked; r.classList.toggle('off', !m.on); } else m[e.target.dataset.k] = e.target.value;
+        });
+        $('#payRows').addEventListener('change', async (e) => {
+          const inp = e.target.closest('[data-qris]'); if (!inp || !inp.files[0]) return;
+          try { pay[+inp.dataset.qris].qris = await readImage(inp.files[0], 900, 0.92); drawPay(); toast('Gambar QRIS siap — klik Simpan perubahan'); }
+          catch { toast('Gagal membaca gambar', 'error'); }
+        });
+        $('#payRows').addEventListener('click', (e) => { const d = e.target.closest('[data-delqris]'); if (d) { pay[+d.dataset.delqris].qris = ''; drawPay(); } });
+      }
       if (!isOwner) {
         // admin: profil toko hanya bisa dilihat
         const f = $('#storeForm');
@@ -2090,6 +2119,7 @@
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
         if ('orderApi' in d) { s.orderApi = d.orderApi.trim(); s.orderKey = d.orderKey.trim(); }
         s.whatsapp = wa.filter((w) => w.number).map((w) => ({ name: w.name || 'Admin', number: w.number.replace(/\D/g, '').replace(/^0/, '62') }));
+        s.payments = pay.map((m) => ({ key: m.key, on: !!m.on, number: (m.number || '').trim(), holder: (m.holder || '').trim(), ...(m.kind === 'qris' ? { qris: m.qris || '' } : {}) }));
         logAct('settings', 'Mengubah profil toko'); save(); toast('Profil toko tersimpan'); render();
       };
     }
@@ -2429,7 +2459,7 @@
           id: uid('o'), code: w.code, ref: w.code, date: w.date || todayISO(),
           customer: w.name, phone: w.phone, city: w.city, channel: 'Website',
           items: w.items.map((i) => { const p = DB.product(i.productId) || D().products.find((x) => x.name === i.name); return { productId: p ? p.id : i.productId, name: i.name, color: i.color, qty: i.qty, price: i.price, cost: p ? p.cost : 0 }; }),
-          discount: 0, shipping: 0, total: w.total, status: 'Pending', payment: 'Belum Bayar', note: w.note || '', stockApplied: false,
+          discount: 0, shipping: 0, total: w.total, status: 'Pending', payment: 'Belum Bayar', payMethod: w.payMethod || ((w.note || '').match(/^Bayar via ([^·]+)/) || [])[1]?.trim() || '', note: w.note || '', stockApplied: false,
           history: [{ status: 'Pending', at: w.date || todayISO() }],
           _sheetSig: 'Pending|Belum Bayar||'
         });

@@ -191,6 +191,15 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .set-fields.form-grid { gap: 14px; }
 .set-fields > .btn { justify-self: start; }
 .set-actions { padding-top: 20px; display: flex; justify-content: flex-end; }
+.pay-rows { display: grid; gap: 8px; }
+.pay-row { display: grid; grid-template-columns: 1.1fr 1fr 1fr; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.pay-row.off { opacity: .55; }
+.pay-row .pay-on { display: grid; grid-template-columns: 18px 1fr; column-gap: 8px; align-items: center; cursor: pointer; }
+.pay-row .pay-on input { grid-row: span 2; accent-color: var(--brand); }
+.pay-row .pay-on small { color: var(--ink-3); font-size: .74rem; }
+.pay-row .pay-qris { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pay-row .pay-qris img { width: 84px; height: 84px; object-fit: contain; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+@media (max-width: 700px) { .pay-row { grid-template-columns: 1fr; } }
 .wa-row, .wa-head { display: grid; grid-template-columns: 1fr 1.3fr 38px; gap: 8px; align-items: center; }
 .wa-head { font-size: .74rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
 @media (max-width: 1000px) {

@@ -489,5 +489,18 @@
     hash
   };
 
-  global.Alawa = { DB, uid, rupiah, num, todayISO, localISO, fmtDate, esc, fabricArt, hash, normPhone, trackKey };
+  /* Metode pembayaran bawaan (nomor rekening & gambar QRIS diisi di Pengaturan) */
+  const PAY_DEFAULT = [
+    { key: 'qris', name: 'QRIS', kind: 'qris', info: 'DANA Bisnis · bisa dari semua e-wallet & m-banking', on: true, number: '', holder: '', qris: '' },
+    { key: 'seabank', name: 'SeaBank', kind: 'bank', info: 'Transfer bank', on: true, number: '', holder: '' },
+    { key: 'bca', name: 'BCA', kind: 'bank', info: 'Transfer bank', on: true, number: '', holder: '' },
+    { key: 'bsi', name: 'BSI', kind: 'bank', info: 'Transfer bank', on: true, number: '', holder: '' },
+    { key: 'shopeepay', name: 'ShopeePay', kind: 'ewallet', info: 'E-wallet', on: true, number: '', holder: '' }
+  ];
+  const payMethods = (s) => { // gabung pengaturan toko dengan daftar bawaan
+    const saved = (s && s.payments) || [];
+    return PAY_DEFAULT.map((d) => ({ ...d, ...(saved.find((x) => x.key === d.key) || {}) }));
+  };
+
+  global.Alawa = { PAY_DEFAULT, payMethods, DB, uid, rupiah, num, todayISO, localISO, fmtDate, esc, fabricArt, hash, normPhone, trackKey };
 })(window);

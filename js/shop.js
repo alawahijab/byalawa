@@ -309,7 +309,54 @@
       ? '✓ Pesananmu dapat gratis ongkir!'
       : `Tambah ${min - count} pcs lagi untuk gratis ongkir.`;
     $('#shipNote').hidden = !min || !cart.length;
-    $('#checkoutForm').hidden = !cart.length;
+    $('#cartNext').hidden = !cart.length;
+    if (!cart.length) cartStep(1);
+  }
+
+  /* Keranjang 2 langkah: 1 = daftar pesanan, 2 = data penerima + pembayaran */
+  const payList = () => Alawa.payMethods(catalog.settings).filter((m) => m.on);
+  const PAY_BADGE = { qris: 'QRIS', bank: 'BANK', ewallet: 'E-WALLET' };
+  function cartStep(n) {
+    $('#cartStep1').hidden = n !== 1;
+    $('#checkoutForm').hidden = n !== 2;
+    $('#cartBack').hidden = n !== 2;
+    $('#cartTitle').textContent = n === 2 ? 'Data Pemesan' : 'Keranjang Belanja';
+    if (n !== 2) return;
+    let total = 0, pcs = 0;
+    const lines = cart.map((it) => {
+      const { p } = findVariant(it), sub = unitPrice(p) * it.qty;
+      total += sub; pcs += it.qty;
+      return `<div class="co-line"><span>${esc(p.name)} — ${esc(it.color)} ×${it.qty}</span><b>${rupiah(sub)}</b></div>`;
+    }).join('');
+    const min = catalog.settings.freeShipMin || 0;
+    $('#coSummary').innerHTML = lines + `<button type="button" class="link-btn co-edit" id="coEdit">Ubah pesanan</button>`;
+    $('#coTotal').textContent = rupiah(total) + (min && pcs >= min ? ' · gratis ongkir' : '');
+    const pays = payList(), form = $('#checkoutForm');
+    const keep = form.pay ? (form.querySelector('[name=pay]:checked') || {}).value : '';
+    $('#paySection').hidden = !pays.length;
+    $('#payList').innerHTML = pays.map((m, i) => `<label class="pay-opt ${keep === m.key || (!keep && i === 0) ? 'on' : ''}">
+        <input type="radio" name="pay" value="${esc(m.key)}" required ${keep === m.key || (!keep && i === 0) ? 'checked' : ''} />
+        <span class="pay-badge">${PAY_BADGE[m.kind] || 'BAYAR'}</span>
+        <span><b>${esc(m.name)}</b><small>${esc(m.info || '')}</small></span>
+      </label>`).join('');
+    $('#checkoutForm .drawer-body').scrollTop = 0;
+    setTimeout(() => form.name.focus(), 60);
+  }
+
+  /* Petunjuk bayar di popup setelah pesan */
+  function payBox(m, total, freeShip, waAdmin) {
+    if (!m) return '';
+    const acc = m.number ? `<div class="pay-acc"><span>${esc(m.number)}</span><button type="button" class="pay-copy" data-copy-pay="${esc(m.number)}">Salin</button></div>
+      ${m.holder ? `<div class="muted small">a.n. <b>${esc(m.holder)}</b></div>` : ''}` : '';
+    const qr = m.kind === 'qris' && m.qris ? `<img src="${m.qris}" alt="QRIS ${esc(catalog.settings.storeName)}" />
+      <a class="pay-copy" style="justify-self:center;text-decoration:none;color:inherit" href="${m.qris}" download="QRIS-${esc(catalog.settings.storeName)}.png">Simpan gambar QRIS</a>` : '';
+    return `<div class="pay-box">
+      <div class="pay-amount"><span>Bayar via <b style="font-size:inherit">${esc(m.name)}</b></span><b>${rupiah(total)}</b></div>
+      ${qr}${acc}
+      ${!qr && !acc ? '<p class="pay-note">Admin akan mengirim nomor rekening / QRIS lewat WhatsApp.</p>' : ''}
+      <p class="pay-note">${freeShip ? 'Sudah gratis ongkir.' : 'Total di atas <b>belum termasuk ongkir</b>. Admin akan mengonfirmasi ongkir lewat WhatsApp — bayar setelah total akhir dikonfirmasi.'}</p>
+      ${waAdmin ? `<a class="btn btn-ghost btn-block" target="_blank" rel="noopener" href="${waAdmin}" style="margin:0;min-width:0">Kirim bukti bayar via WhatsApp</a>` : ''}
+    </div>`;
   }
 
   /* Kirim ke Google Sheets -> { ok, code: 'WEB-0001' } */
@@ -345,11 +392,14 @@
     const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: p.name, color: it.color, qty: it.qty, price: unitPrice(p) }; });
     const total = items.reduce((a, i) => a + i.price * i.qty, 0);
     const count = items.reduce((a, i) => a + i.qty, 0);
+    const pay = payList().find((m) => m.key === f.get('pay')) || null;
     const buyer = { name: f.get('name'), phone: f.get('phone'), city: f.get('city'), note: f.get('note') || '' };
+    const noteOut = [pay ? `Bayar via ${pay.name}` : '', buyer.note].filter(Boolean).join(' · ');
+    const freeShip = !!(s.freeShipMin && count >= s.freeShipMin);
 
     let res = null;
     if (s.orderApi) {
-      try { res = await sendOnline(s.orderApi, { ...buyer, items, total }); }
+      try { res = await sendOnline(s.orderApi, { ...buyer, note: noteOut, payMethod: pay ? pay.name : '', items, total }); }
       catch (err) { console.warn('Pesanan online gagal:', err); }
     }
     const ref = res ? res.code : 'WEB-' + Date.now().toString(36).toUpperCase().slice(-6);
@@ -359,6 +409,7 @@
       ...items.map((i, n) => `${n + 1}. ${i.name} — ${i.color} x${i.qty} = ${rupiah(i.price * i.qty)}`), '',
       `Total: ${rupiah(total)} (${count} pcs)${s.freeShipMin && count >= s.freeShipMin ? ' — gratis ongkir' : ''}`, '',
       `Nama: ${buyer.name}`, `WA: ${buyer.phone}`, `Alamat: ${buyer.city}`,
+      pay ? `Pembayaran: ${pay.name}` : '',
       buyer.note ? `Catatan: ${buyer.note}` : ''
     ].join('\n');
     const waAdmin = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
@@ -378,7 +429,7 @@
         id: Alawa.uid('o'), code: res ? ref : DB.nextOrderCode(), ref, date: Alawa.todayISO(),
         customer: buyer.name, phone: buyer.phone, city: buyer.city, channel: 'Website',
         items: items.map((i) => { const full = DB.product(i.productId); return { ...i, cost: full ? full.cost : 0 }; }),
-        discount: 0, shipping: 0, total, status: 'Pending', payment: 'Belum Bayar', note: buyer.note, stockApplied: false,
+        discount: 0, shipping: 0, total, status: 'Pending', payment: 'Belum Bayar', payMethod: pay ? pay.name : '', note: noteOut, stockApplied: false,
         history: [{ status: 'Pending', at: Alawa.todayISO() }]
       });
       DB.save();
@@ -386,19 +437,24 @@
     statusCache = null;
     cart = []; saveCart(); form.reset(); closeCart();
 
+    const proof = admin && pay && `https://wa.me/${admin.number}?text=${encodeURIComponent(
+      `Assalamu'alaikum ${s.storeName}, saya ${buyer.name} (${buyer.phone}) sudah membayar pesanan sebesar ${rupiah(total)} via ${pay.name}. Berikut bukti pembayarannya:`)}`;
     if (!res) { // mode tanpa Sheet: lanjut chat WA ke admin
       if (waTab) waTab.location.href = waAdmin; else window.open(waAdmin, '_blank');
-      return toast('Pesanan dikirim lewat WhatsApp. Terima kasih!');
+      if (!pay) return toast('Pesanan dikirim lewat WhatsApp. Terima kasih!');
+      return showThanks({ title: 'Pesanan dikirim lewat WhatsApp', html: payBox(pay, total, freeShip, proof) });
     }
     // Nomor pesanan TIDAK ditampilkan di layar: admin yang mengirimkannya lewat WA
     const ph = esc(buyer.phone);
     showThanks({ title: 'Terima kasih sudah berbelanja!',
       html: `<p>Pesanan kamu di <b>${esc(s.storeName)}</b> berhasil dibuat 🤍</p>
+        ${payBox(pay, total, freeShip, proof)}
         <p class="thanks-wa">Admin ${esc(s.storeName)} akan segera menghubungi kamu lewat WhatsApp <b>${ph}</b> untuk konfirmasi pesanan & mengirim nomor pesanan.</p>
         <p class="muted small">Cek status kapan saja di bagian <b>Cek Status Pesanan</b> dengan nomor pesanan + nomor WhatsApp kamu.</p>` });
   }
 
   const openCart = () => {
+    cartStep(1);
     $('#cartDrawer').hidden = false; document.body.style.overflow = 'hidden';
   };
   const closeCart = () => { $('#cartDrawer').hidden = true; document.body.style.overflow = ''; };
@@ -576,6 +632,9 @@
     $('#cartOpen').addEventListener('click', openCart);
     $('#cartDrawer').addEventListener('click', (e) => {
       if (e.target.closest('[data-close-cart]')) return closeCart();
+      if (e.target.closest('#cartNext')) return cart.length && cartStep(2);
+      if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
+      const po = e.target.closest('.pay-opt'); if (po) document.querySelectorAll('.pay-opt').forEach((x) => x.classList.toggle('on', x === po));
       const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), rm = e.target.closest('[data-remove]');
       if (inc) { const it = cart[inc.dataset.inc]; const { c } = findVariant(it); if (it.qty < c.stock) it.qty++; saveCart(); }
       if (dec) { const it = cart[dec.dataset.dec]; it.qty--; if (it.qty <= 0) cart.splice(dec.dataset.dec, 1); saveCart(); }
@@ -589,7 +648,11 @@
     });
     $('#trackForm').addEventListener('submit', (e) => { e.preventDefault(); track(e.target.code.value.trim(), e.target.phone.value.trim()); });
     $('#resellerForm').addEventListener('submit', resellerSubmit);
-    $('#thanksModal').addEventListener('click', (e) => { if (e.target.closest('[data-close-thanks]')) closeThanks(); });
+    $('#thanksModal').addEventListener('click', (e) => {
+      const cp = e.target.closest('[data-copy-pay]');
+      if (cp) { navigator.clipboard?.writeText(cp.dataset.copyPay); cp.textContent = 'Tersalin ✓'; return toast('Nomor disalin'); }
+      if (e.target.closest('[data-close-thanks]')) closeThanks();
+    });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('#shopApp').hidden) { closeModal(); closeCart(); closeThanks(); } });
   }
 
