@@ -1016,8 +1016,8 @@
             <td class="num">${t}</td>
             <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
             <td class="actions num"><div class="row-actions">
-              <button class="icon-btn" data-action="editProduct" data-id="${p.id}" title="${canEditCatalog ? 'Edit' : 'Lihat'}" aria-label="${canEditCatalog ? 'Edit' : 'Lihat'} ${esc(p.name)}">${canEditCatalog ? ICO_EDIT : ICO_VIEW}</button>
-              ${canDelete ? `<button class="icon-btn danger" data-action="deleteProduct" data-id="${p.id}" title="Hapus" aria-label="Hapus ${esc(p.name)}">${ICO_DEL}</button>` : ''}
+              <button class="row-ico" data-action="editProduct" data-id="${p.id}" title="${canEditCatalog ? 'Edit' : 'Lihat'}" aria-label="${canEditCatalog ? 'Edit' : 'Lihat'} ${esc(p.name)}">${canEditCatalog ? ICO_EDIT : ICO_VIEW}</button>
+              ${canDelete ? `<button class="row-ico danger" data-action="deleteProduct" data-id="${p.id}" title="Hapus" aria-label="Hapus ${esc(p.name)}">${ICO_DEL}</button>` : ''}
             </div></td></tr>`;
         }).join('') || '<tr><td colspan="9" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>

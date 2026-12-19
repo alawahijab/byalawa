@@ -405,12 +405,12 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 select.select:invalid { color: var(--ink-3); }
 select.select option { color: var(--ink); }
 
-.icon-btn { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
-.icon-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-.icon-btn:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
-.icon-btn.danger { color: var(--out); border-color: transparent; background: var(--out-bg); }
-.icon-btn.danger:hover { background: var(--out); color: #fff; }
-.icon-btn:focus-visible { outline: 2px solid var(--brand, var(--ink)); outline-offset: 2px; }
+.row-ico { display: inline-grid; place-items: center; width: 34px; height: 34px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink-2); cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.row-ico svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.row-ico:hover { background: var(--ink); border-color: var(--ink); color: #fff; }
+.row-ico.danger { color: var(--out); border-color: transparent; background: var(--out-bg); }
+.row-ico.danger:hover { background: var(--out); color: #fff; }
+.row-ico:focus-visible { outline: 2px solid var(--brand, var(--ink)); outline-offset: 2px; }
 
 .side-share { margin: auto 12px 8px; padding: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 10px; background: rgba(255,255,255,.12); color: inherit; font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; }
 .side-share:hover { background: rgba(255,255,255,.2); }
