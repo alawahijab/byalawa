@@ -2140,8 +2140,7 @@
       title: 'Bagikan Katalog',
       body: online ? `
         <p class="muted" style="margin-top:0">Kirim link ini ke pembeli atau reseller. Mereka hanya melihat katalog, tanpa harga modal & supplier.</p>
-        <label class="field">Link katalog<input class="input mono" id="shareLink" readonly value="${esc(DB.isTrial() ? url.replace(/\?toko=.*$/, '?toko=••••••••') : url)}" />
-          ${DB.isTrial() ? '<span class="field-hint">Link ini punya kode khusus toko di bagian belakang (disembunyikan di sini). Tombol <b>Salin link</b> &amp; <b>Kirim via WhatsApp</b> tetap memakai link lengkap.</span>' : ''}</label>
+        <label class="field">Link katalog<input class="input mono" id="shareLink" readonly value="${esc(url)}" /></label>
         <div class="share-actions">
           <button class="btn btn-primary" id="shareCopy">Salin link</button>
           <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(msg)}">Kirim via WhatsApp</a>
@@ -2180,6 +2179,29 @@
       }
     });
   };
+  async function deleteFile(g, path) {
+    const api = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+    const headers = { Authorization: `Bearer ${g.token}`, Accept: 'application/vnd.github+json' };
+    const cur = await fetch(`${api}?ref=${encodeURIComponent(g.branch)}&t=${Date.now()}`, { headers, cache: 'no-store' });
+    if (cur.status === 404) return;
+    if (!cur.ok) throw new Error(`GitHub ${cur.status}`);
+    const res = await fetch(api, { method: 'DELETE', headers, body: JSON.stringify({ message: `Hapus ${path}`, sha: (await cur.json()).sha, branch: g.branch }) });
+    if (!res.ok && res.status !== 404) throw new Error(`GitHub ${res.status}`);
+  }
+  /* Kode link lama (dibuat dari nama owner) -> diganti kode acak; katalog dipindah ke alamat baru */
+  if (isOwner && DB.isTrial() && /-/.test(D().settings.shareSlug || '')) {
+    const oldSlug = D().settings.shareSlug;
+    delete D().settings.shareSlug; DB.shareSlug(); DB.save();
+    $('.side-store').href = `./?toko=${DB.shareSlug()}`;
+    if (D().settings.shareOn) setTimeout(async () => {
+      const g = ghConf(); if (!g.token) return;
+      try {
+        await publishGithub(g);
+        for (const f of ['catalog.json', 'status.json']) await deleteFile(g, `data/toko/${oldSlug}/${f}`);
+        toast('Link katalog diganti dengan kode baru tanpa nama. Bagikan ulang link dari tombol Bagikan Katalog.');
+      } catch (err) { toast('Link katalog lama belum terhapus: ' + err.message, 'error'); }
+    }, 1500);
+  }
   ACTIONS.downloadCatalog = () => download('catalog.json', JSON.stringify(DB.publicCatalog(), null, 2));
   ACTIONS.downloadStatus = async () => download('status.json', JSON.stringify(await DB.publicStatus()));
   ACTIONS.moveToTrial = async () => {

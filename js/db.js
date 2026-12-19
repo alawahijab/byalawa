@@ -17,7 +17,6 @@
   // Sesi login disimpan per tab: dua tab bisa memakai akun berbeda dan refresh tetap di akun tab itu.
   const readSession = () => { try { return JSON.parse(sessionStorage.getItem(SESSION_KEY)); } catch { return null; } };
   try { localStorage.removeItem(SESSION_KEY); } catch (e) { /* sesi lama (dulu dibagi semua tab) */ }
-  const slugify = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'toko';
 
   /* ---------- Helpers ---------- */
   const uid = (p = '') => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -334,8 +333,7 @@
       if (!this.isTrial()) return '';
       const s = this.data.settings;
       if (!s.shareSlug) {
-        const owner = (this.data.users || []).find((u) => u.role === 'owner') || {};
-        s.shareSlug = `${slugify(owner.name || s.storeName)}-${Math.random().toString(36).slice(2, 6)}`;
+        s.shareSlug = Array.from(crypto.getRandomValues(new Uint8Array(8)), (b) => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); // kode acak: link tidak memuat nama siapa pun
         this.save();
       }
       return s.shareSlug;
