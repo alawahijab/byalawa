@@ -419,3 +419,9 @@ select:invalid { color: var(--ink-2); }
 .swatch-more { font-size: .78rem; color: var(--ink-2, #6b5e55); white-space: nowrap; margin-left: 2px; }
 .filter-row { justify-content: flex-end; }
 @media (max-width: 600px) { .card-foot .swatches { flex-wrap: wrap; } }
+
+/* status stok di bawah judul; tidak ada yang keluar dari kotak kartu */
+.card-status { align-self: flex-start; margin: 2px 0 6px; }
+.card-body { min-width: 0; overflow-wrap: anywhere; }
+.card-foot { min-width: 0; }
+.card-foot .swatches { min-width: 0; flex-wrap: wrap; }
