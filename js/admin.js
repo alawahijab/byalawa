@@ -118,6 +118,29 @@
     if (!res.ok) throw new Error(`Upload ke GitHub gagal (${res.status}): ${(await res.json().catch(() => ({}))).message || ''}`);
     return path;
   }
+  /* Pilih banyak warna sekaligus dari palet supplier; yang sudah ada di produk tidak bisa dipilih lagi */
+  function palettePicker(have) {
+    return new Promise((resolve) => {
+      const P = AlawaColors.PALETTE;
+      const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
+      wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:760px"><div class="modal-head"><h3>Pilih dari palet warna</h3></div>
+        <div class="modal-body"><div class="pal-tools"><label class="check"><input type="checkbox" data-all /> Pilih semua</label><span class="muted" data-count></span></div>
+          <div class="pal-grid">${P.map(([n, h], i) => { const got = have.includes(n.toLowerCase());
+            return `<label class="pal-chip ${got ? 'got' : ''}" title="${got ? 'Sudah ada di produk ini' : esc(n)}"><input type="checkbox" value="${i}" ${got ? 'disabled' : ''} /><i style="background:${h}"></i><span>${esc(n)}</span></label>`; }).join('')}</div>
+          <p class="field-hint" style="margin:10px 0 0">Warna yang dipilih masuk ke varian dengan stok kosong. Stoknya kamu isi sendiri.</p></div>
+        <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Tambahkan</button></div></div>`;
+      document.body.appendChild(wrap);
+      const boxes = [...wrap.querySelectorAll('.pal-grid input:not(:disabled)')];
+      const all = wrap.querySelector('[data-all]'), cnt = wrap.querySelector('[data-count]');
+      const upd = () => { const n = boxes.filter((b) => b.checked).length; cnt.textContent = `${n} dipilih`; all.checked = n && n === boxes.length; wrap.querySelector('[data-ok]').disabled = !n; };
+      all.onchange = () => { boxes.forEach((b) => (b.checked = all.checked)); upd(); };
+      boxes.forEach((b) => (b.onchange = upd)); upd();
+      const done = (v) => { wrap.remove(); resolve(v); };
+      wrap.querySelector('[data-ok]').onclick = () => done(boxes.filter((b) => b.checked).map((b) => P[+b.value]));
+      wrap.querySelector('[data-x]').onclick = () => done(null);
+      wrap.querySelector('.modal-backdrop').onclick = () => done(null);
+    });
+  }
   function promptDlg(title, placeholder) {
     return new Promise((resolve) => {
       const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
@@ -1165,7 +1188,7 @@
         <label class="swatch-pick" style="background:${esc(c.hex)}" title="Klik untuk pilih warna manual"><input type="color" data-k="pick" value="${esc(c.hex)}" /></label>
         <input class="input" data-k="name" placeholder="Ketik warna: pink, sage, dusty rose…" value="${esc(c.name)}" required autocomplete="off" />
         <input class="input mono" data-k="hex" value="${esc(c.hex)}" placeholder="#hex" maxlength="7" autocomplete="off" title="Kode warna (otomatis, bisa diubah)" />
-        <input class="input" type="number" min="0" data-k="stock" value="${c.stock}" ${c._orig ? 'readonly title="Ubah stok lewat menu Inventori"' : ''} placeholder="Stok" />
+        <input class="input" type="number" min="0" data-k="stock" value="${c._orig || c.stock ? c.stock : ''}" ${c._orig ? 'readonly title="Ubah stok lewat menu Inventori"' : ''} placeholder="0" inputmode="numeric" />
         <button type="button" class="btn btn-ghost btn-sm" data-del="${i}" title="Hapus warna">×</button>
       </div>`;
 
@@ -1187,9 +1210,9 @@
               <div class="form-grid">
                 ${canSupplier ? `<label class="field">Supplier / distributor<input class="input" name="supplier" list="supplierList" value="${esc(p.supplier || '')}" placeholder="mis. Konveksi Bu Rina / produksi sendiri" autocomplete="off" />
                   <datalist id="supplierList">${suppliers().map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
-                <label class="field">Harga beli dari supplier (Rp/pcs)<input class="input" type="number" min="0" name="buyPrice" value="${p.buyPrice}" /><span class="field-hint">Harga khusus reseller / private label dari supplier</span></label>
-                <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || 0}" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>` : ''}
-                <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /><span class="field-hint">Harga ecer di website</span></label>
+                <label class="field">Harga beli dari supplier (Rp/pcs)<input class="input" type="number" min="0" name="buyPrice" value="${p.buyPrice || ''}" placeholder="0" /><span class="field-hint">Harga khusus reseller / private label dari supplier</span></label>
+                <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || ''}" placeholder="0" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>` : ''}
+                <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price || ''}" placeholder="0" /><span class="field-hint">Harga ecer di website</span></label>
                 <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" min="0" name="resellerPrice" value="${p.resellerPrice || ''}" placeholder="Kosongkan bila tidak ada" /><span class="field-hint">Tampil di website & otomatis dipakai di keranjang</span></label>
                 <label class="field">Minimal beli harga reseller (pcs)<input class="input" type="number" min="1" name="resellerMin" value="${p.resellerMin || 6}" /><span class="field-hint">Dihitung per produk, boleh campur warna</span></label>
                 <label class="check full"><input type="checkbox" name="nonLabel" ${p.nonLabel ? 'checked' : ''} /> <span>Tersedia versi <b>non label</b> (tanpa merek) — pembeli diarahkan tanya harga lewat WhatsApp</span></label>
@@ -1197,7 +1220,7 @@
                 <label class="field nl-field">Harga non label (Rp/pcs)<input class="input" type="number" min="0" name="nonLabelPrice" value="${p.nonLabelPrice || ''}" /><span class="field-hint">Catatan admin saja, tidak tampil di website</span></label>
               </div>
               ${canSupplier ? '<div class="summary-box" id="costSum"></div>' : ''}
-            </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>
+            </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price || ''}" placeholder="0" /></label>
             <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" name="resellerPrice" value="${p.resellerPrice || ''}" /></label>`}
             <label class="field full">Deskripsi<textarea class="input" name="description" rows="3">${esc(p.description)}</textarea></label>
             <div class="field full">Foto &amp; video produk
@@ -1213,7 +1236,7 @@
               <div class="variant-head"><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
               <div id="variants"></div>
               <span class="field-hint">Ketik nama warna (Indonesia / Inggris, mis. <i>pink, coklat susu, dusty rose, sage, navy</i>) atau kode <i>#f4a6b8</i>, kotak warna otomatis menyesuaikan. Klik kotak warna untuk memilih manual.</span>
-              <button type="button" class="btn btn-ghost btn-sm" id="addVariant" style="justify-self:start">+ Tambah warna</button>
+              <div class="variant-add"><button type="button" class="btn btn-ghost btn-sm" id="addVariant">+ Tambah warna</button><button type="button" class="btn btn-ghost btn-sm" id="addPalette">+ Pilih dari palet warna</button></div>
               ${!isNew ? '<span class="field-hint">Stok warna yang sudah ada diubah lewat menu Inventori agar tercatat di riwayat mutasi.</span>' : ''}
             </div>
             <div class="full toolbar">
@@ -1302,6 +1325,13 @@
       p.colors.splice(+d.dataset.del, 1); drawVariants();
     });
     $('#addVariant', dlg).onclick = () => { p.colors.push({ name: '', hex: '#cccccc', stock: 0 }); drawVariants(); };
+    $('#addPalette', dlg).onclick = async () => {
+      const picked = await palettePicker(p.colors.map((c) => c.name.trim().toLowerCase()));
+      if (!picked || !picked.length) return;
+      p.colors = p.colors.filter((c) => c._orig || c.name.trim()); // buang baris kosong
+      picked.forEach(([name, hex]) => p.colors.push({ name, hex, stock: 0 }));
+      drawVariants(); toast(`${picked.length} warna ditambahkan, tinggal isi stoknya`);
+    };
     const addMedia = async (t, file) => {
       const item = { t, src: '', busy: true }; media.push(item); drawMedia();
       try {

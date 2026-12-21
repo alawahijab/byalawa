@@ -31,6 +31,23 @@
     'peach': '#f1c0a3', 'coral': '#ee8a73', 'terracotta': '#b0674d', 'terakota': '#b0674d', 'rust': '#a4502f', 'mustard': '#c9a227', 'butter': '#f1e2a4', 'lemon': '#f3e27a',
     'fuchsia': '#c2378b', 'fanta': '#d9468b', 'magenta': '#b83280', 'tangerine': '#f08a3c', 'gold': '#c9a45c'
   };
+  /* Palet warna supplier (diambil dari foto kartu warna), urut sesuai foto.
+     Nama-nama ini juga mengalahkan arti umum di kamus atas. */
+  const PALETTE = [
+    ['Hitam', '#2b2b29'], ['Navy', '#323a51'], ['Dark Choco', '#4e3938'], ['Mocca', '#7c5f53'], ['Stone', '#4e4e50'], ['Dark Blue', '#5d7388'],
+    ['Khaky', '#c7b599'], ['Milo', '#b08e6f'], ['Abu Ash', '#95908d'], ['Denim', '#709bc8'], ['Skin', '#d7c9b9'], ['Fosil', '#c7ada6'],
+    ['Biscuit', '#c0b9bc'], ['Olive', '#6e6852'], ['Cream', '#f3f2d9'], ['Vanilla', '#e7dfd4'], ['Silver', '#c9cacf'], ['Artichole', '#988f7c'],
+    ['Soft Latte', '#d4cfcc'], ['Soft Cream', '#e1c1bd'], ['Blue Grey', '#a7b4bf'], ['Sage Green', '#ced1c5'], ['Maroon', '#732b36'], ['Mauve', '#99797e'],
+    ['Sky Blue', '#bedeea'], ['Pastel', '#dadacf'], ['Burgundy', '#6e314a'], ['Dark Grey', '#b8a5ac'], ['Salmon', '#e69c9f'], ['Brownie', '#917573'],
+    ['Davy Grey', '#8b7872'], ['Frapucino', '#7f6c59'], ['Coksu', '#d6b5ab'], ['Cappucino', '#ce9c90'], ['Peanut', '#c7a493'], ['Bronzo', '#7c573d'],
+    ['Dusty', '#e1c1c5'], ['Lavender', '#a99ba5'], ['Moccacino', '#c7aca1'], ['Shitake', '#9e685f'], ['DW', '#d0a1ac'], ['Perwingkle', '#b4a5b0'],
+    ['Sand Beige', '#c7bfbc'], ['Almond', '#cebbad'], ['Peach', '#f1dfd5'], ['Purple', '#dac0cb'], ['Abalone', '#cbc5c6'], ['Cerry Salmon', '#e6ccb3'],
+    ['Dusty Pink', '#cebbbd'], ['Dusty Rose', '#bbabaa'], ['Soft Beige', '#d7cfc6'], ['Navajo', '#ede3c7'], ['Creole Pink', '#dbc7c2'], ['Anchor', '#a7a8ad'],
+    ['Soft Sage', '#89958b'], ['Peach Pearl', '#e1b19b'], ['Pink Salt', '#d2aab3'], ['Putih', '#f4f5f8'], ['Ivory', '#e9ecdf'], ['BW', '#f8f9ef']
+  ];
+  PALETTE.forEach(([n, h]) => { DICT[n.toLowerCase()] = h; });
+  DICT['khaki'] = DICT['khaky']; DICT['artichoke'] = DICT['artichole']; DICT['periwinkle'] = DICT['perwingkle']; DICT['cappuccino'] = DICT['cappucino'];
+  DICT['frappucino'] = DICT['frappuccino'] = DICT['frapucino']; DICT['cherry salmon'] = DICT['cerry salmon']; DICT['broken white'] = DICT['bw']; DICT['shiitake'] = DICT['shitake'];
   const LIGHTER = ['muda', 'soft', 'light', 'pastel', 'pale'];
   const DARKER = ['tua', 'dark', 'deep', 'gelap'];
 
@@ -79,5 +96,5 @@
     return base;
   }
 
-  global.AlawaColors = { resolve, isHex, normHex, DICT };
+  global.AlawaColors = { resolve, isHex, normHex, DICT, PALETTE };
 })(window);
