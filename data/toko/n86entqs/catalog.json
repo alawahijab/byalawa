@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T04:13:53.788Z",
+  "generatedAt": "2026-12-21T04:14:58.056Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -80,303 +80,303 @@
       "active": true,
       "colors": [
         {
-          "name": "Hitam",
           "hex": "#2b2b29",
+          "name": "Hitam",
           "stock": 10
         },
         {
-          "name": "Navy",
           "hex": "#323a51",
+          "name": "Navy",
           "stock": 10
         },
         {
-          "name": "Dark Choco",
           "hex": "#4e3938",
+          "name": "Dark Choco",
           "stock": 10
         },
         {
-          "name": "Mocca",
           "hex": "#7c5f53",
+          "name": "Mocca",
           "stock": 10
         },
         {
-          "name": "Stone",
           "hex": "#4e4e50",
+          "name": "Stone",
           "stock": 10
         },
         {
-          "name": "Dark Blue",
           "hex": "#5d7388",
+          "name": "Dark Blue",
           "stock": 10
         },
         {
-          "name": "Khaky",
           "hex": "#c7b599",
+          "name": "Khaky",
           "stock": 10
         },
         {
-          "name": "Milo",
           "hex": "#b08e6f",
+          "name": "Milo",
           "stock": 10
         },
         {
-          "name": "Abu Ash",
           "hex": "#95908d",
+          "name": "Abu Ash",
           "stock": 10
         },
         {
-          "name": "Denim",
           "hex": "#709bc8",
+          "name": "Denim",
           "stock": 10
         },
         {
-          "name": "Skin",
           "hex": "#d7c9b9",
+          "name": "Skin",
           "stock": 10
         },
         {
-          "name": "Fosil",
           "hex": "#c7ada6",
+          "name": "Fosil",
           "stock": 10
         },
         {
-          "name": "Biscuit",
           "hex": "#c0b9bc",
+          "name": "Biscuit",
           "stock": 10
         },
         {
-          "name": "Olive",
           "hex": "#6e6852",
+          "name": "Olive",
           "stock": 10
         },
         {
-          "name": "Cream",
           "hex": "#f3f2d9",
+          "name": "Cream",
           "stock": 10
         },
         {
-          "name": "Vanilla",
           "hex": "#e7dfd4",
+          "name": "Vanilla",
           "stock": 10
         },
         {
-          "name": "Silver",
           "hex": "#c9cacf",
+          "name": "Silver",
           "stock": 10
         },
         {
-          "name": "Artichole",
           "hex": "#988f7c",
+          "name": "Artichole",
           "stock": 10
         },
         {
-          "name": "Soft Latte",
           "hex": "#d4cfcc",
+          "name": "Soft Latte",
           "stock": 10
         },
         {
-          "name": "Soft Cream",
           "hex": "#e1c1bd",
+          "name": "Soft Cream",
           "stock": 10
         },
         {
-          "name": "Blue Grey",
           "hex": "#a7b4bf",
+          "name": "Blue Grey",
           "stock": 10
         },
         {
-          "name": "Sage Green",
           "hex": "#ced1c5",
+          "name": "Sage Green",
           "stock": 10
         },
         {
-          "name": "Maroon",
           "hex": "#732b36",
+          "name": "Maroon",
           "stock": 10
         },
         {
-          "name": "Mauve",
           "hex": "#99797e",
+          "name": "Mauve",
           "stock": 10
         },
         {
-          "name": "Sky Blue",
           "hex": "#bedeea",
+          "name": "Sky Blue",
           "stock": 10
         },
         {
-          "name": "Pastel",
           "hex": "#dadacf",
+          "name": "Pastel",
           "stock": 10
         },
         {
-          "name": "Burgundy",
           "hex": "#6e314a",
+          "name": "Burgundy",
           "stock": 10
         },
         {
-          "name": "Dark Grey",
           "hex": "#b8a5ac",
+          "name": "Dark Grey",
           "stock": 10
         },
         {
-          "name": "Salmon",
           "hex": "#e69c9f",
+          "name": "Salmon",
           "stock": 10
         },
         {
-          "name": "Brownie",
           "hex": "#917573",
+          "name": "Brownie",
           "stock": 10
         },
         {
-          "name": "Davy Grey",
           "hex": "#8b7872",
+          "name": "Davy Grey",
           "stock": 10
         },
         {
-          "name": "Frapucino",
           "hex": "#7f6c59",
+          "name": "Frapucino",
           "stock": 10
         },
         {
-          "name": "Coksu",
           "hex": "#d6b5ab",
+          "name": "Coksu",
           "stock": 10
         },
         {
-          "name": "Cappucino",
           "hex": "#ce9c90",
+          "name": "Cappucino",
           "stock": 10
         },
         {
-          "name": "Peanut",
           "hex": "#c7a493",
+          "name": "Peanut",
           "stock": 10
         },
         {
-          "name": "Bronzo",
           "hex": "#7c573d",
+          "name": "Bronzo",
           "stock": 10
         },
         {
-          "name": "Dusty",
           "hex": "#e1c1c5",
+          "name": "Dusty",
           "stock": 10
         },
         {
-          "name": "Lavender",
           "hex": "#a99ba5",
+          "name": "Lavender",
           "stock": 10
         },
         {
-          "name": "Moccacino",
           "hex": "#c7aca1",
+          "name": "Moccacino",
           "stock": 10
         },
         {
-          "name": "Shitake",
           "hex": "#9e685f",
+          "name": "Shitake",
           "stock": 10
         },
         {
-          "name": "DW",
           "hex": "#d0a1ac",
+          "name": "DW",
           "stock": 10
         },
         {
-          "name": "Perwingkle",
           "hex": "#b4a5b0",
+          "name": "Perwingkle",
           "stock": 10
         },
         {
-          "name": "Sand Beige",
           "hex": "#c7bfbc",
+          "name": "Sand Beige",
           "stock": 10
         },
         {
-          "name": "Almond",
           "hex": "#cebbad",
+          "name": "Almond",
           "stock": 10
         },
         {
-          "name": "Peach",
           "hex": "#f1dfd5",
+          "name": "Peach",
           "stock": 10
         },
         {
-          "name": "Purple",
           "hex": "#dac0cb",
+          "name": "Purple",
           "stock": 10
         },
         {
-          "name": "Abalone",
           "hex": "#cbc5c6",
+          "name": "Abalone",
           "stock": 10
         },
         {
-          "name": "Cerry Salmon",
           "hex": "#e6ccb3",
+          "name": "Cerry Salmon",
           "stock": 10
         },
         {
-          "name": "Dusty Pink",
           "hex": "#cebbbd",
+          "name": "Dusty Pink",
           "stock": 10
         },
         {
-          "name": "Dusty Rose",
           "hex": "#bbabaa",
+          "name": "Dusty Rose",
           "stock": 10
         },
         {
-          "name": "Soft Beige",
           "hex": "#d7cfc6",
+          "name": "Soft Beige",
           "stock": 10
         },
         {
-          "name": "Navajo",
           "hex": "#ede3c7",
+          "name": "Navajo",
           "stock": 10
         },
         {
-          "name": "Creole Pink",
           "hex": "#dbc7c2",
+          "name": "Creole Pink",
           "stock": 10
         },
         {
-          "name": "Anchor",
           "hex": "#a7a8ad",
+          "name": "Anchor",
           "stock": 10
         },
         {
-          "name": "Soft Sage",
           "hex": "#89958b",
+          "name": "Soft Sage",
           "stock": 10
         },
         {
-          "name": "Peach Pearl",
           "hex": "#e1b19b",
+          "name": "Peach Pearl",
           "stock": 10
         },
         {
-          "name": "Pink Salt",
           "hex": "#d2aab3",
+          "name": "Pink Salt",
           "stock": 10
         },
         {
-          "name": "Putih",
           "hex": "#f4f5f8",
+          "name": "Putih",
           "stock": 10
         },
         {
-          "name": "Ivory",
           "hex": "#e9ecdf",
+          "name": "Ivory",
           "stock": 10
         },
         {
-          "name": "BW",
           "hex": "#f8f9ef",
+          "name": "BW",
           "stock": 10
         }
       ],
