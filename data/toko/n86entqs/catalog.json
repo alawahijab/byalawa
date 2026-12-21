@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T01:23:52.054Z",
+  "generatedAt": "2026-12-21T01:43:01.403Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -18,7 +18,41 @@
     "storeName": "ALAWA",
     "freeShipMin": 3,
     "announcement": "Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs",
-    "lowStockDefault": 5
+    "lowStockDefault": 5,
+    "orderApi": "https://script.google.com/macros/s/AKfycbyqfzudXWOlwxdyIhA3ig5DWX5GCJ3-z5icnn78jcZV-ecN7Ed71YbB4tc6_xEfnM-_/exec",
+    "payments": [
+      {
+        "key": "qris",
+        "on": true,
+        "number": "",
+        "holder": "",
+        "qris": ""
+      },
+      {
+        "key": "seabank",
+        "on": true,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "bca",
+        "on": true,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "bsi",
+        "on": true,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "shopeepay",
+        "on": true,
+        "number": "",
+        "holder": ""
+      }
+    ]
   },
   "categories": [
     "Pashmina",
