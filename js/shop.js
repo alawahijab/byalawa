@@ -11,13 +11,14 @@
   const RAW_SLUG = (new URLSearchParams(location.search).get('toko') || '').toLowerCase();
   const SLUG = /^[a-z0-9]{8}$/.test(RAW_SLUG) ? RAW_SLUG : '';
   const BAD_LINK = !!RAW_SLUG && !SLUG;
-  const CART_KEY = 'alawa_cart_v1' + (SLUG ? '_' + SLUG : BAD_LINK ? '_x' : '');
   let base = 'data/';
 
   let catalog = null;   // { settings, categories, products }
   let source = 'local'; // 'json' | 'local'
   const state = { category: 'Semua', color: null, q: '', sort: 'featured', onlyAvailable: false, best: false };
-  let cart = JSON.parse(localStorage.getItem(CART_KEY) || '[]');
+  // Keranjang hanya disimpan selama halaman terbuka: refresh = keranjang kosong.
+  let cart = [];
+  Object.keys(localStorage).filter((k) => k.startsWith('alawa_cart_v1')).forEach((k) => localStorage.removeItem(k)); // sisa versi lama
   let current = null; // { product, color }
 
   /* ---------- Load data ----------
@@ -252,7 +253,7 @@
   function closeModal() { $('#productModal').hidden = true; document.body.style.overflow = ''; }
 
   /* ---------- Cart ---------- */
-  const saveCart = () => { localStorage.setItem(CART_KEY, JSON.stringify(cart)); renderCart(); };
+  const saveCart = () => renderCart();
   const findVariant = (it) => {
     const p = catalog.products.find((x) => x.id === it.id);
     return p ? { p, c: p.colors.find((c) => c.name === it.color) } : {};
