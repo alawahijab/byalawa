@@ -680,6 +680,7 @@
   RENDER.pesanan = function () {
     const f = ui.orders;
     view.innerHTML = `
+      <div id="orderCards"></div>
       <div class="card">
         <div class="toolbar" style="margin-bottom:14px">
           <input class="input search grow" placeholder="Cari kode, nama, no. HP, produk…" data-filter="orders.q" data-soft value="${esc(f.q)}" />
@@ -699,11 +700,11 @@
     const list = filteredOrders();
     const keep = ui.orders.status; ui.orders.status = ''; const base = filteredOrders(); ui.orders.status = keep; // hitungan tanpa filter status
     const omzet = list.filter(isSale).reduce((s, o) => s + o.total, 0);
-    $('#orderSummary').innerHTML = `<div class="status-cards">
+    $('#orderCards').innerHTML = `<div class="status-cards">
         ${[['', 'Semua', base.length], ...STATUSES.map((s) => [s, s, base.filter((o) => o.status === s).length])].map(([v, l, n]) =>
           `<button type="button" class="status-card ${STATUS_BADGE[v] || 'all'} ${keep === v ? 'on' : ''}" data-action="orderStatusCard" data-status="${v}"><span>${l}</span><b>${n}</b></button>`).join('')}
-      </div>
-      ${canFinance ? `<p class="muted status-sum">Nilai (tanpa batal/pending): <strong style="color:var(--ink)">${rupiah(omzet)}</strong></p>` : ''}`;
+      </div>`;
+    $('#orderSummary').innerHTML = `${canFinance ? `<p class="muted status-sum">Nilai (tanpa batal/pending): <strong style="color:var(--ink)">${rupiah(omzet)}</strong></p>` : ''}`;
     $('#orderTable').innerHTML = `
       <table class="table">
         <thead><tr><th>Kode</th><th>Tanggal</th><th>Pelanggan</th><th>Channel</th><th>Item</th><th class="num">Total</th><th>Bayar</th><th>Status</th><th></th></tr></thead>
