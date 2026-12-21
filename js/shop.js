@@ -242,6 +242,11 @@
     $('#pdMaterial').textContent = p.material || '-';
     $('#pdSize').textContent = p.size || '-';
     $('#pdSku').textContent = p.sku || '-';
+    // Shopee-style: spesifikasi & deskripsi lengkap di bawah foto
+    const spec = [['Kategori', p.category], ['Bahan', p.material], ['Ukuran', p.size], ['SKU', p.sku], ['Pilihan warna', `${p.colors.length} warna`],
+      ['Jenis', modesOf(p).map((m) => MODE_LABEL[m]).join(', ')], ['Stok', `${p.colors.reduce((a, c) => a + Math.max(0, c.stock), 0)} pcs`]].filter(([, v]) => v);
+    $('#pdSpec').innerHTML = spec.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+    $('#pdLongDesc').textContent = p.description || 'Belum ada deskripsi.';
     renderMode();
     galKey = '';
     renderProductColor();
