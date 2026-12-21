@@ -1410,8 +1410,16 @@
     $('#saveProd', dlg).onclick = () => {
       if (!form.reportValidity()) return;
       if (media.some((m) => m.busy)) return toast('Tunggu sampai upload selesai', 'error');
-      const names = p.colors.map((c) => c.name.trim());
-      if (new Set(names).size !== names.length) return toast('Nama warna tidak boleh sama', 'error');
+      // hanya nama yang PERSIS sama yang ditolak (stok dicatat per nama warna); "Cream" & "Soft Cream" tetap boleh
+      const key = (c) => c.name.trim().replace(/\s+/g, ' ').toLowerCase();
+      $$('.variant-row.dup', vbox).forEach((r) => r.classList.toggle('dup', false));
+      const dupKeys = p.colors.map(key).filter((k, i, arr) => k && arr.indexOf(k) !== i);
+      if (dupKeys.length) {
+        const rows = p.colors.map((c, i) => dupKeys.includes(key(c)) ? $(`[data-v="${i}"]`, vbox) : null).filter(Boolean);
+        rows.forEach((r) => r.classList.add('dup')); rows[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+        const shown = [...new Set(dupKeys)].map((k) => `"${p.colors.find((c) => key(c) === k).name.trim()}"`).join(', ');
+        return toast(`Warna ${shown} tertulis lebih dari sekali, hapus salah satunya (×)`, 'error');
+      }
       if (!form.category.value) { form.category.focus(); return toast('Pilih kategori dulu', 'error'); }
       if (form.resellerPrice && +form.resellerPrice.value && +form.resellerPrice.value >= +form.price.value) return toast('Harga reseller harus lebih murah dari harga jual', 'error');
       const fd = new FormData(form);

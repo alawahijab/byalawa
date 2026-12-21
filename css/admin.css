@@ -523,3 +523,5 @@ select.select option { color: var(--ink); }
 .bulk-stock span { color: var(--ink-2); margin-right: auto; }
 .bulk-stock .input { width: 120px; height: 36px; }
 @media (max-width: 520px) { .bulk-stock span { width: 100%; } .bulk-stock .input { flex: 1; } }
+
+.variant-row.dup [data-k=name] { border-color: var(--out); background: #fdf1f1; }
