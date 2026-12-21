@@ -565,3 +565,5 @@ select.select option { color: var(--ink); }
 .pr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto; }
 .pr-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 6px; align-items: center; }
 .pr-row [type=color] { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: #fff; cursor: pointer; }
+
+.pal-empty { text-align: center; padding: 28px 10px; border-radius: 10px; background: var(--sand, #f6f1ec); margin: 0; }

@@ -132,7 +132,7 @@
   /* Pilih banyak warna sekaligus dari palet supplier; yang sudah ada di produk tidak bisa dipilih lagi */
 
   /* ---------- Palet dari foto: baca tulisan nama warna (OCR) + ambil warna kain di sekitarnya ---------- */
-  const curPalette = () => { const p = D().settings.palette; return Array.isArray(p) && p.length ? p : AlawaColors.PALETTE; };
+  const curPalette = () => AlawaColors.PALETTE; // hanya untuk membetulkan salah baca nama
   const usePalette = (pal) => pal.forEach(([n, h]) => { AlawaColors.DICT[n.toLowerCase()] = h; });
   async function paletteFromPhoto(file, onStep) {
     onStep('Memuat foto…');
@@ -218,7 +218,7 @@
         <div class="modal-body"><p class="field-hint" style="margin:0 0 10px">Terbaca <b>${list.length}</b> warna. Periksa nama &amp; warnanya — ketik untuk membetulkan, klik kotak warna untuk mengganti, × untuk membuang yang salah baca.</p>
           <div class="pr-list">${list.map(row).join('')}</div>
           <button type="button" class="btn btn-ghost btn-sm" data-add style="margin-top:8px">+ Tambah baris</button></div>
-        <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Simpan jadi palet</button></div></div>`;
+        <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Pakai warna ini</button></div></div>`;
       document.body.appendChild(wrap);
       const done = (v) => { wrap.remove(); resolve(v); };
       wrap.onclick = (e) => {
@@ -229,15 +229,15 @@
       };
     });
   }
-  function palettePicker(have) {
+  function palettePicker(have, P = []) {
     return new Promise((resolve) => {
-      const P = curPalette();
       const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
       wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:760px"><div class="modal-head"><h3>Pilih dari palet warna</h3></div>
-        <div class="modal-body"><div class="pal-photo"><label class="btn btn-ghost btn-sm">📷 Perbarui palet dari foto<input type="file" accept="image/*" data-photo hidden /></label><span class="muted" data-step>Upload foto palet supplier (gulungan kain + tulisan nama warna). Palet akan diganti sesuai foto.</span></div>
-          <div class="pal-tools"><label class="check"><input type="checkbox" data-all /> Pilih semua</label><span class="muted" data-count></span></div>
+        <div class="modal-body"><div class="pal-photo"><label class="btn btn-ghost btn-sm">📷 Perbarui palet dari foto<input type="file" accept="image/*" data-photo hidden /></label><span class="muted" data-step>${P.length ? `${P.length} warna dari foto. Upload lagi untuk mengganti.` : 'Upload foto palet supplier (gulungan kain + tulisan nama warna).'}</span></div>
+          ${!P.length ? '<p class="muted pal-empty">Belum ada warna. Upload foto palet dulu — warnanya diambil dari foto itu.</p>' : ''}
+          <div class="pal-tools" ${P.length ? '' : 'hidden'}><label class="check"><input type="checkbox" data-all /> Pilih semua</label><span class="muted" data-count></span></div>
           <div class="pal-grid">${P.map(([n, h], i) => { const got = have.includes(n.toLowerCase());
-            return `<label class="pal-chip ${got ? 'got' : ''}" title="${got ? 'Sudah ada di produk ini' : esc(n)}"><input type="checkbox" value="${i}" ${got ? 'disabled' : ''} /><i style="background:${h}"></i><span>${esc(n)}</span></label>`; }).join('')}</div>
+            return `<label class="pal-chip ${got ? 'got' : ''}" title="${got ? 'Sudah ada di produk ini' : esc(n)}"><input type="checkbox" value="${i}" ${got ? 'disabled' : 'checked'} /><i style="background:${h}"></i><span>${esc(n)}</span></label>`; }).join('')}</div>
           <p class="field-hint" style="margin:10px 0 0">Warna yang dipilih masuk ke varian dengan stok kosong. Stoknya kamu isi sendiri.</p></div>
         <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Tambahkan</button></div></div>`;
       document.body.appendChild(wrap);
@@ -259,10 +259,8 @@
           step.textContent = `${found.length} warna terbaca.`;
           const pal = await paletteReview(found);
           if (!pal || !pal.length) return;
-          D().settings.palette = pal; usePalette(pal); save();
-          logAct('product', `Memperbarui palet warna dari foto (${pal.length} warna)`);
-          toast(`Palet diperbarui: ${pal.length} warna`);
-          done(null); const again = await palettePicker(have); resolve(again);
+          usePalette(pal);
+          wrap.remove(); resolve(await palettePicker(have, pal));
         } catch (err) { console.error(err); step.textContent = 'Gagal membaca foto: ' + (err.message || err) + '. Pastikan internet aktif.'; }
       };
     });
@@ -1731,7 +1729,7 @@
       $('#bulkApply', dlg).onclick = bulkApply;
       $('#bulkStock', dlg).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); bulkApply(); } };
     }
-    if (Array.isArray(D().settings.palette)) usePalette(D().settings.palette);
+    delete D().settings.palette; // palet tidak disimpan lagi
     $('#addPalette', dlg).onclick = async () => {
       const picked = await palettePicker(p.colors.map((c) => c.name.trim().toLowerCase()));
       if (!picked || !picked.length) return;
