@@ -1090,7 +1090,7 @@
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
             ${canSupplier ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
-            <td class="num">${rupiah(p.price)}${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
+            <td class="num">${rupiah(p.price)}${p.minOrder > 1 ? `<br><small class="muted">min beli ${p.minOrder} pcs</small>` : ''}${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
             <td class="num">${p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1} pcs</small>` : '<span class="muted">-</span>'}</td>
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
             <td class="num">${t}</td>
@@ -1213,11 +1213,12 @@
                 <label class="field">Harga beli dari supplier (Rp/pcs)<input class="input" type="number" min="0" name="buyPrice" value="${p.buyPrice || ''}" placeholder="0" /><span class="field-hint">Harga khusus reseller / private label dari supplier</span></label>
                 <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || ''}" placeholder="0" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>` : ''}
                 <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price || ''}" placeholder="0" /><span class="field-hint">Harga ecer di website</span></label>
+                <label class="field">Minimal pembelian (pcs)<input class="input" type="number" min="1" name="minOrder" value="${p.minOrder > 1 ? p.minOrder : ''}" placeholder="1 (boleh beli satuan)" /><span class="field-hint">Untuk paket usaha: pembeli tidak bisa checkout di bawah jumlah ini (boleh campur warna)</span></label>
                 <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" min="0" name="resellerPrice" value="${p.resellerPrice || ''}" placeholder="Kosongkan bila tidak ada" /><span class="field-hint">Tampil di website & otomatis dipakai di keranjang</span></label>
                 <label class="field">Minimal beli harga reseller (pcs)<input class="input" type="number" min="1" name="resellerMin" value="${p.resellerMin || 6}" /><span class="field-hint">Dihitung per produk, boleh campur warna</span></label>
                 <label class="check full"><input type="checkbox" name="nonLabel" ${p.nonLabel ? 'checked' : ''} /> <span>Tersedia versi <b>non label</b> (tanpa merek) — pembeli diarahkan tanya harga lewat WhatsApp</span></label>
                 <label class="field nl-field">Minimal beli non label (pcs)<input class="input" type="number" min="1" name="nonLabelMin" value="${p.nonLabelMin || ''}" placeholder="mis. 50" /></label>
-                <label class="field nl-field">Harga non label (Rp/pcs)<input class="input" type="number" min="0" name="nonLabelPrice" value="${p.nonLabelPrice || ''}" /><span class="field-hint">Catatan admin saja, tidak tampil di website</span></label>
+                <label class="field nl-field">Harga non label (Rp/pcs)<input class="input" type="number" min="0" name="nonLabelPrice" value="${p.nonLabelPrice || ''}" /><span class="field-hint">Tampil di website; pembeli memesan versi non label lewat WhatsApp</span></label>
               </div>
               ${canSupplier ? '<div class="summary-box" id="costSum"></div>' : ''}
             </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price || ''}" placeholder="0" /></label>
@@ -1428,7 +1429,7 @@
         size: fd.get('size').trim(), minStock: +fd.get('minStock') || 0, price: +fd.get('price') || 0,
         ...(canSupplier ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0 } : {}),
         ...(canFinance ? {
-          resellerPrice: +fd.get('resellerPrice') || 0, resellerMin: Math.max(1, +fd.get('resellerMin') || 1),
+          resellerPrice: +fd.get('resellerPrice') || 0, resellerMin: Math.max(1, +fd.get('resellerMin') || 1), minOrder: Math.max(1, +fd.get('minOrder') || 1),
           nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || 0, nonLabelPrice: +fd.get('nonLabelPrice') || 0 } : {}),
         cost: canSupplier ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost || 0, description: fd.get('description').trim(),
         updatedBy: session.name, updatedRole: session.role, updatedAt: new Date().toISOString(),

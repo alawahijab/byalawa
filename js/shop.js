@@ -182,6 +182,7 @@
           <span class="card-cat">${esc(p.category)} · ${esc(p.material)}</span>
           <h3 class="card-title">${esc(p.name)}</h3>
           <span class="card-price">${rupiah(p.price)}</span>
+          ${minOrd(p) > 1 ? `<span class="card-reseller">Minimal beli ${minOrd(p)} pcs</span>` : ''}
           ${hasReseller(p) ? `<span class="card-reseller">Reseller ${rupiah(p.resellerPrice)} · min. ${resellerMin(p)} pcs</span>` : ''}
           <div class="card-foot">
             <div class="swatches">${p.colors.map((c) => `<span class="swatch ${c.stock <= 0 ? 'soldout' : ''}" style="background:${esc(c.hex)}" title="${esc(c.name)}${c.stock <= 0 ? ' (habis)' : ''}"></span>`).join('')}</div>
@@ -195,6 +196,9 @@
   /* ---------- Harga reseller (otomatis bila jumlah per produk >= minimal) ---------- */
   const hasReseller = (p) => p.resellerPrice > 0 && p.resellerPrice < p.price;
   const resellerMin = (p) => Math.max(1, p.resellerMin || 1);
+  const minOrd = (p) => Math.max(1, p.minOrder || 1); // paket usaha: minimal beli per produk (boleh campur warna)
+  const shortOf = () => cart.map((it) => findVariant(it).p).filter((p, i, a) => p && a.indexOf(p) === i)
+    .map((p) => ({ p, need: minOrd(p) - productQty(p.id) })).filter((x) => x.need > 0);
   const productQty = (id) => cart.filter((x) => x.id === id).reduce((s, x) => s + x.qty, 0);
   const unitPrice = (p) => (hasReseller(p) && productQty(p.id) >= resellerMin(p) ? p.resellerPrice : p.price);
   const adminWA = () => ((catalog.settings.whatsapp || [])[0] || {}).number;
@@ -213,11 +217,13 @@
       <div class="row"><span>Harga ecer</span><b>${rupiah(p.price)} / pcs</b></div>
       <div class="row"><span>Harga reseller<br><small>min. ${resellerMin(p)} pcs, boleh campur warna</small></span><b>${rupiah(p.resellerPrice)} / pcs</b></div>
       <small>Harga reseller otomatis dipakai di keranjang saat jumlahnya cukup.</small>` : '';
+    $('#pdMinOrder').hidden = minOrd(p) <= 1;
+    $('#pdMinOrder').innerHTML = minOrd(p) > 1 ? `📦 Produk paket usaha — <b>minimal beli ${minOrd(p)} pcs</b> (boleh campur warna)` : '';
     $('#pdDesc').textContent = p.description || '';
     $('#pdMaterial').textContent = p.material || '-';
     $('#pdSize').textContent = p.size || '-';
     $('#pdSku').textContent = p.sku || '-';
-    $('#qtyInput').value = 1;
+    $('#qtyInput').value = Math.max(1, minOrd(p) - productQty(p.id));
     galKey = '';
     renderProductColor();
     $('#productModal').hidden = false;
@@ -286,9 +292,9 @@
     nl.hidden = !p.nonLabel || !wa;
     if (!nl.hidden) {
       const qty = Math.max(p.nonLabelMin || 1, +$('#qtyInput').value || 1);
-      const text = `Assalamu'alaikum ${catalog.settings.storeName}, saya mau tanya harga *non label* (tanpa merek):\n\n${p.name}${p.sku ? ` (${p.sku})` : ''}\nWarna: ${color}\nRencana beli: ${qty} pcs\n\nTerima kasih.`;
-      nl.innerHTML = `<p><b>Tersedia versi non label</b> (tanpa merek) dengan harga khusus${p.nonLabelMin ? `, minimal beli <b>${p.nonLabelMin} pcs</b>` : ''}.</p>
-        <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(text)}">Tanya harga non label via WhatsApp</a>`;
+      const text = `Assalamu'alaikum ${catalog.settings.storeName}, saya mau ${p.nonLabelPrice ? 'pesan' : 'tanya harga'} *non label* (tanpa merek):\n\n${p.name}${p.sku ? ` (${p.sku})` : ''}\nWarna: ${color}\nRencana beli: ${qty} pcs\n\nTerima kasih.`;
+      nl.innerHTML = `<p><b>Tersedia versi non label</b> (tanpa merek)${p.nonLabelPrice ? `: <b>${rupiah(p.nonLabelPrice)} / pcs</b>` : ' dengan harga khusus'}${p.nonLabelMin ? `, minimal beli <b>${p.nonLabelMin} pcs</b>` : ''}.</p>
+        <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(text)}">${p.nonLabelPrice ? 'Pesan' : 'Tanya harga'} non label via WhatsApp</a>`;
     }
   }
 
@@ -333,6 +339,7 @@
         <div>
           <h4>${esc(p.name)}</h4>
           <small>${esc(it.color)} · ${rupiah(unit)}${tier ? '<span class="cart-tier">harga reseller</span>' : ''}</small>
+          ${productQty(p.id) < minOrd(p) && cart.findIndex((x) => x.id === p.id) === i ? `<span class="cart-hint cart-min">Minimal beli ${minOrd(p)} pcs untuk produk ini, kurang ${minOrd(p) - productQty(p.id)} pcs lagi (boleh campur warna)</span>` : ''}
           ${need > 0 ? `<span class="cart-hint">Tambah ${need} pcs lagi untuk harga reseller ${rupiah(p.resellerPrice)}</span>` : ''}
           <div class="qty">
             <button data-dec="${i}">−</button>
@@ -353,6 +360,7 @@
       : `Tambah ${min - count} pcs lagi untuk gratis ongkir.`;
     $('#shipNote').hidden = !min || !cart.length;
     $('#cartNext').hidden = !cart.length;
+    $('#cartNext').classList.toggle('is-blocked', shortOf().length > 0);
     if (!cart.length) cartStep(1);
   }
 
@@ -680,7 +688,10 @@
     $('#cartOpen').addEventListener('click', openCart);
     $('#cartDrawer').addEventListener('click', (e) => {
       if (e.target.closest('[data-close-cart]')) return closeCart();
-      if (e.target.closest('#cartNext')) return cart.length && cartStep(2);
+      if (e.target.closest('#cartNext')) {
+        const s = shortOf(); if (s.length) return toast(`${s[0].p.name}: minimal beli ${minOrd(s[0].p)} pcs, kurang ${s[0].need} pcs lagi`);
+        return cart.length && cartStep(2);
+      }
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
       const po = e.target.closest('.pay-opt'); if (po) document.querySelectorAll('.pay-opt').forEach((x) => x.classList.toggle('on', x === po));
       const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), rm = e.target.closest('[data-remove]');
