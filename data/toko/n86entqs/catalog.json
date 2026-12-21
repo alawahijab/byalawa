@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T04:58:06.940Z",
+  "generatedAt": "2026-12-21T07:48:56.535Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -67,6 +67,8 @@
       "id": "pmxwr1jab8sjs",
       "sku": "ALW-SS-PUPJ",
       "name": "Paket Usaha Paris Jadoel (Baca Deskripsi Terlebih Dahulu)",
+      "nlPo": false,
+      "plPo": true,
       "size": "115 x 115 cm",
       "image": "media/pmxwr1jab8sjs-mxwr1xu21yk.webp",
       "isNew": true,
@@ -76,7 +78,8 @@
           "src": "media/pmxwr1jab8sjs-mxwr1xu21yk.webp"
         }
       ],
-      "price": 25000,
+      "plMin": 6,
+      "price": 25500,
       "active": true,
       "colors": [
         {
@@ -380,32 +383,32 @@
           "stock": 10
         }
       ],
+      "alawaPo": false,
+      "plPrice": 35500,
       "category": "Segitiga / Square",
       "featured": false,
       "material": "Paris Jadul",
+      "minOrder": 1,
       "minStock": 5,
+      "nlPoDays": 0,
+      "noRetail": true,
       "nonLabel": true,
+      "plPoDays": 10,
       "createdAt": "2026-12-21",
-      "updatedAt": "2026-12-21T04:58:02.935Z",
+      "sellAlawa": false,
+      "updatedAt": "2026-12-21T07:48:52.529Z",
       "updatedBy": "Aulia Zahrotunnisa",
+      "alawaPoDays": 0,
       "description": "Berat :\n1 kg = 12 pcs.\n\nFinishing : \nJahit Gulung Kecil.\n\nHarga di atas hanya untuk harga per paket. Tidak berlaku untuk harga Ecer, untuk harga ecer di Syahla Paris Jadul.",
       "nonLabelMin": 6,
       "resellerMin": 3,
       "updatedRole": "owner",
-      "nonLabelPrice": 25500,
-      "resellerPrice": 22500,
-      "sellAlawa": true,
-      "noRetail": false,
-      "minOrder": 1,
-      "alawaPo": true,
-      "alawaPoDays": 7,
-      "plPo": true,
-      "plPoDays": 10,
-      "nlPo": false,
-      "nlPoDays": 0,
       "privateLabel": true,
-      "plPrice": 35500,
-      "plMin": 6
+      "nonLabelPrice": 25500,
+      "resellerPrice": 0,
+      "sellRetail": false,
+      "ecerPo": false,
+      "ecerPoDays": 0
     }
   ]
 }
