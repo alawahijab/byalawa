@@ -349,6 +349,7 @@
       const s = { ...d.settings };
       ['github', 'orderKey', 'shareOn', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners', 'orderApiOwn'].forEach((k) => delete s[k]);
       // toko terpisah hanya memakai Google Sheet yang diisi owner-nya sendiri (bukan salinan link toko utama)
+      delete s.palette; // palet warna hanya untuk dashboard
       if (this.isTrial() && !d.settings.orderApiOwn) delete s.orderApi;
       return {
         generatedAt: new Date().toISOString(),

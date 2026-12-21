@@ -130,12 +130,112 @@
     return path;
   }
   /* Pilih banyak warna sekaligus dari palet supplier; yang sudah ada di produk tidak bisa dipilih lagi */
+
+  /* ---------- Palet dari foto: baca tulisan nama warna (OCR) + ambil warna kain di sekitarnya ---------- */
+  const curPalette = () => { const p = D().settings.palette; return Array.isArray(p) && p.length ? p : AlawaColors.PALETTE; };
+  const usePalette = (pal) => pal.forEach(([n, h]) => { AlawaColors.DICT[n.toLowerCase()] = h; });
+  async function paletteFromPhoto(file, onStep) {
+    onStep('Memuat foto…');
+    const url = URL.createObjectURL(file), im = new Image();
+    await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('Foto tidak bisa dibaca')); im.src = url; });
+    const sc = Math.min(3, 3600 / Math.max(im.naturalWidth, im.naturalHeight));
+    const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * sc); cv.height = Math.round(im.naturalHeight * sc);
+    const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    onStep('Menyiapkan pembaca tulisan… (pertama kali agak lama)');
+    await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+    const worker = await Tesseract.createWorker('eng', 1, { logger: (m) => m.status === 'recognizing text' && onStep(`Membaca tulisan… ${Math.round(m.progress * 100)}%`) });
+    await worker.setParameters({ tessedit_pageseg_mode: '11' }); // teks tersebar
+    // baca 2x: foto asli & versi dibalik warnanya (tulisan putih di kain gelap jadi terbaca)
+    const words = [];
+    const grab = async (canvas) => { const { data } = await worker.recognize(canvas); (data.words || []).forEach((w) => words.push(w)); };
+    await grab(cv);
+    for (const f of ['invert(1) grayscale(1) contrast(1.6)', 'grayscale(1) contrast(2.2)']) {
+      const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const x2 = c2.getContext('2d');
+      x2.filter = f; x2.drawImage(cv, 0, 0); await grab(c2);
+    }
+    await worker.terminate();
+    onStep('Mengambil warna kain…');
+    let ws = words.map((w) => ({ t: (w.text || '').replace(/[^A-Za-z]/g, ''), c: w.confidence, ...w.bbox }))
+      .filter((w) => w.t.length >= 2 && w.c >= 45 && /[aeiouy]/i.test(w.t));
+    // buang duplikat dari 2x baca (kotak bertumpuk) -> ambil yang paling yakin
+    ws.sort((a, b) => b.c - a.c);
+    const kept = [];
+    const near = (k, w) => Math.hypot((k.x0 + k.x1) / 2 - (w.x0 + w.x1) / 2, (k.y0 + k.y1) / 2 - (w.y0 + w.y1) / 2) < (w.y1 - w.y0) * 0.8;
+    ws.forEach((w) => { if (!kept.some((k) => near(k, w) || Math.max(0, Math.min(k.x1, w.x1) - Math.max(k.x0, w.x0)) * Math.max(0, Math.min(k.y1, w.y1) - Math.max(k.y0, w.y0)) > 0.4 * (w.x1 - w.x0) * (w.y1 - w.y0))) kept.push(w); });
+    // gabungkan kata yang berdekatan jadi satu nama (mis. "Dark Choco", "Soft / Cream" bertumpuk)
+    const H = (w) => w.y1 - w.y0;
+    const known = [...new Set([...curPalette(), ...AlawaColors.PALETTE].map(([n]) => n))];
+    const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+      for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+    const isKnown = (name) => known.some((k) => lev(name.toLowerCase(), k.toLowerCase()) <= Math.max(1, Math.floor(k.length / 5)));
+    const groups = kept.map((w) => ({ ...w, words: [w] }));
+    let merged = true;
+    while (merged) {
+      merged = false;
+      for (let i = 0; i < groups.length && !merged; i++) for (let j = 0; j < groups.length && !merged; j++) {
+        if (i === j) continue; const a = groups[i], b = groups[j], h = Math.max(H(a.words[0]), H(b.words[0]));
+        const sameLine = Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) < h * 0.6 && b.x0 > a.x0 && b.x0 - a.x1 < h * 0.45;
+        const stacked = b.y0 > a.y0 && b.y0 - a.y1 < h * 0.5 && Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2) < h * 1.2 && a.words.length + b.words.length <= 3;
+        const nm = () => [...a.words, ...b.words].map((w) => w.t).join(' ');
+        const sameLineWide = Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) < h * 0.6 && b.x0 > a.x0 && b.x0 - a.x1 < h * 1.3 && isKnown(nm());
+        const stackedWide = b.y0 > a.y0 && b.y0 - a.y1 < h * 0.9 && Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2) < h * 2.5 && isKnown(nm());
+        if (((sameLine || stacked) && !(isKnown(a.words.map((w) => w.t).join(' ')) && isKnown(b.words.map((w) => w.t).join(' ')) && !isKnown(nm()))) || sameLineWide || stackedWide) {
+          a.words.push(...b.words); a.x0 = Math.min(a.x0, b.x0); a.y0 = Math.min(a.y0, b.y0); a.x1 = Math.max(a.x1, b.x1); a.y1 = Math.max(a.y1, b.y1);
+          groups.splice(j, 1); merged = true;
+        }
+      }
+    }
+    const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
+    const colorAt = (g) => {
+      // ambil piksel kain di sekitar tulisan (cincin di luar kotak tulisan), lalu median
+      const h = g.y1 - g.y0, m = Math.max(4, h * 0.6), rs = [], gs = [], bs = [];
+      const X0 = Math.max(0, Math.round(g.x0 - m * 0.3)), X1 = Math.min(cv.width - 1, Math.round(g.x1 + m * 0.3));
+      const Y0 = Math.max(0, Math.round(g.y0 - m)), Y1 = Math.min(cv.height - 1, Math.round(g.y1 + m));
+      for (let y = Y0; y <= Y1; y += 2) for (let x = X0; x <= X1; x += 2) {
+        if (x > g.x0 - 2 && x < g.x1 + 2 && y > g.y0 - 2 && y < g.y1 + 2) continue;
+        const k = (y * cv.width + x) * 4; rs.push(px[k]); gs.push(px[k + 1]); bs.push(px[k + 2]);
+      }
+      const med = (a) => { a.sort((p, q) => p - q); return a[Math.floor(a.length / 2)] || 0; };
+      return '#' + [med(rs), med(gs), med(bs)].map((v) => v.toString(16).padStart(2, '0')).join('');
+    };
+    const tc = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+    const out = groups.map((g) => ({ name: g.words.sort((a, b) => (a.y0 - b.y0) > H(a) * 0.6 ? 1 : (b.y0 - a.y0) > H(a) * 0.6 ? -1 : a.x0 - b.x0).map((w) => tc(w.t)).join(' '), hex: colorAt(g), y: g.y0, x: g.x0, h: H(g.words[0]) }));
+    // urutkan seperti membaca: baris demi baris
+    const rowH = out.length ? out.reduce((s, o) => s + o.h, 0) / out.length * 3 : 1;
+    out.sort((a, b) => Math.round(a.y / rowH) - Math.round(b.y / rowH) || a.x - b.x);
+    out.forEach((o) => { const lo = o.name.toLowerCase(); let best = null, bd = 9;
+      known.forEach((k) => { const d = lev(lo, k.toLowerCase()); if (d < bd) { bd = d; best = k; } });
+      if (best && bd <= Math.max(1, Math.floor(best.length / 4))) o.name = best; });
+    const JUNK = /^(kembali|keranjang|paket|usaha|baca|deskripsi|terlebih|dahulu|warna|stok|harga|ready|alawa)$/i;
+    const seen = new Set();
+    return out.filter((o) => { if (o.name.split(' ').some((w) => JUNK.test(w)) || o.name.length > 22 || (o.name.length <= 3 && !isKnown(o.name) && o.name !== o.name.toUpperCase())) return false; const k = o.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+  function paletteReview(list) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
+      const row = (o) => `<div class="pr-row"><input type="color" value="${o.hex}" /><input class="input" value="${esc(o.name)}" placeholder="Nama warna" /><button type="button" class="btn btn-ghost btn-sm" data-del aria-label="Hapus">×</button></div>`;
+      wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:760px"><div class="modal-head"><h3>Cek hasil dari foto</h3></div>
+        <div class="modal-body"><p class="field-hint" style="margin:0 0 10px">Terbaca <b>${list.length}</b> warna. Periksa nama &amp; warnanya — ketik untuk membetulkan, klik kotak warna untuk mengganti, × untuk membuang yang salah baca.</p>
+          <div class="pr-list">${list.map(row).join('')}</div>
+          <button type="button" class="btn btn-ghost btn-sm" data-add style="margin-top:8px">+ Tambah baris</button></div>
+        <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Simpan jadi palet</button></div></div>`;
+      document.body.appendChild(wrap);
+      const done = (v) => { wrap.remove(); resolve(v); };
+      wrap.onclick = (e) => {
+        if (e.target.closest('[data-del]')) e.target.closest('.pr-row').remove();
+        if (e.target.closest('[data-add]')) { wrap.querySelector('.pr-list').insertAdjacentHTML('beforeend', row({ name: '', hex: '#cccccc' })); wrap.querySelector('.pr-row:last-child .input').focus(); }
+        if (e.target.closest('[data-x]') || e.target.classList.contains('modal-backdrop')) done(null);
+        if (e.target.closest('[data-ok]')) done([...wrap.querySelectorAll('.pr-row')].map((r) => [r.querySelector('.input').value.trim(), r.querySelector('[type=color]').value]).filter(([n]) => n));
+      };
+    });
+  }
   function palettePicker(have) {
     return new Promise((resolve) => {
-      const P = AlawaColors.PALETTE;
+      const P = curPalette();
       const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
       wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:760px"><div class="modal-head"><h3>Pilih dari palet warna</h3></div>
-        <div class="modal-body"><div class="pal-tools"><label class="check"><input type="checkbox" data-all /> Pilih semua</label><span class="muted" data-count></span></div>
+        <div class="modal-body"><div class="pal-photo"><label class="btn btn-ghost btn-sm">📷 Perbarui palet dari foto<input type="file" accept="image/*" data-photo hidden /></label><span class="muted" data-step>Upload foto palet supplier (gulungan kain + tulisan nama warna). Palet akan diganti sesuai foto.</span></div>
+          <div class="pal-tools"><label class="check"><input type="checkbox" data-all /> Pilih semua</label><span class="muted" data-count></span></div>
           <div class="pal-grid">${P.map(([n, h], i) => { const got = have.includes(n.toLowerCase());
             return `<label class="pal-chip ${got ? 'got' : ''}" title="${got ? 'Sudah ada di produk ini' : esc(n)}"><input type="checkbox" value="${i}" ${got ? 'disabled' : ''} /><i style="background:${h}"></i><span>${esc(n)}</span></label>`; }).join('')}</div>
           <p class="field-hint" style="margin:10px 0 0">Warna yang dipilih masuk ke varian dengan stok kosong. Stoknya kamu isi sendiri.</p></div>
@@ -150,6 +250,21 @@
       wrap.querySelector('[data-ok]').onclick = () => done(boxes.filter((b) => b.checked).map((b) => P[+b.value]));
       wrap.querySelector('[data-x]').onclick = () => done(null);
       wrap.querySelector('.modal-backdrop').onclick = () => done(null);
+      wrap.querySelector('[data-photo]').onchange = async (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        const step = wrap.querySelector('[data-step]');
+        try {
+          const found = await paletteFromPhoto(f, (t) => (step.textContent = t));
+          if (!found.length) { step.textContent = 'Tidak ada tulisan nama warna yang terbaca. Coba foto yang lebih jelas / lebih dekat.'; return; }
+          step.textContent = `${found.length} warna terbaca.`;
+          const pal = await paletteReview(found);
+          if (!pal || !pal.length) return;
+          D().settings.palette = pal; usePalette(pal); save();
+          logAct('product', `Memperbarui palet warna dari foto (${pal.length} warna)`);
+          toast(`Palet diperbarui: ${pal.length} warna`);
+          done(null); const again = await palettePicker(have); resolve(again);
+        } catch (err) { console.error(err); step.textContent = 'Gagal membaca foto: ' + (err.message || err) + '. Pastikan internet aktif.'; }
+      };
     });
   }
   function promptDlg(title, placeholder) {
@@ -1616,6 +1731,7 @@
       $('#bulkApply', dlg).onclick = bulkApply;
       $('#bulkStock', dlg).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); bulkApply(); } };
     }
+    if (Array.isArray(D().settings.palette)) usePalette(D().settings.palette);
     $('#addPalette', dlg).onclick = async () => {
       const picked = await palettePicker(p.colors.map((c) => c.name.trim().toLowerCase()));
       if (!picked || !picked.length) return;

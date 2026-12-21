@@ -559,3 +559,9 @@ select.select option { color: var(--ink); }
 .inv-preview iframe { display: block; border: 0; background: #fff; transform-origin: 0 0; box-shadow: 0 2px 10px rgba(0,0,0,.12); }
 
 #view td small.nw { white-space: nowrap; }
+
+.pal-photo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; margin-bottom: 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: .85rem; }
+.pal-photo .btn { cursor: pointer; }
+.pr-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; max-height: 52vh; overflow: auto; }
+.pr-row { display: grid; grid-template-columns: 36px 1fr auto; gap: 6px; align-items: center; }
+.pr-row [type=color] { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: #fff; cursor: pointer; }
