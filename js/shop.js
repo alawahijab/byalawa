@@ -228,8 +228,8 @@
   function openProduct(id, color) {
     const p = catalog.products.find((x) => x.id === id);
     if (!p) return;
-    const firstAvail = p.colors.find((c) => c.stock > 0) || p.colors[0];
-    current = { product: p, color: color && p.colors.find((c) => c.name === color && c.stock > 0) ? color : firstAvail.name };
+    current = { product: p, color: null, sel: {} }; // belum ada warna terpilih
+    $('#pdTopName').textContent = p.name;
     $('#pdCategory').textContent = p.category;
     $('#pdName').textContent = p.name;
     current.mode = modesOf(p)[0];
@@ -246,7 +246,9 @@
     galKey = '';
     renderProductColor();
     $('#productModal').hidden = false;
+    $('#productModal').querySelector('.modal-dialog').scrollTop = 0;
     document.body.style.overflow = 'hidden';
+    if (!(history.state && history.state.pd)) history.pushState({ pd: p.id }, '', location.href); // tombol Kembali HP menutup halaman produk
   }
 
   /* Galeri produk: foto warna terpilih (bila ada) + semua foto & video dari dashboard */
@@ -305,38 +307,56 @@
       : m === 'nl' ? `📦 <b>Non label</b> (tanpa merek). Minimal <b>${mn} pcs</b> (boleh campur warna).`
       : mn > 1 ? `📦 ${p.noRetail ? 'Harga reseller ALAWA, ' : ''}minimal beli <b>${mn} pcs</b> (boleh campur warna).` : '';
     if (po) $('#pdMinOrder').innerHTML += `${$('#pdMinOrder').innerHTML ? '<br>' : ''}⏳ <b>PO ${po} hari</b>: pesanan disiapkan sekitar ${po} hari setelah pembayaran.`;
-    $('#qtyInput').value = Math.max(1, mn - modeQty(p.id, m));
+    if (current.sel) renderPick();
   }
 
   function renderProductColor() {
     const { product: p, color } = current;
-    const c = p.colors.find((x) => x.name === color);
+    const c = color ? p.colors.find((x) => x.name === color) : null;
     renderGallery(p, color);
-    $('#pdColorName').textContent = color;
-    const st = status(c.stock, p.minStock);
-    const label = st.key === 'out' ? 'Habis' : st.key === 'low' ? `Sisa ${c.stock} pcs` : `Stok ${c.stock} pcs`;
-    $('#pdStock').className = 'badge ' + st.key;
-    $('#pdStock').textContent = label;
-    $('#pdSwatches').innerHTML = p.colors.map((x) =>
-      `<button class="swatch ${x.name === color ? 'active' : ''} ${x.stock <= 0 ? 'soldout' : ''}" style="background:${esc(x.hex)}" title="${esc(x.name)}" data-pick="${esc(x.name)}"></button>`
-    ).join('');
     const po = poOf(p, current.mode || 'alawa'); // PO: boleh dipesan walau stok habis
+    $('#pdColorName').textContent = c ? color : '';
+    $('#pdStock').hidden = !c && !po;
+    if (c) { const st = status(c.stock, p.minStock); $('#pdStock').className = 'badge ' + st.key; $('#pdStock').textContent = st.key === 'out' ? 'Habis' : st.key === 'low' ? `Sisa ${c.stock} pcs` : `Stok ${c.stock} pcs`; }
     if (po) { $('#pdStock').className = 'badge low'; $('#pdStock').textContent = `PO ${po} hari`; }
-    $('#addToCart').disabled = c.stock <= 0 && !po;
-    $('#addToCart').textContent = c.stock <= 0 && !po ? 'Stok Habis' : po ? 'Pesan (PO)' : 'Tambah ke Keranjang';
-    $('#qtyInput').max = po ? 9999 : c.stock;
+    $('#pdSwatches').innerHTML = p.colors.map((x) =>
+      `<button type="button" class="swatch ${current.sel[x.name] ? 'picked' : ''} ${x.name === color ? 'active' : ''} ${x.stock <= 0 && !po ? 'soldout' : ''}" style="background:${esc(x.hex)}" title="${esc(x.name)}${x.stock <= 0 && !po ? ' (habis)' : ''}" aria-pressed="${!!current.sel[x.name]}" data-pick="${esc(x.name)}"></button>`
+    ).join('');
+    renderPick();
     // Non label (tanpa merek): harga khusus & minimal beli -> tanya lewat WhatsApp admin
     const nl = $('#pdNonLabel'), wa = adminWA();
     nl.hidden = !p.nonLabel || p.nonLabelPrice > 0 || !wa; // ada harga -> bisa langsung masuk keranjang
     if (!nl.hidden) {
-      const qty = Math.max(p.nonLabelMin || 1, +$('#qtyInput').value || 1);
-      const text = `Assalamu'alaikum ${catalog.settings.storeName}, saya mau ${p.nonLabelPrice ? 'pesan' : 'tanya harga'} *non label* (tanpa merek):\n\n${p.name}${p.sku ? ` (${p.sku})` : ''}\nWarna: ${color}\nRencana beli: ${qty} pcs\n\nTerima kasih.`;
+      const qty = Math.max(p.nonLabelMin || 1, Object.values(current.sel || {}).reduce((a, b) => a + b, 0));
+      const text = `Assalamu'alaikum ${catalog.settings.storeName}, saya mau ${p.nonLabelPrice ? 'pesan' : 'tanya harga'} *non label* (tanpa merek):\n\n${p.name}${p.sku ? ` (${p.sku})` : ''}\nWarna: ${Object.keys(current.sel || {}).join(', ') || '-'}\nRencana beli: ${qty} pcs\n\nTerima kasih.`;
       nl.innerHTML = `<p><b>Tersedia versi non label</b> (tanpa merek)${p.nonLabelPrice ? `: <b>${rupiah(p.nonLabelPrice)} / pcs</b>` : ' dengan harga khusus'}${p.nonLabelMin ? `, minimal beli <b>${p.nonLabelMin} pcs</b>` : ''}.</p>
         <a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${esc(wa)}?text=${encodeURIComponent(text)}">${p.nonLabelPrice ? 'Pesan' : 'Tanya harga'} non label via WhatsApp</a>`;
     }
   }
 
-  function closeModal() { if (!$('#productModal').hidden) stopMedia(); $('#productModal').hidden = true; document.body.style.overflow = ''; }
+  function hideProduct() { if (!$('#productModal').hidden) stopMedia(); $('#productModal').hidden = true; document.body.style.overflow = ''; }
+  function closeModal() {
+    if ($('#productModal').hidden) return;
+    if (history.state && history.state.pd) history.back(); else hideProduct(); // popstate -> hideProduct
+  }
+  window.addEventListener('popstate', () => { if (!(history.state && history.state.pd)) hideProduct(); });
+
+  /* Warna yang dipilih pembeli: boleh banyak warna, jumlah per warna bebas; total harus memenuhi minimal */
+  const pickTotal = () => Object.values(current.sel).reduce((a, b) => a + b, 0);
+  const pickMax = (p, c) => (poOf(p, current.mode || 'alawa') ? 9999 : c.stock);
+  function renderPick() {
+    const p = current.product, m = current.mode || 'alawa', names = Object.keys(current.sel);
+    $('#pdPick').innerHTML = names.map((n) => { const c = p.colors.find((x) => x.name === n) || {}; return `<div class="pick-row">
+        <i style="background:${esc(c.hex)}"></i><span>${esc(n)}<small>${poOf(p, m) ? 'PO' : `stok ${c.stock}`}</small></span>
+        <div class="qty"><button type="button" data-pdec="${esc(n)}" aria-label="Kurangi">−</button><input type="number" min="1" inputmode="numeric" data-pq="${esc(n)}" value="${current.sel[n]}" aria-label="Jumlah ${esc(n)}" /><button type="button" data-pinc="${esc(n)}" aria-label="Tambah" ${current.sel[n] >= pickMax(p, c) ? 'disabled' : ''}>+</button></div>
+        <button type="button" class="link-btn" data-prm="${esc(n)}" aria-label="Hapus ${esc(n)}">×</button></div>`; }).join('');
+    const total = pickTotal(), mn = modeMin(p, m), already = modeQty(p.id, m), need = Math.max(0, mn - already);
+    const ok = total > 0 && total >= need;
+    $('#pdPickSum').innerHTML = !names.length ? `Pilih warna dulu${p.colors.length > 1 ? ' (boleh lebih dari satu)' : ''}${mn > 1 ? ` · minimal ${mn} pcs, boleh campur warna` : ''}.`
+      : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}${mn > 1 ? ` · minimal ${mn} pcs${already ? ` (sudah ${already} di keranjang)` : ''}` : ''}${!ok ? ` · <span class="short">kurang ${need - total} pcs lagi</span>` : ''}`;
+    $('#addToCart').disabled = $('#buyNow').disabled = !ok;
+    $('#addToCart').textContent = poOf(p, m) ? 'Tambah ke Keranjang (PO)' : 'Tambah ke Keranjang';
+  }
 
   /* ---------- Cart ---------- */
   const saveCart = () => renderCart();
@@ -345,28 +365,32 @@
     return p ? { p, c: p.colors.find((c) => c.name === it.color) } : {};
   };
 
-  function addToCart() {
-    const { product: p, color } = current;
-    const c = p.colors.find((x) => x.name === color);
-    let qty = Math.max(1, parseInt($('#qtyInput').value, 10) || 1);
-    const mode = current.mode || 'alawa';
-    const existing = cart.find((x) => x.id === p.id && x.color === color && modeOf(x) === mode);
-    const already = existing ? existing.qty : 0;
-    if (!poOf(p, mode) && already + qty > c.stock) {
-      qty = c.stock - already;
-      if (qty <= 0) return toast(`Stok ${color} tersisa ${c.stock} pcs`);
-      toast(`Disesuaikan dengan stok tersedia (${c.stock} pcs)`);
-    } else toast(`${p.name} (${color}) ditambahkan`);
-    if (existing) existing.qty += qty; else cart.push({ id: p.id, color, qty, mode });
+  function addToCart(buy) {
+    const p = current.product, mode = current.mode || 'alawa';
+    const names = Object.keys(current.sel); if (!names.length) return toast('Pilih warna dulu');
+    let cut = false, added = 0;
+    names.forEach((color) => {
+      const c = p.colors.find((x) => x.name === color); let qty = current.sel[color];
+      const existing = cart.find((x) => x.id === p.id && x.color === color && modeOf(x) === mode);
+      const already = existing ? existing.qty : 0;
+      if (!poOf(p, mode) && already + qty > c.stock) { qty = c.stock - already; cut = true; }
+      if (qty <= 0) return;
+      added += qty;
+      if (existing) existing.qty += qty; else cart.push({ id: p.id, color, qty, mode });
+    });
+    if (!added) return toast('Stok warna yang dipilih sudah habis di keranjang');
+    toast(cut ? 'Sebagian jumlah disesuaikan dengan stok tersedia' : `${added} pcs ${p.name} (${names.length} warna) ditambahkan`);
     saveCart();
-    closeModal();
+    hideProduct();
+    if (history.state && history.state.pd) history.back();
+    if (buy === true) { openCart(); if (!shortOf().length) cartStep(2); }
   }
 
   function renderCart() {
     // Bersihkan item yang produknya tak ada lagi
     cart = cart.filter((it) => findVariant(it).c);
     const count = cart.reduce((s, it) => s + it.qty, 0);
-    $('#cartCount').textContent = count;
+    $('#cartCount').textContent = count; if ($('#pdTopCount')) $('#pdTopCount').textContent = count;
     let total = 0;
     $('#cartItems').innerHTML = cart.length ? cart.map((it, i) => {
       const { p, c } = findVariant(it);
@@ -713,13 +737,35 @@
     $('#productModal').addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) return closeModal();
       const sw = e.target.closest('[data-pick]');
-      if (sw) { current.color = sw.dataset.pick; renderProductColor(); }
+      if (sw) {
+        const n = sw.dataset.pick, p = current.product, c = p.colors.find((x) => x.name === n);
+        if (current.sel[n] && current.color === n) delete current.sel[n];
+        else if (!current.sel[n]) { if (c.stock <= 0 && !poOf(p, current.mode || 'alawa')) { current.color = n; renderProductColor(); return toast(`Warna ${n} sedang habis`); } current.sel[n] = 1; }
+        current.color = n; renderProductColor(); return;
+      }
+      const inc = e.target.closest('[data-pinc]'), dec = e.target.closest('[data-pdec]'), rm = e.target.closest('[data-prm]');
+      if (inc || dec || rm) {
+        const n = (inc || dec || rm).dataset[inc ? 'pinc' : dec ? 'pdec' : 'prm'], c = current.product.colors.find((x) => x.name === n);
+        if (inc) current.sel[n] = Math.min(pickMax(current.product, c), current.sel[n] + 1);
+        if (dec) { current.sel[n]--; if (current.sel[n] <= 0) delete current.sel[n]; }
+        if (rm) delete current.sel[n];
+        return renderProductColor();
+      }
+      if (e.target.closest('#pdTopCart')) { closeModal(); return openCart(); }
       const md = e.target.closest('[data-mode]');
       if (md) { current.mode = md.dataset.mode; renderMode(); renderProductColor(); }
     });
     $('#qtyMinus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.max(1, (+i.value || 1) - 1); });
     $('#qtyPlus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.min(+i.max || 99, (+i.value || 1) + 1); });
-    $('#addToCart').addEventListener('click', addToCart);
+    $('#addToCart').addEventListener('click', () => addToCart(false));
+    $('#buyNow').addEventListener('click', () => addToCart(true));
+    $('#pdPick').addEventListener('change', (e) => {
+      const n = e.target.dataset.pq; if (!n) return;
+      const c = current.product.colors.find((x) => x.name === n), v = Math.floor(+e.target.value || 0);
+      if (v <= 0) delete current.sel[n]; else current.sel[n] = Math.min(pickMax(current.product, c), v);
+      if (v > pickMax(current.product, c)) toast(`Stok ${n} tersedia ${c.stock} pcs`);
+      renderProductColor();
+    });
     $('#pdPrev').addEventListener('click', () => galGo(galIdx - 1));
     $('#pdNext').addEventListener('click', () => galGo(galIdx + 1));
     $('#pdThumbs').addEventListener('click', (e) => { const t = e.target.closest('[data-g]'); if (t) galGo(+t.dataset.g); });

@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261221062317" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261221062317" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261221065134" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261221065134" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -246,7 +246,7 @@
   <div class="modal" id="productModal" hidden>
     <div class="modal-backdrop" data-close></div>
     <div class="modal-dialog product-dialog" role="dialog" aria-modal="true">
-      <button class="modal-close" data-close aria-label="Tutup">×</button>
+      <div class="pd-topbar"><button type="button" class="pd-back" data-close aria-label="Kembali ke katalog">← <span>Kembali</span></button><b id="pdTopName"></b><button type="button" class="pd-topcart" id="pdTopCart" aria-label="Buka keranjang">Keranjang <span id="pdTopCount">0</span></button></div>
       <div class="pd-media">
         <div class="pd-stage" id="pdStage"></div>
         <button class="pd-nav prev" type="button" id="pdPrev" aria-label="Sebelumnya">‹</button>
@@ -268,13 +268,15 @@
         </dl>
         <p class="pd-label">Warna: <strong id="pdColorName"></strong> <span id="pdStock" class="badge"></span></p>
         <div class="swatches lg" id="pdSwatches"></div>
-        <div class="qty-row">
+        <div class="pd-pick" id="pdPick"></div>
+        <p class="pd-pick-sum" id="pdPickSum"></p>
+        <div class="pd-actions"><button type="button" class="btn btn-ghost" id="addToCart" disabled>Tambah ke Keranjang</button><button type="button" class="btn btn-primary" id="buyNow" disabled>Beli Sekarang</button></div>
+        <div class="qty-row" hidden>
           <div class="qty">
             <button type="button" id="qtyMinus">−</button>
             <input type="number" id="qtyInput" value="1" min="1" />
             <button type="button" id="qtyPlus">+</button>
           </div>
-          <button class="btn btn-primary" id="addToCart">Tambah ke Keranjang</button>
         </div>
         <div class="pd-nonlabel" id="pdNonLabel" hidden></div>
       </div>
@@ -461,14 +463,14 @@
 
 </div>
 
-  <script src="js/config.js?v=20261221062317"></script>
-  <script src="js/db.js?v=20261221062317"></script>
-  <script src="js/cloud.js?v=20261221062317"></script>
-  <script src="js/xlsx.js?v=20261221062317"></script>
-  <script src="js/colors.js?v=20261221062317"></script>
-  <script src="js/charts.js?v=20261221062317"></script>
-  <script src="js/shop.js?v=20261221062317"></script>
-  <script src="js/admin.js?v=20261221062317"></script>
-  <script src="js/app.js?v=20261221062317"></script>
+  <script src="js/config.js?v=20261221065134"></script>
+  <script src="js/db.js?v=20261221065134"></script>
+  <script src="js/cloud.js?v=20261221065134"></script>
+  <script src="js/xlsx.js?v=20261221065134"></script>
+  <script src="js/colors.js?v=20261221065134"></script>
+  <script src="js/charts.js?v=20261221065134"></script>
+  <script src="js/shop.js?v=20261221065134"></script>
+  <script src="js/admin.js?v=20261221065134"></script>
+  <script src="js/app.js?v=20261221065134"></script>
 </body>
 </html>
