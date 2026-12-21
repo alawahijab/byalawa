@@ -1310,7 +1310,7 @@
     const list = filteredProducts();
     $('#productTable').innerHTML = `
       <table class="table">
-        <thead><tr><th>Produk</th><th>Kategori</th>${canSupplier ? '<th>Supplier</th>' : ''}<th class="num">Harga jual</th><th class="num">Harga reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
+        <thead><tr><th>Produk</th><th>Kategori</th>${canSupplier ? '<th>Supplier</th>' : ''}<th class="num">Harga jual</th><th class="num">Reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
         <tbody>${list.map((p) => {
           const t = DB.totalStock(p);
           const worst = p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
@@ -1318,8 +1318,8 @@
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
             ${canSupplier ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
-            <td class="num">${(p.sellRetail !== undefined ? p.sellRetail : p.sellAlawa !== false && !p.noRetail) ? rupiah(p.price) + (p.sellAlawa !== false && p.resellerPrice ? `<br><small class="muted">Reseller ${rupiah(p.resellerPrice)} · min ${p.resellerMin || 1}</small>` : '') : p.sellAlawa !== false ? `<span class="muted">tanpa ecer</span><br><small class="muted">Reseller ${rupiah(p.resellerPrice)}<br>min ${p.resellerMin || 1} pcs</small>` : '<span class="muted">tanpa ecer</span>'}${p.sellAlawa !== false && p.minOrder > 1 ? `<br><small class="muted">min beli ${p.minOrder} pcs</small>` : ''}${p.privateLabel ? `<br><small class="muted">Private label ${rupiah(p.plPrice)}<br>min ${p.plMin} pcs</small>` : ''}${p.nonLabel ? `<br><small class="muted">Non label ${p.nonLabelPrice ? rupiah(p.nonLabelPrice) + '<br>min ' + (p.nonLabelMin || 1) + ' pcs' : ''}</small>` : ''}</td>
-            <td class="num">${p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1} pcs</small>` : '<span class="muted">-</span>'}</td>
+            <td class="num">${(p.sellRetail !== undefined ? p.sellRetail : p.sellAlawa !== false && !p.noRetail) ? rupiah(p.price) + (p.minOrder > 1 ? `<br><small class="muted">min ${p.minOrder}</small>` : '') : '<span class="muted">-</span>'}${p.privateLabel ? `<br><small class="muted nw">Label ${rupiah(p.plPrice)} · min ${p.plMin}</small>` : ''}${p.nonLabel && p.nonLabelPrice ? `<br><small class="muted nw">Non label ${rupiah(p.nonLabelPrice)} · min ${p.nonLabelMin || 1}</small>` : ''}</td>
+            <td class="num">${p.sellAlawa !== false && p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1}</small>` : '<span class="muted">-</span>'}</td>
             <td><div class="dots" title="${esc(p.colors.map((c) => `${c.name}: ${c.stock}`).join(', '))}">${p.colors.slice(0, 5).map((c) => `<span class="dot" style="background:${esc(c.hex)}"></span>`).join('')}${p.colors.length > 5 ? `<span class="dot-more">+${p.colors.length - 5}</span>` : ''}</div><small class="muted">${p.colors.length} warna</small></td>
             <td class="num">${t}</td>
             <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
