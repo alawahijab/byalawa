@@ -991,16 +991,18 @@
   const INV_W = 241, INV_H = 140; // mm: kertas continuous form 9,5 x 5,5 inci (surat jalan / nota rangkap 3)
   function invoiceForm(o) {
     const edit = canEditOrder && o.status !== 'Batal';
-    const extras = (o.extras || []).map((x) => ({ ...x }));
+    const pcs = o.items.reduce((a, i) => a + i.qty, 0);
+    const extras = (o.extras || []).map((x) => ({ label: x.label, amount: x.per ? x.unit : x.amount, per: !!x.per }));
     const sub = subtotal(o);
     const row = (x, i) => `<div class="inv-extra" data-i="${i}">
         <input class="input" data-k="label" value="${esc(x.label || '')}" placeholder="Keterangan, mis. Jasa jahit label" ${edit ? '' : 'disabled'} />
         <input class="input" type="number" min="0" data-k="amount" value="${x.amount || ''}" placeholder="Harga" ${edit ? '' : 'disabled'} />
+        <label class="check inv-per" title="Harga dikali jumlah barang (${pcs} pcs)"><input type="checkbox" data-k="per" ${x.per ? 'checked' : ''} ${edit ? '' : 'disabled'} /> per pcs</label>
         ${edit ? `<button type="button" class="btn btn-ghost btn-sm" data-del="${i}" title="Hapus baris">×</button>` : ''}</div>`;
     const dlg = openModal({
       title: `Siapkan invoice ${esc(o.code)}`,
       body: `<form class="form" id="invForm">
-          <p class="muted" style="margin:0">${esc(o.customer)} · ${o.items.reduce((a, i) => a + i.qty, 0)} pcs · subtotal barang <b>${rupiah(sub)}</b></p>
+          <p class="muted" style="margin:0">${esc(o.customer)} · ${pcs} pcs · subtotal barang <b>${rupiah(sub)}</b></p>
           <div class="form-grid">
             <label class="field">Ongkir (Rp)<input class="input" type="number" min="0" name="shipping" value="${o.shipping || ''}" placeholder="0" ${edit ? '' : 'disabled'} /></label>
             <label class="field">Diskon (Rp)<input class="input" type="number" min="0" name="discount" value="${o.discount || ''}" placeholder="0" ${edit ? '' : 'disabled'} /></label>
@@ -1008,7 +1010,7 @@
           <div class="field">Biaya lain (jasa, packing, label, dll.)
             <div id="invExtras"></div>
             ${edit ? '<button type="button" class="btn btn-ghost btn-sm" id="invAdd" style="justify-self:start">+ Tambah biaya</button>' : ''}
-            <span class="field-hint">Keterangan ditulis persis seperti yang kamu ketik di invoice.</span>
+            <span class="field-hint">Keterangan ditulis persis seperti yang kamu ketik di invoice. Centang <b>per pcs</b> bila harganya per barang: otomatis dikali ${pcs} pcs.</span>
           </div>
           <label class="field">Catatan di invoice (opsional)<textarea class="input" name="invNote" rows="2" placeholder="mis. Transfer ke BCA a.n. ..." ${edit ? '' : 'disabled'}>${esc(o.invNote || '')}</textarea></label>
           <div class="summary-box" id="invSum"></div>
@@ -1016,46 +1018,74 @@
         </form>`,
       foot: `<button class="btn btn-ghost" data-close>Batal</button><span style="flex:1"></span>
         ${edit ? '<button class="btn btn-ghost" id="invSave">Simpan</button>' : ''}
-        <button class="btn btn-primary" id="invPrint">${edit ? 'Simpan & ' : ''}Cetak / PDF</button>`
+        <button class="btn btn-primary" id="invPrint">${edit ? 'Simpan & ' : ''}Lihat preview</button>`
     });
     const form = $('#invForm', dlg), box = $('#invExtras', dlg);
     const draw = () => { box.innerHTML = extras.map(row).join(''); sum(); };
     const vals = () => {
       const ship = +form.shipping.value || 0, disc = +form.discount.value || 0;
-      const ex = extras.filter((x) => (x.label || '').trim() && +x.amount).map((x) => ({ label: x.label.trim(), amount: +x.amount }));
+      const ex = extras.filter((x) => (x.label || '').trim() && +x.amount).map((x) => x.per
+        ? { label: x.label.trim(), amount: +x.amount * pcs, unit: +x.amount, qty: pcs, per: true }
+        : { label: x.label.trim(), amount: +x.amount });
       return { ship, disc, ex, total: sub - disc + ship + ex.reduce((a, x) => a + x.amount, 0), note: form.invNote.value.trim() };
     };
     const sum = () => { const v = vals();
       $('#invSum', dlg).innerHTML = `<div><span>Subtotal barang</span><span>${rupiah(sub)}</span></div>
         ${v.disc ? `<div><span>Diskon</span><span>− ${rupiah(v.disc)}</span></div>` : ''}
-        ${v.ex.map((x) => `<div><span>${esc(x.label)}</span><span>${rupiah(x.amount)}</span></div>`).join('')}
+        ${v.ex.map((x) => `<div><span>${esc(x.label)}${x.per ? ` <small class="muted">(${x.qty} pcs × ${rupiah(x.unit)})</small>` : ''}</span><span>${rupiah(x.amount)}</span></div>`).join('')}
         <div><span>Ongkir</span><span>${rupiah(v.ship)}</span></div>
         <div class="big"><span>Total</span><span>${rupiah(v.total)}</span></div>`; };
-    box.addEventListener('input', (e) => { const r = e.target.closest('[data-i]'); if (!r) return; extras[+r.dataset.i][e.target.dataset.k] = e.target.value; sum(); });
+    const onRow = (e) => { const r = e.target.closest('[data-i]'); if (!r) return; const k = e.target.dataset.k; extras[+r.dataset.i][k] = k === 'per' ? e.target.checked : e.target.value; sum(); };
+    box.addEventListener('input', onRow); box.addEventListener('change', onRow);
     box.addEventListener('click', (e) => { const d = e.target.closest('[data-del]'); if (d) { extras.splice(+d.dataset.del, 1); draw(); } });
     form.addEventListener('input', (e) => { if (!e.target.closest('#invExtras')) sum(); });
-    const add = $('#invAdd', dlg); if (add) add.onclick = () => { extras.push({ label: '', amount: '' }); draw(); $('.inv-extra:last-child [data-k=label]', box).focus(); };
+    const add = $('#invAdd', dlg); if (add) add.onclick = () => { extras.push({ label: '', amount: '', per: true }); draw(); $('.inv-extra:last-child [data-k=label]', box).focus(); };
     const commit = () => {
       if (!edit) return true;
       const v = vals();
       const changed = v.ship !== (o.shipping || 0) || v.disc !== (o.discount || 0) || JSON.stringify(v.ex) !== JSON.stringify(o.extras || []) || v.note !== (o.invNote || '');
       if (changed) {
-        logAct('order', `Mengatur invoice ${o.code} (${o.customer}): ongkir ${rupiah(v.ship)}${v.disc ? ' · diskon ' + rupiah(v.disc) : ''}${v.ex.map((x) => ` · ${x.label} ${rupiah(x.amount)}`).join('')} · total ${rupiah(o.total)} → ${rupiah(v.total)}`);
+        logAct('order', `Mengatur invoice ${o.code} (${o.customer}): ongkir ${rupiah(v.ship)}${v.disc ? ' · diskon ' + rupiah(v.disc) : ''}${v.ex.map((x) => ` · ${x.label} ${rupiah(x.amount)}${x.per ? ` (${x.qty} × ${rupiah(x.unit)})` : ''}`).join('')} · total ${rupiah(o.total)} → ${rupiah(v.total)}`);
         Object.assign(o, { shipping: v.ship, discount: v.disc, extras: v.ex, invNote: v.note, total: v.total });
         save();
       }
       return true;
     };
     const s1 = $('#invSave', dlg); if (s1) s1.onclick = () => { commit(); toast('Invoice disimpan'); closeModal(); render(); };
-    $('#invPrint', dlg).onclick = () => { commit(); printInvoice(o); closeModal(); render(); };
+    $('#invPrint', dlg).onclick = () => { commit(); closeModal(); render(); invoicePreview(o); };
     draw();
   }
+  function invoicePreview(o) {
+    const dlg = openModal({
+      title: `Preview invoice ${esc(o.code)}`, wide: true,
+      body: `<div class="inv-preview" id="invPrev"><iframe title="Preview invoice" id="invFrame"></iframe></div>
+        <p class="field-hint" style="margin:8px 0 0;text-align:center">Ukuran asli ${INV_W / 10} × ${INV_H / 10} cm. Untuk PDF, pilih <b>Simpan sebagai PDF</b> di jendela cetak.</p>`,
+      foot: `<button class="btn btn-ghost" id="invBack">← Ubah</button><span style="flex:1"></span><button class="btn btn-primary" id="invGo">Cetak / PDF</button>`
+    });
+    const wrap = $('#invPrev', dlg), fr = $('#invFrame', dlg);
+    const PXW = Math.round(INV_W / 25.4 * 96), PXH = Math.round(INV_H / 25.4 * 96); // ukuran kertas dalam piksel layar
+    fr.style.width = PXW + 'px'; fr.style.height = PXH + 'px';
+    fr.srcdoc = invoiceHtml(o, true);
+    const fit = () => { const k = Math.min(1, (wrap.clientWidth - 2) / PXW); fr.style.transform = `scale(${k})`; wrap.style.height = Math.ceil(PXH * k) + 'px'; };
+    requestAnimationFrame(fit); window.addEventListener('resize', fit);
+    $('#invBack', dlg).onclick = () => { window.removeEventListener('resize', fit); closeModal(); invoiceForm(o); };
+    $('#invGo', dlg).onclick = () => printInvoice(o);
+  }
   function printInvoice(o) {
+    const html = invoiceHtml(o);
+    const fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(fr);
+    fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+    setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.parentNode && fr.parentNode.removeChild(fr), 1500); }, 250);
+  }
+  function invoiceHtml(o, preview) {
     const s = D().settings, sub = subtotal(o);
     const rows = o.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="n">${it.qty}</td><td class="n">${rupiah(it.price)}</td><td class="n">${rupiah(it.qty * it.price)}</td></tr>`).join('');
     const tot = [['Subtotal', rupiah(sub)], ...(o.discount ? [['Diskon', '− ' + rupiah(o.discount)]] : []),
-      ...(o.extras || []).map((x) => [esc(x.label), rupiah(x.amount)]), ['Ongkir', rupiah(o.shipping || 0)]];
-    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Invoice ${esc(o.code)}</title><style>
+      ...(o.extras || []).map((x) => [esc(x.label) + (x.per ? ` <small>(${x.qty} pcs × ${rupiah(x.unit)})</small>` : ''), rupiah(x.amount)]), ['Ongkir', rupiah(o.shipping || 0)]];
+    return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Invoice ${esc(o.code)}</title><style>
+      ${preview ? `html { background: #fff; } body { padding: 7mm 9mm; }` : ''}
       @page { size: ${INV_W}mm ${INV_H}mm; margin: 7mm 9mm; }
       * { box-sizing: border-box; } body { margin: 0; font: 9.5pt/1.35 Arial, Helvetica, sans-serif; color: #000; }
       .top { display: flex; justify-content: space-between; gap: 10mm; border-bottom: 1.2pt solid #000; padding-bottom: 2mm; margin-bottom: 2mm; }
@@ -1078,11 +1108,6 @@
           <div class="sign"><div>Penerima<span></span></div><div>Hormat kami<span></span></div></div></div>
         <table class="tot">${tot.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('')}<tr class="g"><td>Total</td><td class="n">${rupiah(o.total)}</td></tr></table></div>
     </body></html>`;
-    const fr = document.createElement('iframe');
-    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    document.body.appendChild(fr);
-    fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-    setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.parentNode && fr.parentNode.removeChild(fr), 1500); }, 250);
   }
 
   ACTIONS.viewOrder = ({ id }) => {
@@ -1105,7 +1130,7 @@
             <tfoot>
               <tr><td colspan="4">Subtotal</td><td class="num">${rupiah(sub)}</td></tr>
               ${o.discount ? `<tr><td colspan="4">Diskon</td><td class="num">− ${rupiah(o.discount)}</td></tr>` : ''}
-              ${(o.extras || []).map((x) => `<tr><td colspan="4">${esc(x.label)}</td><td class="num">${rupiah(x.amount)}</td></tr>`).join('')}
+              ${(o.extras || []).map((x) => `<tr><td colspan="4">${esc(x.label)}${x.per ? ` <small class="muted">(${x.qty} pcs × ${rupiah(x.unit)})</small>` : ''}</td><td class="num">${rupiah(x.amount)}</td></tr>`).join('')}
               <tr><td colspan="4">Ongkir</td><td class="num">${rupiah(o.shipping)}</td></tr>
               <tr><td colspan="4">Total</td><td class="num">${rupiah(o.total)}</td></tr>
             </tfoot>
