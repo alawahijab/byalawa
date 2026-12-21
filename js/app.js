@@ -95,6 +95,9 @@
       p.type = p.type === 'password' ? 'text' : 'password';
       e.target.textContent = p.type === 'password' ? 'Lihat' : 'Tutup';
     });
+    // preview di localhost / file: database online sengaja tidak dipakai
+    const cfg = window.ALAWA_CLOUD || {}, isLocal = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) || location.protocol === 'file:';
+    if (cfg.enabled && isLocal && localStorage.getItem('alawa_cloud_test') !== '1') $('#localNote').hidden = false;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       const btn = $('#loginBtn');
