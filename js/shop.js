@@ -439,16 +439,30 @@
     $('#cartStep1').hidden = n !== 1;
     $('#checkoutForm').hidden = n !== 2;
     $('#cartBack').hidden = n !== 2;
-    $('#cartTitle').textContent = n === 2 ? 'Data Pemesan' : 'Keranjang Belanja';
+    $('#cartTitle').textContent = n === 2 ? 'Checkout' : 'Keranjang Belanja';
+    $('#cartDrawer').classList.toggle('co-page', n === 2);
     if (n !== 2) return;
     let total = 0, pcs = 0;
-    const lines = cart.map((it) => {
-      const { p } = findVariant(it), sub = unitPrice(p, modeOf(it)) * it.qty;
-      total += sub; pcs += it.qty;
-      return `<div class="co-line"><span>${esc(itemName(p, modeOf(it)))} — ${esc(it.color)} ×${it.qty}</span><b>${rupiah(sub)}</b></div>`;
-    }).join('');
+    // ringkas: 1 baris per produk + jenis (bukan per warna)
+    const groups = new Map();
+    cart.forEach((it) => {
+      const { p } = findVariant(it), m = modeOf(it), k = p.id + '|' + m;
+      const g = groups.get(k) || { p, m, qty: 0, sub: 0, colors: [] };
+      g.qty += it.qty; g.sub += unitPrice(p, m) * it.qty; g.colors.push(it.color);
+      groups.set(k, g); total += unitPrice(p, m) * it.qty; pcs += it.qty;
+    });
+    const lines = [...groups.values()].map((g) => `<div class="co-item">
+        <img src="${img(g.p, g.colors[0])}" alt="" />
+        <div><b>${esc(g.p.name)}</b>
+          <small>${esc(MODE_LABEL[g.m])}${poOf(g.p, g.m) ? ` · PO ${poOf(g.p, g.m)} hari` : ''}</small>
+          <small>${g.colors.length} warna · Jumlah: ${g.qty}</small></div>
+        <span>${rupiah(g.sub)}</span></div>`).join('');
     const min = catalog.settings.freeShipMin || 0;
-    $('#coSummary').innerHTML = lines + `<button type="button" class="link-btn co-edit" id="coEdit">Ubah pesanan</button>`;
+    $('#coSummary').innerHTML = `<div class="co-items">${lines}</div>
+      <button type="button" class="link-btn co-edit" id="coEdit">Ubah pesanan</button>
+      <div class="co-row"><span>Subtotal · ${pcs} barang</span><span>${rupiah(total)}</span></div>
+      <div class="co-row"><span>Pengiriman</span><span>${min && pcs >= min ? 'Gratis' : 'dikonfirmasi admin'}</span></div>
+      <div class="co-row co-grand"><span>Total Pembayaran</span><b>${rupiah(total)}</b></div>`;
     $('#coTotal').textContent = rupiah(total) + (min && pcs >= min ? ' · gratis ongkir' : '');
     const pays = payList(), form = $('#checkoutForm');
     const keep = form.pay ? (form.querySelector('[name=pay]:checked') || {}).value : '';
@@ -458,8 +472,16 @@
         <span class="pay-badge">${PAY_BADGE[m.kind] || 'BAYAR'}</span>
         <span><b>${esc(m.name)}</b><small>${esc(m.info || '')}</small></span>
       </label>`).join('');
+    syncPay();
     $('#checkoutForm .drawer-body').scrollTop = 0;
     setTimeout(() => form.name.focus(), 60);
+  }
+
+  function syncPay() {
+    const r = $('#checkoutForm').querySelector('[name=pay]:checked');
+    const m = r && payList().find((x) => x.key === r.value);
+    $('#payPickName').textContent = m ? m.name : 'Pilih metode';
+    $('#payPickBadge').textContent = m ? (PAY_BADGE[m.kind] || 'BAYAR') : '';
   }
 
   /* Petunjuk bayar di popup setelah pesan */
@@ -785,6 +807,8 @@
         return cart.length && cartStep(2);
       }
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
+      if (e.target.closest('#payPick')) { $('#payPop').hidden = false; return; }
+      if (e.target.closest('[data-pay-close]') || e.target.id === 'payPop') { $('#payPop').hidden = true; syncPay(); return; }
       const po = e.target.closest('.pay-opt'); if (po) document.querySelectorAll('.pay-opt').forEach((x) => x.classList.toggle('on', x === po));
       const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), rm = e.target.closest('[data-remove]');
       if (inc) { const it = cart[inc.dataset.inc]; const { p, c } = findVariant(it); if (it.qty < c.stock || poOf(p, modeOf(it))) it.qty++; saveCart(); }

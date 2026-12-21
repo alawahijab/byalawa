@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261221072956" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261221072956" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261221073425" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261221073425" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -311,7 +311,8 @@
       <form id="checkoutForm" class="cart-step" hidden>
         <div class="drawer-body co-body">
           <div class="co-summary" id="coSummary"></div>
-          <h4 class="co-title">Data penerima</h4>
+          <div class="co-main">
+          <h4 class="co-title">Detail Penerima</h4>
           <div class="form compact">
             <input name="name" placeholder="Nama penerima" required autocomplete="off" />
             <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" autocomplete="off" />
@@ -320,8 +321,16 @@
             <select name="admin" id="adminSelect"></select>
           </div>
           <div id="paySection">
-            <h4 class="co-title">Metode pembayaran</h4>
-            <div class="pay-list" id="payList"></div>
+            <h4 class="co-title">Metode Pembayaran</h4>
+            <button type="button" class="pay-pick" id="payPick"><span class="pay-badge" id="payPickBadge">QRIS</span><span id="payPickName">Pilih metode</span><span class="pay-chev">›</span></button>
+            <div class="pay-pop" id="payPop" hidden>
+              <div class="pay-pop-card">
+                <div class="pay-pop-head"><b>Metode Pembayaran</b><button type="button" class="pay-pop-x" data-pay-close aria-label="Tutup">×</button></div>
+                <div class="pay-list" id="payList"></div>
+                <button type="button" class="btn btn-primary btn-block" data-pay-close>Konfirmasi</button>
+              </div>
+            </div>
+          </div>
           </div>
         </div>
         <div class="drawer-foot">
@@ -469,14 +478,14 @@
 
 </div>
 
-  <script src="js/config.js?v=20261221072956"></script>
-  <script src="js/db.js?v=20261221072956"></script>
-  <script src="js/cloud.js?v=20261221072956"></script>
-  <script src="js/xlsx.js?v=20261221072956"></script>
-  <script src="js/colors.js?v=20261221072956"></script>
-  <script src="js/charts.js?v=20261221072956"></script>
-  <script src="js/shop.js?v=20261221072956"></script>
-  <script src="js/admin.js?v=20261221072956"></script>
-  <script src="js/app.js?v=20261221072956"></script>
+  <script src="js/config.js?v=20261221073425"></script>
+  <script src="js/db.js?v=20261221073425"></script>
+  <script src="js/cloud.js?v=20261221073425"></script>
+  <script src="js/xlsx.js?v=20261221073425"></script>
+  <script src="js/colors.js?v=20261221073425"></script>
+  <script src="js/charts.js?v=20261221073425"></script>
+  <script src="js/shop.js?v=20261221073425"></script>
+  <script src="js/admin.js?v=20261221073425"></script>
+  <script src="js/app.js?v=20261221073425"></script>
 </body>
 </html>
