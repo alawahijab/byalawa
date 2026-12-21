@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261221022909" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261221022909" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261221023801" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261221023801" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -248,7 +248,12 @@
     <div class="modal-backdrop" data-close></div>
     <div class="modal-dialog product-dialog" role="dialog" aria-modal="true">
       <button class="modal-close" data-close aria-label="Tutup">×</button>
-      <div class="pd-media"><img id="pdImage" alt="" /></div>
+      <div class="pd-media">
+        <div class="pd-stage" id="pdStage"></div>
+        <button class="pd-nav prev" type="button" id="pdPrev" aria-label="Sebelumnya">‹</button>
+        <button class="pd-nav next" type="button" id="pdNext" aria-label="Berikutnya">›</button>
+        <div class="pd-thumbs" id="pdThumbs"></div>
+      </div>
       <div class="pd-info">
         <p class="eyebrow" id="pdCategory"></p>
         <h2 id="pdName"></h2>
@@ -454,14 +459,14 @@
 
 </div>
 
-  <script src="js/config.js?v=20261221022909"></script>
-  <script src="js/db.js?v=20261221022909"></script>
-  <script src="js/cloud.js?v=20261221022909"></script>
-  <script src="js/xlsx.js?v=20261221022909"></script>
-  <script src="js/colors.js?v=20261221022909"></script>
-  <script src="js/charts.js?v=20261221022909"></script>
-  <script src="js/shop.js?v=20261221022909"></script>
-  <script src="js/admin.js?v=20261221022909"></script>
-  <script src="js/app.js?v=20261221022909"></script>
+  <script src="js/config.js?v=20261221023801"></script>
+  <script src="js/db.js?v=20261221023801"></script>
+  <script src="js/cloud.js?v=20261221023801"></script>
+  <script src="js/xlsx.js?v=20261221023801"></script>
+  <script src="js/colors.js?v=20261221023801"></script>
+  <script src="js/charts.js?v=20261221023801"></script>
+  <script src="js/shop.js?v=20261221023801"></script>
+  <script src="js/admin.js?v=20261221023801"></script>
+  <script src="js/app.js?v=20261221023801"></script>
 </body>
 </html>

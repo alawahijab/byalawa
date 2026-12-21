@@ -218,16 +218,58 @@
     $('#pdSize').textContent = p.size || '-';
     $('#pdSku').textContent = p.sku || '-';
     $('#qtyInput').value = 1;
+    galKey = '';
     renderProductColor();
     $('#productModal').hidden = false;
     document.body.style.overflow = 'hidden';
   }
 
+  /* Galeri produk: foto warna terpilih (bila ada) + semua foto & video dari dashboard */
+  const ytId = (u) => (String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || [])[1] || '';
+  function gallery(p, color) {
+    const c = p.colors.find((x) => x.name === color);
+    const list = (p.media || []).filter((m) => m && m.src && (m.t !== 'yt' || ytId(m.src)));
+    if (c && c.image && !list.some((m) => m.src === c.image)) list.unshift({ t: 'img', src: c.image });
+    else if (c && c.image) list.unshift(...list.splice(list.findIndex((m) => m.src === c.image), 1));
+    if (!list.length) list.push({ t: 'img', src: img(p, color) });
+    else if (!c?.image && p.image) { const k = list.findIndex((m) => m.src === p.image); if (k > 0) list.unshift(...list.splice(k, 1)); }
+    return list;
+  }
+  let gal = [], galKey = '';
+  function renderGallery(p, color) {
+    const key = p.id + '|' + ((p.colors.find((x) => x.name === color) || {}).image || '');
+    if (key === galKey) return; galKey = key;
+    gal = gallery(p, color);
+    $('#pdStage').innerHTML = gal.map((m, i) => `<div class="pd-slide" data-i="${i}">${
+      m.t === 'video' ? `<video src="${esc(m.src)}" controls playsinline preload="metadata"></video>`
+      : m.t === 'yt' ? `<iframe src="https://www.youtube-nocookie.com/embed/${ytId(m.src)}?rel=0" title="Video ${esc(p.name)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
+      : `<img src="${esc(m.src)}" alt="${esc(p.name)} — foto ${i + 1}" ${i ? 'loading="lazy"' : ''} />`}</div>`).join('');
+    $('#pdThumbs').hidden = gal.length < 2;
+    $('#pdThumbs').innerHTML = gal.length < 2 ? '' : gal.map((m, i) => `<button type="button" class="pd-thumb ${i ? '' : 'on'}" data-g="${i}" aria-label="Media ${i + 1}">${
+      m.t === 'yt' ? `<img src="https://i.ytimg.com/vi/${ytId(m.src)}/default.jpg" alt="" /><span class="play">▶</span>`
+      : m.t === 'video' ? `<video src="${esc(m.src)}#t=0.5" muted playsinline preload="metadata"></video><span class="play">▶</span>`
+      : `<img src="${esc(m.src)}" alt="" loading="lazy" />`}</button>`).join('');
+    $('#pdStage').scrollLeft = 0; galIdx = 0; galNav();
+  }
+  let galIdx = 0;
+  const galNav = () => {
+    $('#pdPrev').hidden = gal.length < 2 || galIdx === 0;
+    $('#pdNext').hidden = gal.length < 2 || galIdx >= gal.length - 1;
+    document.querySelectorAll('.pd-thumb').forEach((t) => t.classList.toggle('on', +t.dataset.g === galIdx));
+  };
+  const galGo = (i) => {
+    i = Math.max(0, Math.min(gal.length - 1, i));
+    const st = $('#pdStage'); st.scrollTo({ left: st.clientWidth * i, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    galIdx = i; galNav();
+    st.querySelectorAll('video').forEach((v, k) => { if (+v.closest('.pd-slide').dataset.i !== i) v.pause(); });
+    const th = document.querySelector(`.pd-thumb[data-g="${i}"]`); if (th) th.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  };
+  const stopMedia = () => { document.querySelectorAll('#pdStage video').forEach((v) => v.pause()); $('#pdStage').querySelectorAll('iframe').forEach((f) => { f.src = f.src; }); };
+
   function renderProductColor() {
     const { product: p, color } = current;
     const c = p.colors.find((x) => x.name === color);
-    $('#pdImage').src = img(p, color);
-    $('#pdImage').alt = `${p.name} — ${color}`;
+    renderGallery(p, color);
     $('#pdColorName').textContent = color;
     const st = status(c.stock, p.minStock);
     const label = st.key === 'out' ? 'Habis' : st.key === 'low' ? `Sisa ${c.stock} pcs` : `Stok ${c.stock} pcs`;
@@ -250,7 +292,7 @@
     }
   }
 
-  function closeModal() { $('#productModal').hidden = true; document.body.style.overflow = ''; }
+  function closeModal() { if (!$('#productModal').hidden) stopMedia(); $('#productModal').hidden = true; document.body.style.overflow = ''; }
 
   /* ---------- Cart ---------- */
   const saveCart = () => renderCart();
@@ -629,6 +671,11 @@
     $('#qtyMinus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.max(1, (+i.value || 1) - 1); });
     $('#qtyPlus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.min(+i.max || 99, (+i.value || 1) + 1); });
     $('#addToCart').addEventListener('click', addToCart);
+    $('#pdPrev').addEventListener('click', () => galGo(galIdx - 1));
+    $('#pdNext').addEventListener('click', () => galGo(galIdx + 1));
+    $('#pdThumbs').addEventListener('click', (e) => { const t = e.target.closest('[data-g]'); if (t) galGo(+t.dataset.g); });
+    let galT; $('#pdStage').addEventListener('scroll', () => { clearTimeout(galT); galT = setTimeout(() => { const st = $('#pdStage'); const i = Math.round(st.scrollLeft / (st.clientWidth || 1)); if (i !== galIdx) { galIdx = i; galNav(); st.querySelectorAll('video').forEach((v) => { if (+v.closest('.pd-slide').dataset.i !== i) v.pause(); }); } }, 90); });
+    $('#productModal').addEventListener('keydown', (e) => { if (e.target.matches('input, textarea')) return; if (e.key === 'ArrowLeft') galGo(galIdx - 1); if (e.key === 'ArrowRight') galGo(galIdx + 1); });
 
     $('#cartOpen').addEventListener('click', openCart);
     $('#cartDrawer').addEventListener('click', (e) => {
@@ -659,6 +706,20 @@
 
   /* ---------- Start ---------- */
   const renderAll = () => { renderSettings(); renderFilters(); renderGrid(); renderCart(); };
+  // Tab dibuka lagi setelah lama: ambil katalog terbaru (harga, stok, foto yang baru diubah di dashboard)
+  let loadedAt = Date.now();
+  document.addEventListener('visibilitychange', async () => {
+    if (document.hidden || source !== 'json' || Date.now() - loadedAt < 60000) return;
+    loadedAt = Date.now();
+    try {
+      const res = await fetch(base + 'catalog.json', { cache: 'no-store' });
+      if (!res.ok) return;
+      const fresh = await res.json();
+      if (fresh.generatedAt === catalog.generatedAt) return;
+      catalog = fresh;
+      if ($('#productModal').hidden) renderAll(); else { renderSettings(); renderFilters(); renderGrid(); renderCart(); }
+    } catch (e) { /* offline */ }
+  });
   const ready = load().then(() => {
     renderAll(); bind();
     if (BAD_LINK) {

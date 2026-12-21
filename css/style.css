@@ -215,8 +215,22 @@ select:invalid { color: var(--ink-2); }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(30, 22, 18, .5); animation: fade .2s; }
 .modal-dialog { position: relative; background: #fff; border-radius: 18px; max-width: 920px; width: 100%; max-height: 92vh; overflow: auto; animation: pop .25s; }
 .product-dialog { display: grid; grid-template-columns: 1fr 1fr; }
-.pd-media { background: var(--sand); }
-.pd-media img { width: 100%; height: 100%; object-fit: cover; min-height: 420px; }
+.pd-media { background: var(--sand); position: relative; display: flex; flex-direction: column; min-width: 0; }
+.pd-stage { flex: 1; display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; min-height: 420px; }
+.pd-stage::-webkit-scrollbar { display: none; }
+.pd-slide { flex: 0 0 100%; scroll-snap-align: center; display: grid; place-items: center; background: var(--sand); min-width: 0; }
+.pd-slide img, .pd-slide video { width: 100%; height: 100%; object-fit: cover; display: block; max-height: 640px; }
+.pd-slide video { object-fit: contain; background: #000; }
+.pd-slide iframe { width: 100%; aspect-ratio: 16 / 9; border: 0; background: #000; }
+.pd-nav { position: absolute; top: calc(50% - 40px); width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.9); box-shadow: 0 2px 8px rgba(0,0,0,.12); font-size: 1.4rem; line-height: 1; cursor: pointer; display: grid; place-items: center; color: var(--ink); }
+.pd-nav.prev { left: 12px; } .pd-nav.next { right: 12px; }
+.pd-nav[hidden] { display: none; }
+.pd-thumbs { display: flex; gap: 8px; padding: 10px 12px; overflow-x: auto; background: #fff; border-top: 1px solid var(--line); scrollbar-width: thin; }
+.pd-thumbs[hidden] { display: none; }
+.pd-thumb { position: relative; flex: 0 0 58px; height: 72px; border-radius: 8px; overflow: hidden; border: 2px solid transparent; padding: 0; cursor: pointer; background: var(--sand); }
+.pd-thumb.on { border-color: var(--ink); }
+.pd-thumb img, .pd-thumb video { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; }
+.pd-thumb .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 1.1rem; background: rgba(0,0,0,.25); }
 .pd-info { padding: 36px 32px; display: flex; flex-direction: column; gap: 10px; }
 .pd-info h2 { margin: 0; }
 .pd-price { font-size: 1.4rem; font-weight: 600; margin: 0; }
@@ -297,7 +311,8 @@ select:invalid { color: var(--ink-2); }
   .hero-visual { order: -1; }
   .features { grid-template-columns: 1fr; }
   .footer-inner { grid-template-columns: 1fr; }
-  .pd-media img { min-height: 300px; max-height: 380px; }
+  .pd-stage { min-height: 300px; }
+  .pd-slide img { max-height: 420px; }
   .nav { display: none; position: absolute; top: 72px; left: 0; right: 0; background: var(--cream); flex-direction: column; gap: 0; border-bottom: 1px solid var(--line); }
   .nav.open { display: flex; }
   .nav > a, .nav-link { padding: 14px 20px; border-top: 1px solid var(--line); width: 100%; justify-content: space-between; }

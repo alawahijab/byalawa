@@ -96,6 +96,37 @@
     if (p.key === 'all') return 'Semua periode';
     return `${fmtDate(r[0])} – ${fmtDate(r[1])}`;
   }
+  /* ---------- Media produk (foto & video) ---------- */
+  const mediaLocal = {}; // pratinjau file yang baru diunggah (sebelum GitHub Pages selesai memperbarui)
+  const ytId = (u) => (String(u || '').match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/) || [])[1] || '';
+  const mediaSrc = (src) => mediaLocal[src] || src;
+  const mediaThumb = (m) => m.busy ? '<div class="media-ph"></div>'
+    : m.t === 'img' ? `<img src="${esc(mediaSrc(m.src))}" alt="" />`
+    : m.t === 'yt' ? `<img src="https://i.ytimg.com/vi/${ytId(m.src)}/hqdefault.jpg" alt="" />`
+    : `<video src="${esc(mediaSrc(m.src))}#t=0.5" muted playsinline preload="metadata"></video>`;
+  async function uploadMedia(g, path, b64) {
+    const api = `https://api.github.com/repos/${encodeURIComponent(g.owner)}/${encodeURIComponent(g.repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+    const res = await fetch(api, { method: 'PUT', cache: 'no-store',
+      headers: { Authorization: `Bearer ${g.token}`, Accept: 'application/vnd.github+json' },
+      body: JSON.stringify({ message: `Media produk ${path}`, content: b64, branch: g.branch }) });
+    if (!res.ok) throw new Error(`Upload ke GitHub gagal (${res.status}): ${(await res.json().catch(() => ({}))).message || ''}`);
+    return path;
+  }
+  function promptDlg(title, placeholder) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
+      wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:460px"><div class="modal-head"><h3>${esc(title)}</h3></div>
+        <div class="modal-body"><input class="input" style="width:100%" placeholder="${esc(placeholder)}" /></div>
+        <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Tambah</button></div></div>`;
+      document.body.appendChild(wrap);
+      const inp = wrap.querySelector('input'); setTimeout(() => inp.focus(), 30);
+      const done = (v) => { wrap.remove(); resolve(v); };
+      wrap.querySelector('[data-ok]').onclick = () => done(inp.value);
+      wrap.querySelector('[data-x]').onclick = () => done(null);
+      wrap.querySelector('.modal-backdrop').onclick = () => done(null);
+      inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); done(inp.value); } if (e.key === 'Escape') { e.stopPropagation(); done(null); } };
+    });
+  }
   const ICO_DL = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>';
   function periodControls(p, prefix) {
     return `
@@ -1161,16 +1192,14 @@
             </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>
             <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" name="resellerPrice" value="${p.resellerPrice || ''}" /></label>`}
             <label class="field full">Deskripsi<textarea class="input" name="description" rows="3">${esc(p.description)}</textarea></label>
-            <div class="field full">Foto utama
-              <div class="img-preview">
-                <img id="imgPrev" src="${DB.imageFor(p)}" alt="" />
-                <div style="display:grid;gap:8px;flex:1">
-                  <input class="input" name="image" placeholder="URL gambar (https://… atau images/nama.jpg)" value="${esc(p.image && !p.image.startsWith('data:') ? p.image : '')}" />
-                  <div class="toolbar"><input type="file" accept="image/*" id="imgFile" />
-                  <button type="button" class="btn btn-ghost btn-sm" id="imgClear">Pakai gambar otomatis</button></div>
-                  <span class="field-hint">Tip: simpan foto di folder <b>images/</b> repo lalu isi URL-nya agar data tetap ringan. Upload langsung dikompres otomatis.</span>
-                </div>
+            <div class="field full">Foto &amp; video produk
+              <div class="media-grid" id="mediaGrid"></div>
+              <div class="media-add" id="mediaAdd">
+                <label class="btn btn-ghost btn-sm">+ Foto<input type="file" accept="image/*" multiple hidden id="addPhotos" /></label>
+                <label class="btn btn-ghost btn-sm">+ Video<input type="file" accept="video/mp4,video/webm,video/quicktime" hidden id="addVideo" /></label>
+                <button type="button" class="btn btn-ghost btn-sm" id="addYt">+ Link YouTube</button>
               </div>
+              <span class="field-hint">Boleh banyak foto &amp; video. Klik <b>☆</b> untuk memilih <b>foto sampul</b> yang tampil di katalog; foto &amp; video lain muncul saat produk diklik. Urutan bisa digeser dengan ‹ ›. Video maks. 25 MB.</span>
             </div>
             <div class="field full">Varian warna & stok awal
               <div class="variant-head"><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
@@ -1192,11 +1221,27 @@
 
     const form = $('#prodForm', dlg);
     const vbox = $('#variants', dlg);
-    let uploaded = p.image && p.image.startsWith('data:') ? p.image : '';
+    /* Galeri: [{ t: 'img' | 'video' | 'yt', src }], sampul = p.image */
+    const media = (p.media || []).map((m) => ({ ...m }));
+    if (p.image && !media.some((m) => m.src === p.image)) media.unshift({ t: 'img', src: p.image });
+    let cover = p.image || '';
+    const drawMedia = () => {
+      if (!cover || !media.some((m) => m.t === 'img' && m.src === cover)) cover = (media.find((m) => m.t === 'img') || {}).src || '';
+      const edit = canEditCatalog;
+      $('#mediaGrid', dlg).innerHTML = media.map((m, i) => `<div class="media-tile ${m.src === cover ? 'is-cover' : ''} ${m.busy ? 'busy' : ''}">
+          ${mediaThumb(m)}
+          ${m.t !== 'img' ? `<span class="media-kind">${m.t === 'yt' ? 'YouTube' : 'Video'}</span>` : ''}
+          ${m.src === cover ? '<span class="media-kind cover">Sampul</span>' : ''}
+          ${m.busy ? '<span class="media-busy">Mengunggah…</span>' : edit ? `<div class="media-ctrl">
+            ${m.t === 'img' ? `<button type="button" data-mcover="${i}" title="Jadikan sampul">${m.src === cover ? '★' : '☆'}</button>` : ''}
+            <button type="button" data-mleft="${i}" title="Geser ke kiri" ${i === 0 ? 'disabled' : ''}>‹</button>
+            <button type="button" data-mright="${i}" title="Geser ke kanan" ${i === media.length - 1 ? 'disabled' : ''}>›</button>
+            <button type="button" data-mdel="${i}" title="Hapus">×</button></div>` : ''}
+        </div>`).join('') || `<div class="media-empty">Belum ada foto. Katalog memakai gambar otomatis sesuai warna.</div>`;
+    };
     const drawVariants = () => { vbox.innerHTML = p.colors.map(variantRow).join(''); };
     const preview = () => {
-      const url = form.image.value.trim() || uploaded;
-      $('#imgPrev', dlg).src = url || Alawa.fabricArt(p.colors[0]?.hex || '#d9c2a0');
+      if (form.nonLabel) $$('.nl-field', form).forEach((el) => { el.hidden = !form.nonLabel.checked; });
       if (canSupplier) {
         const pr = +form.price.value || 0, buy = +form.buyPrice.value || 0, extra = +form.extraCost.value || 0, co = buy + extra, gain = pr - co;
         $('#costSum', dlg).innerHTML = `
@@ -1249,12 +1294,49 @@
       p.colors.splice(+d.dataset.del, 1); drawVariants();
     });
     $('#addVariant', dlg).onclick = () => { p.colors.push({ name: '', hex: '#cccccc', stock: 0 }); drawVariants(); };
-    $('#imgFile', dlg).onchange = async (e) => {
-      const file = e.target.files[0]; if (!file) return;
-      try { uploaded = await readImage(file); form.image.value = ''; preview(); } catch { toast('Gagal membaca gambar', 'error'); }
+    const addMedia = async (t, file) => {
+      const item = { t, src: '', busy: true }; media.push(item); drawMedia();
+      try {
+        if (t === 'img') {
+          const data = await readImage(file, 1280, 0.82);
+          const g = ghConf();
+          if (g.token) { // simpan sebagai file di website: katalog tetap ringan
+            const ext = data.startsWith('data:image/webp') ? 'webp' : 'jpg';
+            item.src = await uploadMedia(g, `media/${p.id}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}.${ext}`, data.split(',')[1]);
+            mediaLocal[item.src] = data;
+          } else item.src = data; // belum terhubung GitHub: disimpan di data produk
+        } else {
+          const g = ghConf();
+          if (!g.token) throw new Error('Upload video butuh koneksi GitHub (diatur Owner). Bisa pakai Link YouTube.');
+          if (file.size > 25 * 1024 * 1024) throw new Error('Video lebih dari 25 MB. Kompres dulu atau pakai Link YouTube.');
+          const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
+          const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(file); });
+          item.src = await uploadMedia(g, `media/${p.id}-${Date.now().toString(36)}.${ext}`, b64);
+          mediaLocal[item.src] = URL.createObjectURL(file);
+        }
+        delete item.busy;
+      } catch (err) { media.splice(media.indexOf(item), 1); toast(err.message || 'Gagal mengunggah', 'error'); }
+      drawMedia();
     };
-    $('#imgClear', dlg).onclick = () => { uploaded = ''; form.image.value = ''; preview(); };
-    form.addEventListener('input', (e) => { if (['image', 'price', 'buyPrice', 'extraCost', 'resellerPrice', 'nonLabelPrice'].includes(e.target.name)) preview(); });
+    $('#addPhotos', dlg).onchange = async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await addMedia('img', f); };
+    $('#addVideo', dlg).onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) addMedia('video', f); };
+    $('#addYt', dlg).onclick = async () => {
+      const url = await promptDlg('Link video YouTube', 'https://youtu.be/… atau https://www.youtube.com/watch?v=…');
+      if (url == null) return;
+      if (!ytId(url)) return toast('Link YouTube tidak dikenali', 'error');
+      media.push({ t: 'yt', src: url.trim() }); drawMedia();
+    };
+    $('#mediaGrid', dlg).addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      const i = +(b.dataset.mcover ?? b.dataset.mleft ?? b.dataset.mright ?? b.dataset.mdel);
+      if (b.dataset.mcover != null) cover = media[i].src;
+      if (b.dataset.mleft != null && i > 0) [media[i - 1], media[i]] = [media[i], media[i - 1]];
+      if (b.dataset.mright != null && i < media.length - 1) [media[i + 1], media[i]] = [media[i], media[i + 1]];
+      if (b.dataset.mdel != null) media.splice(i, 1);
+      drawMedia();
+    });
+    drawMedia();
+    form.addEventListener('input', (e) => { if (['price', 'buyPrice', 'extraCost', 'resellerPrice', 'nonLabelPrice'].includes(e.target.name)) preview(); });
     if (form.nonLabel) form.nonLabel.addEventListener('change', preview);
     drawVariants(); preview();
     // SKU otomatis: ALW-<kode kategori>-<kode nama>, mis. Segitiga / Square + Syahla Paris Jadul -> ALW-SS-SPJ
@@ -1266,13 +1348,14 @@
     if (!canEditCatalog) {
       // staff: kolom ditutup, tidak bisa diubah
       $$('input, select, textarea', form).forEach((el) => { el.disabled = true; });
-      $$('#addVariant, [data-del]', form).forEach((el) => el.remove()); const ft = $('#imgFile', form); if (ft) ft.closest('.toolbar').remove();
+      $$('#addVariant, [data-del], #mediaAdd', form).forEach((el) => el.remove());
       form.classList.add('form-locked');
       return;
     }
 
     $('#saveProd', dlg).onclick = () => {
       if (!form.reportValidity()) return;
+      if (media.some((m) => m.busy)) return toast('Tunggu sampai upload selesai', 'error');
       const names = p.colors.map((c) => c.name.trim());
       if (new Set(names).size !== names.length) return toast('Nama warna tidak boleh sama', 'error');
       if (!form.category.value) { form.category.focus(); return toast('Pilih kategori dulu', 'error'); }
@@ -1286,7 +1369,7 @@
           resellerPrice: +fd.get('resellerPrice') || 0, resellerMin: Math.max(1, +fd.get('resellerMin') || 1),
           nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || 0, nonLabelPrice: +fd.get('nonLabelPrice') || 0 } : {}),
         cost: canSupplier ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost || 0, description: fd.get('description').trim(),
-        image: fd.get('image').trim() || uploaded, active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
+        image: cover, media: media.map(({ t, src }) => ({ t, src })), active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
       };
       const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
       const clean = ({ _orig, ...c }) => c;
