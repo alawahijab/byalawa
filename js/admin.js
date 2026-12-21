@@ -2311,10 +2311,10 @@
   /* Pilihan toko (owner) untuk akun admin / staff gudang — hanya owner toko utama, mode database */
   const canMove = () => isOwner && !DB.isTrial() && DB.cloud && extStores().length > 0;
   const ownerNames = (list) => list.filter((x) => x.role === 'owner').map((x) => x.name).join(', ') || '-';
-  const storeSelect = (cur, role) => !canMove() ? '' : `<label class="field full" id="storePick" ${role === 'owner' ? 'hidden' : ''}>Ikut toko (owner)
-      <select class="select" name="store"><option value="">Toko utama — owner: ${esc(ownerNames(D().users))}</option>
-      ${extStores().map((st) => `<option value="${esc(st.key)}" ${cur === st.key ? 'selected' : ''}>Toko terpisah — owner: ${esc(ownerNames(st.userList))}</option>`).join('')}</select>
-      <span class="field-hint">Admin / staff gudang hanya bisa membuka data toko yang dipilih.</span></label>`;
+  const storeSelect = (cur, role) => !canMove() ? '' : `<label class="field full" id="storePick" ${role === 'owner' ? 'hidden' : ''}>Ikut owner
+      <select class="select" name="store"><option value="">${esc(ownerNames(D().users))}</option>
+      ${extStores().map((st) => `<option value="${esc(st.key)}" ${cur === st.key ? 'selected' : ''}>${esc(ownerNames(st.userList))}</option>`).join('')}</select>
+      <span class="field-hint">Admin / staff gudang hanya bisa membuka data toko milik owner yang dipilih.</span></label>`;
   ACTIONS.newUser = () => userForm();
   ACTIONS.editUser = ({ id }) => userForm(D().users.find((x) => x.id === id));
   function userForm(u) {
