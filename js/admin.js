@@ -73,7 +73,8 @@
      ========================================================= */
   const pct = (v) => (isFinite(v) ? (v * 100).toFixed(1).replace('.0', '') + '%' : '-');
   const subtotal = (o) => o.items.reduce((s, it) => s + it.qty * it.price, 0);
-  const netSales = (o) => subtotal(o) - (o.discount || 0);
+  const extrasSum = (o) => (o.extras || []).reduce((s, x) => s + (+x.amount || 0), 0); // biaya tambahan di invoice (jasa, packing, dll)
+  const netSales = (o) => subtotal(o) - (o.discount || 0) + extrasSum(o);
   const hpp = (o) => o.items.reduce((s, it) => s + it.qty * (it.cost || 0), 0);
   const isSale = (o) => o.status !== 'Batal' && o.status !== 'Pending';
   const isPaid = (o) => o.payment === 'Lunas' && o.status !== 'Batal';
@@ -940,7 +941,7 @@
         discount: +fd.discount || 0, shipping: +fd.shipping || 0, payment: fd.payment, note: fd.note, items,
         courier: fd.courier.trim(), resi: fd.resi.trim()
       };
-      data.total = items.reduce((s, it) => s + it.qty * it.price, 0) - data.discount + data.shipping;
+      data.total = items.reduce((s, it) => s + it.qty * it.price, 0) - data.discount + data.shipping + (existing ? extrasSum(existing) : 0);
 
       if (existing) {
         const target = D().orders.find((x) => x.id === existing.id);
@@ -986,6 +987,104 @@
     ].filter((x) => x !== null).join('\n');
   }
 
+  /* ---------- Invoice: cek ongkir & biaya lain dulu, lalu cetak / PDF ukuran surat jalan rangkap ---------- */
+  const INV_W = 241, INV_H = 140; // mm: kertas continuous form 9,5 x 5,5 inci (surat jalan / nota rangkap 3)
+  function invoiceForm(o) {
+    const edit = canEditOrder && o.status !== 'Batal';
+    const extras = (o.extras || []).map((x) => ({ ...x }));
+    const sub = subtotal(o);
+    const row = (x, i) => `<div class="inv-extra" data-i="${i}">
+        <input class="input" data-k="label" value="${esc(x.label || '')}" placeholder="Keterangan, mis. Jasa jahit label" ${edit ? '' : 'disabled'} />
+        <input class="input" type="number" min="0" data-k="amount" value="${x.amount || ''}" placeholder="Harga" ${edit ? '' : 'disabled'} />
+        ${edit ? `<button type="button" class="btn btn-ghost btn-sm" data-del="${i}" title="Hapus baris">×</button>` : ''}</div>`;
+    const dlg = openModal({
+      title: `Siapkan invoice ${esc(o.code)}`,
+      body: `<form class="form" id="invForm">
+          <p class="muted" style="margin:0">${esc(o.customer)} · ${o.items.reduce((a, i) => a + i.qty, 0)} pcs · subtotal barang <b>${rupiah(sub)}</b></p>
+          <div class="form-grid">
+            <label class="field">Ongkir (Rp)<input class="input" type="number" min="0" name="shipping" value="${o.shipping || ''}" placeholder="0" ${edit ? '' : 'disabled'} /></label>
+            <label class="field">Diskon (Rp)<input class="input" type="number" min="0" name="discount" value="${o.discount || ''}" placeholder="0" ${edit ? '' : 'disabled'} /></label>
+          </div>
+          <div class="field">Biaya lain (jasa, packing, label, dll.)
+            <div id="invExtras"></div>
+            ${edit ? '<button type="button" class="btn btn-ghost btn-sm" id="invAdd" style="justify-self:start">+ Tambah biaya</button>' : ''}
+            <span class="field-hint">Keterangan ditulis persis seperti yang kamu ketik di invoice.</span>
+          </div>
+          <label class="field">Catatan di invoice (opsional)<textarea class="input" name="invNote" rows="2" placeholder="mis. Transfer ke BCA a.n. ..." ${edit ? '' : 'disabled'}>${esc(o.invNote || '')}</textarea></label>
+          <div class="summary-box" id="invSum"></div>
+          <p class="field-hint" style="margin:0">Ukuran cetak: ${INV_W / 10} × ${INV_H / 10} cm (kertas surat jalan / nota rangkap). Untuk PDF, pilih <b>Simpan sebagai PDF</b> di jendela cetak.</p>
+        </form>`,
+      foot: `<button class="btn btn-ghost" data-close>Batal</button><span style="flex:1"></span>
+        ${edit ? '<button class="btn btn-ghost" id="invSave">Simpan</button>' : ''}
+        <button class="btn btn-primary" id="invPrint">${edit ? 'Simpan & ' : ''}Cetak / PDF</button>`
+    });
+    const form = $('#invForm', dlg), box = $('#invExtras', dlg);
+    const draw = () => { box.innerHTML = extras.map(row).join(''); sum(); };
+    const vals = () => {
+      const ship = +form.shipping.value || 0, disc = +form.discount.value || 0;
+      const ex = extras.filter((x) => (x.label || '').trim() && +x.amount).map((x) => ({ label: x.label.trim(), amount: +x.amount }));
+      return { ship, disc, ex, total: sub - disc + ship + ex.reduce((a, x) => a + x.amount, 0), note: form.invNote.value.trim() };
+    };
+    const sum = () => { const v = vals();
+      $('#invSum', dlg).innerHTML = `<div><span>Subtotal barang</span><span>${rupiah(sub)}</span></div>
+        ${v.disc ? `<div><span>Diskon</span><span>− ${rupiah(v.disc)}</span></div>` : ''}
+        ${v.ex.map((x) => `<div><span>${esc(x.label)}</span><span>${rupiah(x.amount)}</span></div>`).join('')}
+        <div><span>Ongkir</span><span>${rupiah(v.ship)}</span></div>
+        <div class="big"><span>Total</span><span>${rupiah(v.total)}</span></div>`; };
+    box.addEventListener('input', (e) => { const r = e.target.closest('[data-i]'); if (!r) return; extras[+r.dataset.i][e.target.dataset.k] = e.target.value; sum(); });
+    box.addEventListener('click', (e) => { const d = e.target.closest('[data-del]'); if (d) { extras.splice(+d.dataset.del, 1); draw(); } });
+    form.addEventListener('input', (e) => { if (!e.target.closest('#invExtras')) sum(); });
+    const add = $('#invAdd', dlg); if (add) add.onclick = () => { extras.push({ label: '', amount: '' }); draw(); $('.inv-extra:last-child [data-k=label]', box).focus(); };
+    const commit = () => {
+      if (!edit) return true;
+      const v = vals();
+      const changed = v.ship !== (o.shipping || 0) || v.disc !== (o.discount || 0) || JSON.stringify(v.ex) !== JSON.stringify(o.extras || []) || v.note !== (o.invNote || '');
+      if (changed) {
+        logAct('order', `Mengatur invoice ${o.code} (${o.customer}): ongkir ${rupiah(v.ship)}${v.disc ? ' · diskon ' + rupiah(v.disc) : ''}${v.ex.map((x) => ` · ${x.label} ${rupiah(x.amount)}`).join('')} · total ${rupiah(o.total)} → ${rupiah(v.total)}`);
+        Object.assign(o, { shipping: v.ship, discount: v.disc, extras: v.ex, invNote: v.note, total: v.total });
+        save();
+      }
+      return true;
+    };
+    const s1 = $('#invSave', dlg); if (s1) s1.onclick = () => { commit(); toast('Invoice disimpan'); closeModal(); render(); };
+    $('#invPrint', dlg).onclick = () => { commit(); printInvoice(o); closeModal(); render(); };
+    draw();
+  }
+  function printInvoice(o) {
+    const s = D().settings, sub = subtotal(o);
+    const rows = o.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="n">${it.qty}</td><td class="n">${rupiah(it.price)}</td><td class="n">${rupiah(it.qty * it.price)}</td></tr>`).join('');
+    const tot = [['Subtotal', rupiah(sub)], ...(o.discount ? [['Diskon', '− ' + rupiah(o.discount)]] : []),
+      ...(o.extras || []).map((x) => [esc(x.label), rupiah(x.amount)]), ['Ongkir', rupiah(o.shipping || 0)]];
+    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Invoice ${esc(o.code)}</title><style>
+      @page { size: ${INV_W}mm ${INV_H}mm; margin: 7mm 9mm; }
+      * { box-sizing: border-box; } body { margin: 0; font: 9.5pt/1.35 Arial, Helvetica, sans-serif; color: #000; }
+      .top { display: flex; justify-content: space-between; gap: 10mm; border-bottom: 1.2pt solid #000; padding-bottom: 2mm; margin-bottom: 2mm; }
+      .store b { font-size: 13pt; letter-spacing: 2pt; } .store div { font-size: 8.5pt; }
+      .meta { text-align: right; } .meta b { font-size: 12pt; letter-spacing: 1pt; }
+      .to { display: flex; justify-content: space-between; margin-bottom: 2mm; font-size: 9pt; }
+      table { width: 100%; border-collapse: collapse; } th, td { border: .6pt solid #000; padding: 1mm 1.6mm; text-align: left; vertical-align: top; }
+      th { background: #eee; font-size: 8.5pt; } td.n, th.n { text-align: right; white-space: nowrap; } table.items td:first-child { width: 7mm; text-align: center; } td { font-size: 9pt; }
+      thead { display: table-header-group; } tr { break-inside: avoid; }
+      .bottom { display: flex; justify-content: space-between; gap: 8mm; margin-top: 2mm; break-inside: avoid; }
+      .note { flex: 1; font-size: 8.5pt; } .sign { display: flex; gap: 14mm; margin-top: 3mm; text-align: center; font-size: 8.5pt; } .sign div { width: 32mm; } .sign span { display: block; margin-top: 13mm; border-top: .6pt solid #000; }
+      .tot { width: auto; min-width: 70mm; } .tot td { border: 0; padding: .5mm 1.6mm; } .tot td:first-child { padding-right: 8mm; } .tot tr.g td { border-top: 1pt solid #000; font-weight: bold; font-size: 10.5pt; }
+    </style></head><body>
+      <div class="top"><div class="store"><b>${esc(s.storeName)}</b><div>${esc(s.subtitle || '')}${s.city ? ' · ' + esc(s.city) : ''}</div><div>${(s.whatsapp || []).map((w) => esc(w.number)).join(' / ')}</div></div>
+        <div class="meta"><b>INVOICE</b><div>No. ${esc(o.code)}</div><div>${fmtDate(o.date)}</div></div></div>
+      <div class="to"><div>Kepada: <b>${esc(o.customer)}</b>${o.phone ? ' · ' + esc(o.phone) : ''}${o.city ? '<br>' + esc(o.city) : ''}</div>
+        <div style="text-align:right">${o.courier || o.resi ? `Kurir: ${esc(o.courier || '-')}${o.resi ? '<br>Resi: ' + esc(o.resi) : ''}` : ''}</div></div>
+      <table class="items"><thead><tr><th>No</th><th>Barang</th><th>Warna</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="bottom"><div class="note">${o.invNote ? `<b>Catatan:</b> ${esc(o.invNote)}` : ''}
+          <div class="sign"><div>Penerima<span></span></div><div>Hormat kami<span></span></div></div></div>
+        <table class="tot">${tot.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('')}<tr class="g"><td>Total</td><td class="n">${rupiah(o.total)}</td></tr></table></div>
+    </body></html>`;
+    const fr = document.createElement('iframe');
+    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
+    document.body.appendChild(fr);
+    fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
+    setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.parentNode && fr.parentNode.removeChild(fr), 1500); }, 250);
+  }
+
   ACTIONS.viewOrder = ({ id }) => {
     const o = D().orders.find((x) => x.id === id); if (!o) return;
     const s = D().settings;
@@ -1006,6 +1105,7 @@
             <tfoot>
               <tr><td colspan="4">Subtotal</td><td class="num">${rupiah(sub)}</td></tr>
               ${o.discount ? `<tr><td colspan="4">Diskon</td><td class="num">− ${rupiah(o.discount)}</td></tr>` : ''}
+              ${(o.extras || []).map((x) => `<tr><td colspan="4">${esc(x.label)}</td><td class="num">${rupiah(x.amount)}</td></tr>`).join('')}
               <tr><td colspan="4">Ongkir</td><td class="num">${rupiah(o.shipping)}</td></tr>
               <tr><td colspan="4">Total</td><td class="num">${rupiah(o.total)}</td></tr>
             </tfoot>
@@ -1021,11 +1121,11 @@
         <span style="flex:1"></span>
         ${wa ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(waUpdate(o))}">Kirim update WA</a>` : ''}
         ${canPay && o.payment !== 'Lunas' && o.status !== 'Batal' ? `<button class="btn btn-ghost" id="markPaid">Tandai Lunas</button>` : ''}
-        <button class="btn btn-ghost" id="printInv">Cetak</button>
+        <button class="btn btn-ghost" id="printInv">Cetak invoice</button>
         ${canEditOrder && o.status !== 'Batal' ? `<button class="btn btn-primary" id="editOrder">Edit</button>` : ''}`
     });
     const on = (sel, fn) => { const el = $(sel, dlg); if (el) el.onclick = fn; };
-    on('#printInv', () => { document.body.classList.add('printing-modal'); window.print(); document.body.classList.remove('printing-modal'); });
+    on('#printInv', () => { closeModal(); invoiceForm(o); });
     on('#markPaid', () => { o.payment = 'Lunas'; logAct('order', `Menandai lunas ${o.code} (${o.customer}) · ${rupiah(o.total)}`); save(); toast('Pembayaran ditandai lunas'); closeModal(); render(); });
     on('#editOrder', () => { closeModal(); orderForm(o); });
     on('#delOrder', async () => {

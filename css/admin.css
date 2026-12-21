@@ -547,3 +547,7 @@ select.select option { color: var(--ink); }
 .po-days .input { width: 110px; }
 .po-days .input:disabled { opacity: .5; }
 .po-days > span { font-size: .9rem; color: var(--ink-2); }
+
+/* Siapkan invoice: baris biaya lain */
+.inv-extra { display: grid; grid-template-columns: minmax(0, 1fr) 140px auto; gap: 8px; margin-bottom: 8px; }
+@media (max-width: 520px) { .inv-extra { grid-template-columns: minmax(0, 1fr) 110px auto; } }
