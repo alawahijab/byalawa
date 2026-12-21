@@ -1012,6 +1012,10 @@
             ${edit ? '<button type="button" class="btn btn-ghost btn-sm" id="invAdd" style="justify-self:start">+ Tambah biaya</button>' : ''}
             <span class="field-hint">Keterangan ditulis persis seperti yang kamu ketik di invoice. Centang <b>per pcs</b> bila harganya per barang: otomatis dikali ${pcs} pcs.</span>
           </div>
+          <label class="field">Metode pembayaran<select class="select" name="payMethod" ${edit ? '' : 'disabled'}>
+              <option value="">— belum dipilih —</option>
+              ${[...new Set([...Alawa.payMethods(D().settings).filter((m) => m.on).map((m) => m.name), 'Tunai / COD', ...(o.payMethod ? [o.payMethod] : [])])].map((n) => `<option ${o.payMethod === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+            </select><span class="field-hint">Tercatat di pesanan, jadi riwayat cara bayar pelanggan bisa dilihat lagi.</span></label>
           <label class="field">Catatan di invoice (opsional)<textarea class="input" name="invNote" rows="2" placeholder="mis. Transfer ke BCA a.n. ..." ${edit ? '' : 'disabled'}>${esc(o.invNote || '')}</textarea></label>
           <div class="summary-box" id="invSum"></div>
           <p class="field-hint" style="margin:0">Ukuran cetak: ${INV_W / 10} × ${INV_H / 10} cm (kertas surat jalan / nota rangkap). Untuk PDF, pilih <b>Simpan sebagai PDF</b> di jendela cetak.</p>
@@ -1027,7 +1031,7 @@
       const ex = extras.filter((x) => (x.label || '').trim() && +x.amount).map((x) => x.per
         ? { label: x.label.trim(), amount: +x.amount * pcs, unit: +x.amount, qty: pcs, per: true }
         : { label: x.label.trim(), amount: +x.amount });
-      return { ship, disc, ex, total: sub - disc + ship + ex.reduce((a, x) => a + x.amount, 0), note: form.invNote.value.trim() };
+      return { ship, disc, ex, total: sub - disc + ship + ex.reduce((a, x) => a + x.amount, 0), note: form.invNote.value.trim(), pay: form.payMethod.value };
     };
     const sum = () => { const v = vals();
       $('#invSum', dlg).innerHTML = `<div><span>Subtotal barang</span><span>${rupiah(sub)}</span></div>
@@ -1043,10 +1047,10 @@
     const commit = () => {
       if (!edit) return true;
       const v = vals();
-      const changed = v.ship !== (o.shipping || 0) || v.disc !== (o.discount || 0) || JSON.stringify(v.ex) !== JSON.stringify(o.extras || []) || v.note !== (o.invNote || '');
+      const changed = v.ship !== (o.shipping || 0) || v.disc !== (o.discount || 0) || JSON.stringify(v.ex) !== JSON.stringify(o.extras || []) || v.note !== (o.invNote || '') || v.pay !== (o.payMethod || '');
       if (changed) {
-        logAct('order', `Mengatur invoice ${o.code} (${o.customer}): ongkir ${rupiah(v.ship)}${v.disc ? ' · diskon ' + rupiah(v.disc) : ''}${v.ex.map((x) => ` · ${x.label} ${rupiah(x.amount)}${x.per ? ` (${x.qty} × ${rupiah(x.unit)})` : ''}`).join('')} · total ${rupiah(o.total)} → ${rupiah(v.total)}`);
-        Object.assign(o, { shipping: v.ship, discount: v.disc, extras: v.ex, invNote: v.note, total: v.total });
+        logAct('order', `Mengatur invoice ${o.code} (${o.customer}): ongkir ${rupiah(v.ship)}${v.disc ? ' · diskon ' + rupiah(v.disc) : ''}${v.ex.map((x) => ` · ${x.label} ${rupiah(x.amount)}${x.per ? ` (${x.qty} × ${rupiah(x.unit)})` : ''}`).join('')} · total ${rupiah(o.total)} → ${rupiah(v.total)}${v.pay ? ' · bayar via ' + v.pay : ''}`);
+        Object.assign(o, { shipping: v.ship, discount: v.disc, extras: v.ex, invNote: v.note, payMethod: v.pay, total: v.total });
         save();
       }
       return true;
@@ -1119,7 +1123,7 @@
   }
   function invoiceHtml(o) {
     const s = D().settings, sub = subtotal(o);
-    const PER_PAGE = 6; // baris barang per lembar agar muat di kertas 24,1 x 14 cm
+    const PER_PAGE = 5; // baris barang per lembar agar muat di kertas 24,1 x 14 cm
     const chunks = []; for (let i = 0; i < o.items.length; i += PER_PAGE) chunks.push(o.items.slice(i, i + PER_PAGE));
     if (!chunks.length) chunks.push([]);
     const tot = [['Subtotal', rupiah(sub)], ...(o.discount ? [['Diskon', '− ' + rupiah(o.discount)]] : []),
@@ -1143,7 +1147,7 @@
         <tbody>${items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="n">${it.qty}</td><td class="n">${rupiah(it.price)}</td><td class="n">${rupiah(it.qty * it.price)}</td></tr>`).join('')}</tbody>
       </table></div>
       ${last ? `<footer>
-        <div class="note">${o.invNote || o.payMethod ? `<span class="pill">Pembayaran &amp; catatan</span>${o.payMethod ? `<p>Metode: ${esc(o.payMethod)}</p>` : ''}${o.invNote ? `<p>${esc(o.invNote)}</p>` : ''}` : ''}</div>
+        <div class="note">${o.invNote || o.payMethod ? `<span class="pill">Pembayaran</span>${o.payMethod ? `<p class="pm">Dibayar via <b>${esc(o.payMethod)}</b>${o.payment === 'Lunas' ? ' · <b>LUNAS</b>' : ''}</p>` : ''}${o.invNote ? `<p>${esc(o.invNote)}</p>` : ''}` : ''}</div>
         <div class="thanks"><span class="hand">Terima kasih!</span>
           <div class="stamp"><span>${esc(s.storeName)}</span>${paw('#e48aa6')}<span>with love</span></div></div>
         <table class="tot">${tot.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('')}<tr class="g"><td>Total</td><td class="n">${rupiah(o.total)}</td></tr></table>
@@ -1156,8 +1160,8 @@
       @page { size: ${INV_W}mm ${INV_H}mm; margin: 0; } /* margin 0: tanggal & link browser tidak ikut tercetak */
       * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
       html, body { margin: 0; background: #fff; }
-      body { font: 8.6pt/1.35 Quicksand, 'Segoe UI', sans-serif; color: #4a3a3f; }
-      .page { position: relative; width: ${INV_W}mm; height: ${INV_H}mm; padding: 7mm 11mm 6mm; overflow: hidden; background: #fffafb; break-after: page; display: flex; flex-direction: column; }
+      body { font: 9.6pt/1.4 Quicksand, 'Segoe UI', sans-serif; color: #4a3a3f; }
+      .page { position: relative; width: ${INV_W}mm; height: ${INV_H}mm; padding: 10mm 17mm 9mm; overflow: hidden; background: #fffafb; break-after: page; display: flex; flex-direction: column; }
       .page:last-child { break-after: auto; }
       .blob { position: absolute; border-radius: 50%; z-index: 0; }
       .b1 { width: 52mm; height: 40mm; left: -18mm; top: -16mm; background: #fde4ec; }
@@ -1168,31 +1172,31 @@
       .p1 { width: 8mm; height: 8mm; left: 47%; top: 23mm; transform: rotate(-18deg); } .p2 { width: 5.5mm; height: 5.5mm; left: calc(47% + 10mm); top: 19mm; transform: rotate(14deg); }
       header, .to, .card, footer, .cont { position: relative; z-index: 1; }
       header { display: flex; justify-content: space-between; align-items: flex-start; }
-      .brand b { display: block; font: 700 15pt/1 Quicksand, sans-serif; letter-spacing: 5pt; color: #3d2b31; }
-      .brand em { display: block; font: 700 12pt/1.1 'Dancing Script', cursive; color: #d9728f; margin-top: 1mm; }
-      .brand small { display: block; font-size: 7.4pt; color: #9a7f87; margin-top: .6mm; }
-      .title { text-align: right; } .title h1 { margin: 0; font: 700 30pt/.9 'Dancing Script', cursive; color: #e07a98; }
-      .title small { font-size: 7.6pt; color: #9a7f87; } .title b { color: #4a3a3f; }
+      .brand b { display: block; font: 700 17pt/1 Quicksand, sans-serif; letter-spacing: 5pt; color: #3d2b31; }
+      .brand em { display: block; font: 700 14pt/1.1 'Dancing Script', cursive; color: #d9728f; margin-top: 1mm; }
+      .brand small { display: block; font-size: 8.4pt; color: #9a7f87; margin-top: .6mm; }
+      .title { text-align: right; } .title h1 { margin: 0; font: 700 36pt/.9 'Dancing Script', cursive; color: #e07a98; }
+      .title small { font-size: 8.8pt; color: #9a7f87; } .title b { color: #4a3a3f; }
       .to { display: flex; justify-content: space-between; margin: 2.6mm 0 2mm; padding-bottom: 2mm; border-bottom: 1.2pt dashed #f2b3c5; }
-      .to div { display: flex; flex-direction: column; } .to .r { text-align: right; } .to b { font-size: 9.6pt; color: #3d2b31; }
-      .lbl { font-weight: 700; color: #d9728f; font-size: 7.6pt; text-transform: uppercase; letter-spacing: .8pt; }
+      .to div { display: flex; flex-direction: column; } .to .r { text-align: right; } .to b { font-size: 11pt; color: #3d2b31; }
+      .lbl { font-weight: 700; color: #d9728f; font-size: 8.2pt; text-transform: uppercase; letter-spacing: .8pt; }
       .card { background: #fdeef3; border-radius: 4mm; padding: 1.6mm 3mm 1mm; }
       table { width: 100%; border-collapse: separate; border-spacing: 0; }
-      .card th { text-align: left; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .6pt; color: #b85676; padding: 1mm 1.6mm; }
+      .card th { text-align: left; font-size: 8.2pt; text-transform: uppercase; letter-spacing: .6pt; color: #b85676; padding: 1mm 1.6mm; }
       .card th span, .card thead tr th { position: relative; }
       .card thead th { background: #f9c9d7; } .card thead th:first-child { border-radius: 3mm 0 0 3mm; } .card thead th:last-child { border-radius: 0 3mm 3mm 0; }
       .card th.n { text-align: right; } .card td { padding: 1.2mm 1.6mm; border-bottom: .8pt dashed #f4bfcf; } .card tr:last-child td { border-bottom: 0; }
       .n { text-align: right; white-space: nowrap; }
       footer { margin-top: auto; display: flex; align-items: flex-end; gap: 6mm; padding-top: 2mm; }
-      .note { flex: 1.1; min-height: 10mm; } .note p { margin: 1mm 0 0; font-size: 7.8pt; }
-      .pill { display: inline-block; background: #f9c9d7; color: #a8456a; font-weight: 700; font-size: 7.2pt; padding: .7mm 3mm; border-radius: 3mm; text-transform: uppercase; letter-spacing: .6pt; }
-      .thanks { flex: 1; display: flex; align-items: center; gap: 4mm; }
-      .hand { font: 700 19pt/1 'Dancing Script', cursive; color: #e07a98; transform: rotate(-4deg); }
-      .stamp { width: 21mm; height: 21mm; border: 1.4pt solid #e48aa6; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); color: #e48aa6; outline: .6pt dashed #f1b5c7; outline-offset: -2.4mm; }
+      .note { flex: 1.1; min-width: 56mm; min-height: 10mm; } .pill { white-space: nowrap; } .note p { margin: 1mm 0 0; font-size: 9pt; } .note .pm { font-size: 9.6pt; }
+      .pill { display: inline-block; background: #f9c9d7; color: #a8456a; font-weight: 700; font-size: 8pt; padding: .7mm 3mm; border-radius: 3mm; text-transform: uppercase; letter-spacing: .6pt; }
+      .thanks { flex: 1 1 auto; min-width: 0; justify-content: center; display: flex; align-items: center; gap: 4mm; }
+      .hand { font: 700 22pt/1 'Dancing Script', cursive; color: #e07a98; transform: rotate(-4deg); white-space: nowrap; }
+      .stamp { flex: none; width: 21mm; height: 21mm; border: 1.4pt solid #e48aa6; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); color: #e48aa6; outline: .6pt dashed #f1b5c7; outline-offset: -2.4mm; }
       .stamp svg { width: 7mm; height: 7mm; } .stamp span { font-size: 5.6pt; font-weight: 700; letter-spacing: 1.4pt; text-transform: uppercase; line-height: 1.1; }
-      .tot { width: auto; min-width: 62mm; } .tot td { padding: .5mm 1.4mm; } .tot td:first-child { padding-right: 7mm; color: #7a6168; }
-      .tot small { font-size: 6.6pt; color: #a88d95; }
-      .tot tr.g td { border-top: 1.4pt dashed #f2b3c5; padding-top: 1.2mm; font-weight: 700; font-size: 10.5pt; color: #c2557a; }
+      .tot { width: auto; min-width: 66mm; font-size: 10pt; } .tot td { padding: .5mm 1.4mm; } .tot td:first-child { padding-right: 7mm; color: #7a6168; white-space: nowrap; } .tot { flex: none; }
+      .tot small { font-size: 7.6pt; color: #a88d95; }
+      .tot tr.g td { border-top: 1.4pt dashed #f2b3c5; padding-top: 1.2mm; font-weight: 700; font-size: 12.5pt; color: #c2557a; }
       .cont { margin-top: auto; text-align: right; font: 700 11pt 'Dancing Script', cursive; color: #e07a98; }
     </style></head><body>${chunks.map((c, i) => page(c, i, i === chunks.length - 1)).join('')}</body></html>`;
   }
@@ -1210,7 +1214,7 @@
             <div><div class="brand">${esc(s.storeName)}</div><small class="muted">${esc(s.subtitle)} · ${esc(s.city)}<br>${(s.whatsapp || []).map((w) => esc(w.number)).join(' / ')}</small></div>
             <div style="text-align:right"><strong>INVOICE</strong><br>${esc(o.code)}<br><small class="muted">${fmtDate(o.date)}</small><br>${statusBadge(o.status)} ${o.status === 'Batal' ? '' : payBadge(o.payment)}</div>
           </div>
-          <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}<br><span class="muted">${esc(o.city || '')} · Channel: ${esc(o.channel)}${o.ref && o.ref !== o.code ? ' · Ref: ' + esc(o.ref) : ''}</span></p>
+          <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}<br><span class="muted">${esc(o.city || '')} · Channel: ${esc(o.channel)}${o.payMethod ? ' · Bayar via ' + esc(o.payMethod) : ''}${o.ref && o.ref !== o.code ? ' · Ref: ' + esc(o.ref) : ''}</span></p>
           <div class="table-wrap invoice-table"><table class="table">
             <thead><tr><th>Produk</th><th>Warna</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
             <tbody>${o.items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="num">${it.qty}</td><td class="num">${rupiah(it.price)}</td><td class="num">${rupiah(it.qty * it.price)}</td></tr>`).join('')}</tbody>
