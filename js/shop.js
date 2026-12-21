@@ -199,6 +199,20 @@
     cart.forEach((it) => { const m = modeOf(it), k = it.id + '|' + m, { p } = findVariant(it); if (!p || seen.has(k)) return; seen.add(k);
       const need = modeMin(p, m) - modeQty(p.id, m); if (need > 0) out.push({ p, m, need }); });
     return out; };
+  /* Mitra terdaftar (disimpan di perangkat setelah isi form kemitraan) */
+  const member = () => { try { return JSON.parse(localStorage.getItem('alawa_member') || 'null'); } catch (e) { return null; } };
+  const needsMember = (p, m) => m === 'pl' || m === 'nl' || (m === 'alawa' && !!p.noRetail);
+  const locked = (p, m) => needsMember(p, m) && !member();
+  const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
+  function goRegister(m) {
+    const p = current.product;
+    hideProduct(); if (history.state && history.state.pd) history.back();
+    closeCart();
+    $('#resellerForm').type.value = REG_TYPE[m] || 'Reseller';
+    setTimeout(() => { $('#reseller').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#resellerForm').name.focus({ preventScroll: true }), 600); }, 80);
+    toast(`Daftar ${REG_TYPE[m] || 'mitra'} dulu ya untuk membeli ${p ? p.name : 'produk ini'}`);
+  }
+
   /* Jenis penjualan: alawa (ecer/reseller ALAWA), pl (private label), nl (non label) */
   const MODE_LABEL = { alawa: 'Reseller ALAWA', pl: 'Private label', nl: 'Non label' };
   const modesOf = (p) => { const m = []; if (p.sellAlawa !== false) m.push('alawa'); if (p.privateLabel && p.plPrice > 0) m.push('pl'); if (p.nonLabel && p.nonLabelPrice > 0) m.push('nl'); return m.length ? m : ['alawa']; };
@@ -206,7 +220,7 @@
   const modeQty = (id, m) => cart.filter((x) => x.id === id && modeOf(x) === m).reduce((s, x) => s + x.qty, 0);
   const modeMin = (p, m) => m === 'pl' ? Math.max(1, p.plMin || 1) : m === 'nl' ? Math.max(1, p.nonLabelMin || 1) : Math.max(minOrd(p), p.noRetail ? resellerMin(p) : 1);
   const unitPrice = (p, m = 'alawa') => m === 'pl' ? p.plPrice : m === 'nl' ? p.nonLabelPrice
-    : p.noRetail ? (p.resellerPrice || p.price) : (hasReseller(p) && modeQty(p.id, 'alawa') >= resellerMin(p) ? p.resellerPrice : p.price);
+    : p.noRetail ? (p.resellerPrice || p.price) : (hasReseller(p) && member() && modeQty(p.id, 'alawa') >= resellerMin(p) ? p.resellerPrice : p.price);
   const poOf = (p, m) => { const k = { alawa: 'alawaPo', pl: 'plPo', nl: 'nlPo' }[m] || 'alawaPo'; return p[k] ? Math.max(1, p[k + 'Days'] || 1) : 0; };
   const itemName = (p, m) => p.name + (m !== 'alawa' ? ` (${MODE_LABEL[m]})` : '') + (poOf(p, m) ? ` · PO ${poOf(p, m)} hari` : '');
   function cardPrice(p) {
@@ -236,7 +250,7 @@
     $('#pdTiers').innerHTML = hasReseller(p) && !p.noRetail ? `
       <div class="row"><span>Harga ecer</span><b>${rupiah(p.price)} / pcs</b></div>
       <div class="row"><span>Harga reseller<br><small>min. ${resellerMin(p)} pcs, boleh campur warna</small></span><b>${rupiah(p.resellerPrice)} / pcs</b></div>
-      <small>Harga reseller otomatis dipakai di keranjang saat jumlahnya cukup.</small>` : '';
+      <small>${member() ? 'Harga reseller otomatis dipakai di keranjang saat jumlahnya cukup.' : '🔒 Harga reseller khusus mitra terdaftar — daftar reseller dulu (gratis).'}</small>` : '';
 
     $('#pdDesc').textContent = p.description || '';
     $('#pdMaterial').textContent = p.material || '-';
@@ -361,6 +375,11 @@
       : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}${mn > 1 ? ` · minimal ${mn} pcs${already ? ` (sudah ${already} di keranjang)` : ''}` : ''}${!ok ? ` · <span class="short">kurang ${need - total} pcs lagi</span>` : ''}`;
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
     $('#addToCart').textContent = poOf(p, m) ? 'Tambah ke Keranjang (PO)' : 'Tambah ke Keranjang';
+    $('#buyNow').hidden = false;
+    if (locked(p, m)) {
+      $('#pdPickSum').innerHTML = `🔒 Harga <b>${MODE_LABEL[m]}</b> khusus mitra terdaftar. Daftar dulu (gratis), setelah itu produk bisa dimasukkan ke keranjang.`;
+      $('#addToCart').disabled = false; $('#addToCart').textContent = `Daftar ${REG_TYPE[m]} dulu`; $('#buyNow').hidden = true;
+    }
   }
 
   /* ---------- Cart ---------- */
@@ -372,6 +391,7 @@
 
   function addToCart(buy) {
     const p = current.product, mode = current.mode || 'alawa';
+    if (locked(p, mode)) return goRegister(mode);
     const names = Object.keys(current.sel); if (!names.length) return toast('Pilih warna dulu');
     let cut = false, added = 0;
     names.forEach((color) => {
@@ -400,7 +420,7 @@
     $('#cartItems').innerHTML = cart.length ? cart.map((it, i) => {
       const { p, c } = findVariant(it);
       const m = modeOf(it), unit = unitPrice(p, m), tier = m === 'alawa' && !p.noRetail && unit !== p.price;
-      const need = m === 'alawa' && !p.noRetail && hasReseller(p) && !tier ? resellerMin(p) - modeQty(p.id, 'alawa') : 0;
+      const need = m === 'alawa' && !p.noRetail && hasReseller(p) && member() && !tier ? resellerMin(p) - modeQty(p.id, 'alawa') : 0;
       total += unit * it.qty;
       return `<div class="cart-item">
         <img src="${img(p, it.color)}" alt="" />
@@ -621,7 +641,9 @@
     }
     const wa = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
     if (waTab) waTab.location.href = wa; else if (wa) window.open(wa, '_blank');
+    localStorage.setItem('alawa_member', JSON.stringify({ name: f.name, phone: f.phone, type: f.type }));
     form.reset();
+    renderCart(); if (current.product) renderMode();
     showThanks({ title: 'Pendaftaran terkirim!',
       html: `<p>Terima kasih sudah mendaftar program <b>${esc(f.type)}</b> ${esc(s.storeName)} 🤍</p>
         <p class="muted">Admin akan segera menghubungi kamu lewat WhatsApp <b>${esc(f.phone)}</b>.</p>` });
