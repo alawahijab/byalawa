@@ -2311,10 +2311,13 @@
   /* Pilihan toko (owner) untuk akun admin / staff gudang — hanya owner toko utama, mode database */
   const canMove = () => isOwner && !DB.isTrial() && DB.cloud && extStores().length > 0;
   const ownerNames = (list) => list.filter((x) => x.role === 'owner').map((x) => x.name).join(', ') || '-';
-  const storeSelect = (cur, role) => !canMove() ? '' : `<label class="field full" id="storePick" ${role === 'owner' ? 'hidden' : ''}>Ikut owner
-      <select class="select" name="store"><option value="">${esc(ownerNames(D().users))}</option>
-      ${extStores().map((st) => `<option value="${esc(st.key)}" ${cur === st.key ? 'selected' : ''}>${esc(ownerNames(st.userList))}</option>`).join('')}</select>
-      <span class="field-hint">Admin / staff gudang hanya bisa membuka data toko milik owner yang dipilih.</span></label>`;
+  // Toko utama (mode database): bisa pilih owner. Toko lain: otomatis ikut owner toko ini (tidak bisa diubah).
+  const storeSelect = (cur, role) => `<label class="field" id="storePick" ${role === 'owner' ? 'hidden' : ''}>Ikut owner
+      ${canMove()
+        ? `<select class="select" name="store"><option value="">${esc(ownerNames(D().users))}</option>
+          ${extStores().map((st) => `<option value="${esc(st.key)}" ${cur === st.key ? 'selected' : ''}>${esc(ownerNames(st.userList))}</option>`).join('')}</select>`
+        : `<select class="select" disabled><option>${esc(ownerNames(D().users))}</option></select>`}
+      <span class="field-hint">Hanya bisa membuka data toko owner ini.</span></label>`;
   ACTIONS.newUser = () => userForm();
   ACTIONS.editUser = ({ id }) => userForm(D().users.find((x) => x.id === id));
   function userForm(u) {
@@ -2393,7 +2396,7 @@
         <label class="field">Nama<input class="input" name="name" required value="${esc(r.u.name)}" /></label>
         <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" value="${esc(r.u.username)}" /></label>
         <label class="field">Peran<select class="select" disabled><option>${ROLE_LABEL[r.u.role]} · toko terpisah</option></select></label>
-        ${r.u.role !== 'owner' ? storeSelect(store, r.u.role) : ''}
+        ${r.u.role !== 'owner' && canMove() ? storeSelect(store, r.u.role) : ''}
       </div></form>`,
       foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="extOk">Simpan</button>`
     });
