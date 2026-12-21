@@ -1,12 +1,13 @@
 {
-  "generatedAt": "2026-12-19T04:06:12.816Z",
+  "generatedAt": "2026-12-21T02:25:24.080Z",
   "settings": {
-    "storeName": "ALAWA",
-    "subtitle": "Modest Wear",
+    "city": "Bandung",
+    "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
+    "hours": "Senin – Sabtu, 09.00 – 17.00 WIB",
     "tagline": "Keanggunan Lembut dalam Setiap Helai Kain",
     "heroText": "Hijab premium dengan kain ringan, adem, dan mudah dibentuk — untuk kamu yang ingin tampil rapi sepanjang hari.",
-    "announcement": "Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs",
-    "freeShipMin": 3,
+    "orderApi": "https://script.google.com/macros/s/AKfycbzvZIh0qbUhwsRULrIugyYasyQmh5Jg8rAQUCbNFp4G6BRrkYhTvgcT9WPfJkZOX11r/exec",
+    "subtitle": "Modest Wear",
     "whatsapp": [
       {
         "name": "Admin ALAWA",
@@ -14,11 +15,10 @@
       }
     ],
     "instagram": "alawa.official",
-    "city": "Bandung",
-    "hours": "Senin – Sabtu, 09.00 – 17.00 WIB",
-    "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
-    "lowStockDefault": 5,
-    "orderApi": "https://script.google.com/macros/s/AKfycbzvZIh0qbUhwsRULrIugyYasyQmh5Jg8rAQUCbNFp4G6BRrkYhTvgcT9WPfJkZOX11r/exec"
+    "storeName": "ALAWA",
+    "freeShipMin": 3,
+    "announcement": "Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs",
+    "lowStockDefault": 5
   },
   "categories": [
     "Pashmina Voile",
@@ -28,256 +28,14 @@
   ],
   "products": [
     {
-      "id": "p1",
-      "sku": "ALW-SSS",
-      "name": "Satin Silk Series",
-      "category": "Premium Silk",
-      "material": "Satin Silk",
-      "price": 189000,
-      "size": "115 x 115 cm",
-      "description": "Silk satin dengan kilau lembut, jatuh dan mudah dibentuk. Tepi jahit butik dengan logo plate eksklusif.",
-      "image": "",
-      "colors": [
-        {
-          "name": "Champagne",
-          "hex": "#d9c2a0",
-          "stock": 14
-        },
-        {
-          "name": "Dusty Rose",
-          "hex": "#c99a96",
-          "stock": 4
-        },
-        {
-          "name": "Espresso",
-          "hex": "#5b4136",
-          "stock": 9
-        },
-        {
-          "name": "Sage",
-          "hex": "#a7b39a",
-          "stock": 0
-        }
-      ],
-      "minStock": 5,
-      "active": true,
-      "featured": true,
-      "isNew": true,
-      "createdAt": "2026-06-01"
-    },
-    {
-      "id": "p2",
-      "sku": "ALW-AVP",
-      "name": "Airy Voile Pashmina",
-      "category": "Pashmina Voile",
-      "material": "Voile Ultrafine",
-      "price": 129000,
-      "size": "75 x 180 cm",
-      "description": "Voile ultrafine super ringan dan adem, tegak di dahi tanpa banyak jarum.",
-      "image": "",
-      "colors": [
-        {
-          "name": "Milk",
-          "hex": "#efe6da",
-          "stock": 22
-        },
-        {
-          "name": "Mocca",
-          "hex": "#a58672",
-          "stock": 12
-        },
-        {
-          "name": "Navy",
-          "hex": "#2f3a55",
-          "stock": 7
-        },
-        {
-          "name": "Lilac",
-          "hex": "#b9a6c4",
-          "stock": 3
-        }
-      ],
-      "minStock": 5,
-      "active": true,
-      "featured": true,
-      "isNew": false,
-      "createdAt": "2026-06-01"
-    },
-    {
-      "id": "p3",
-      "sku": "ALW-NUV",
-      "name": "Naira Ultrafine Voile",
-      "category": "Pashmina Voile",
-      "material": "Voile Ultrafine",
-      "price": 119000,
-      "size": "115 x 115 cm",
-      "description": "Segi empat voile ultrafine dengan tekstur halus dan anti-licin.",
-      "image": "",
-      "colors": [
-        {
-          "name": "Taupe",
-          "hex": "#9d8b7c",
-          "stock": 18
-        },
-        {
-          "name": "Olive",
-          "hex": "#7d7e5a",
-          "stock": 6
-        },
-        {
-          "name": "Black",
-          "hex": "#262424",
-          "stock": 25
-        }
-      ],
-      "minStock": 5,
-      "active": true,
-      "featured": false,
-      "isNew": true,
-      "createdAt": "2026-06-01"
-    },
-    {
-      "id": "p4",
-      "sku": "ALW-PCK",
-      "name": "Pashmina Ceruty & Kaos",
-      "category": "Daily",
-      "material": "Ceruty Babydoll",
-      "price": 89000,
-      "size": "70 x 175 cm",
-      "description": "Pashmina inner kaos — praktis, tidak perlu ciput. Cocok untuk aktivitas harian.",
-      "image": "",
-      "colors": [
-        {
-          "name": "Cream",
-          "hex": "#e8dcc6",
-          "stock": 30
-        },
-        {
-          "name": "Grey",
-          "hex": "#9b9a99",
-          "stock": 11
-        },
-        {
-          "name": "Maroon",
-          "hex": "#6e2f36",
-          "stock": 2
-        }
-      ],
-      "minStock": 5,
-      "active": true,
-      "featured": false,
-      "isNew": false,
-      "createdAt": "2026-06-01"
-    },
-    {
-      "id": "p5",
-      "sku": "ALW-UVS",
-      "name": "Ultrafine Voile Square",
-      "category": "Pashmina Voile",
-      "material": "Voile Ultrafine",
-      "price": 109000,
-      "size": "110 x 110 cm",
-      "description": "Segi empat lasercut, mudah dibentuk dan tidak menerawang.",
-      "image": "",
-      "colors": [
-        {
-          "name": "Nude",
-          "hex": "#d6b9a3",
-          "stock": 16
-        },
-        {
-          "name": "Sky",
-          "hex": "#a9bfd4",
-          "stock": 8
-        },
-        {
-          "name": "Forest",
-          "hex": "#3e5444",
-          "stock": 5
-        }
-      ],
-      "minStock": 5,
-      "active": true,
-      "featured": false,
-      "isNew": false,
-      "createdAt": "2026-06-01"
-    },
-    {
-      "id": "p6",
-      "sku": "ALW-ASS",
-      "name": "Armani Silk Series",
-      "category": "Premium Silk",
-      "material": "Armani Silk",
-      "price": 159000,
-      "size": "115 x 115 cm",
-      "description": "Armani silk lembut dengan jatuhan cantik, untuk acara spesial.",
-      "image": "",
-      "colors": [
-        {
-          "name": "Pearl",
-          "hex": "#e9e3da",
-          "stock": 10
-        },
-        {
-          "name": "Mauve",
-          "hex": "#a7808a",
-          "stock": 3
-        },
-        {
-          "name": "Chocolate",
-          "hex": "#5e4334",
-          "stock": 12
-        }
-      ],
-      "minStock": 5,
-      "active": true,
-      "featured": true,
-      "isNew": false,
-      "createdAt": "2026-06-01"
-    },
-    {
-      "id": "p7",
-      "sku": "ALW-BJS",
-      "name": "Bergo Jersey Syari",
-      "category": "Bergo",
-      "material": "Jersey Premium",
-      "price": 99000,
-      "size": "All size",
-      "description": "Bergo instan jersey premium, pad antem, nyaman untuk ibadah dan harian.",
-      "image": "",
-      "colors": [
-        {
-          "name": "Black",
-          "hex": "#222",
-          "stock": 20
-        },
-        {
-          "name": "Army",
-          "hex": "#5b5e45",
-          "stock": 9
-        },
-        {
-          "name": "Soft Pink",
-          "hex": "#e4c1bf",
-          "stock": 0
-        }
-      ],
-      "minStock": 5,
-      "active": true,
-      "featured": false,
-      "isNew": false,
-      "createdAt": "2026-06-01"
-    },
-    {
       "id": "p8",
       "sku": "ALW-DCV",
       "name": "Daily Cotton Voile",
-      "category": "Daily",
-      "material": "Cotton Voile",
-      "price": 79000,
       "size": "110 x 110 cm",
-      "description": "Cotton voile dengan motif tipis, ringan dan menyerap keringat.",
       "image": "",
+      "isNew": false,
+      "price": 79000,
+      "active": true,
       "colors": [
         {
           "name": "Sand",
@@ -295,11 +53,257 @@
           "stock": 6
         }
       ],
-      "minStock": 5,
-      "active": true,
+      "category": "Daily",
       "featured": false,
+      "material": "Cotton Voile",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Cotton voile dengan motif tipis, ringan dan menyerap keringat.",
+      "resellerPrice": 75000,
+      "resellerMin": 6,
+      "nonLabel": false,
+      "nonLabelMin": 0
+    },
+    {
+      "id": "p7",
+      "sku": "ALW-BJS",
+      "name": "Bergo Jersey Syari",
+      "size": "All size",
+      "image": "",
       "isNew": false,
-      "createdAt": "2026-06-01"
+      "price": 99000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#222",
+          "name": "Black",
+          "stock": 20
+        },
+        {
+          "hex": "#5b5e45",
+          "name": "Army",
+          "stock": 9
+        },
+        {
+          "hex": "#e4c1bf",
+          "name": "Soft Pink",
+          "stock": 0
+        }
+      ],
+      "category": "Bergo",
+      "featured": false,
+      "material": "Jersey Premium",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Bergo instan jersey premium, pad antem, nyaman untuk ibadah dan harian."
+    },
+    {
+      "id": "p6",
+      "sku": "ALW-ASS",
+      "name": "Armani Silk Series",
+      "size": "115 x 115 cm",
+      "image": "",
+      "isNew": false,
+      "price": 159000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#e9e3da",
+          "name": "Pearl",
+          "stock": 10
+        },
+        {
+          "hex": "#a7808a",
+          "name": "Mauve",
+          "stock": 3
+        },
+        {
+          "hex": "#5e4334",
+          "name": "Chocolate",
+          "stock": 12
+        }
+      ],
+      "category": "Premium Silk",
+      "featured": true,
+      "material": "Armani Silk",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Armani silk lembut dengan jatuhan cantik, untuk acara spesial."
+    },
+    {
+      "id": "p5",
+      "sku": "ALW-UVS",
+      "name": "Ultrafine Voile Square",
+      "size": "110 x 110 cm",
+      "image": "",
+      "isNew": false,
+      "price": 109000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#d6b9a3",
+          "name": "Nude",
+          "stock": 16
+        },
+        {
+          "hex": "#a9bfd4",
+          "name": "Sky",
+          "stock": 8
+        },
+        {
+          "hex": "#3e5444",
+          "name": "Forest",
+          "stock": 5
+        }
+      ],
+      "category": "Pashmina Voile",
+      "featured": false,
+      "material": "Voile Ultrafine",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Segi empat lasercut, mudah dibentuk dan tidak menerawang."
+    },
+    {
+      "id": "p4",
+      "sku": "ALW-PCK",
+      "name": "Pashmina Ceruty & Kaos",
+      "size": "70 x 175 cm",
+      "image": "",
+      "isNew": false,
+      "price": 89000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#e8dcc6",
+          "name": "Cream",
+          "stock": 30
+        },
+        {
+          "hex": "#9b9a99",
+          "name": "Grey",
+          "stock": 11
+        },
+        {
+          "hex": "#6e2f36",
+          "name": "Maroon",
+          "stock": 2
+        }
+      ],
+      "category": "Daily",
+      "featured": false,
+      "material": "Ceruty Babydoll",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Pashmina inner kaos — praktis, tidak perlu ciput. Cocok untuk aktivitas harian."
+    },
+    {
+      "id": "p3",
+      "sku": "ALW-NUV",
+      "name": "Naira Ultrafine Voile",
+      "size": "115 x 115 cm",
+      "image": "",
+      "isNew": true,
+      "price": 119000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#9d8b7c",
+          "name": "Taupe",
+          "stock": 18
+        },
+        {
+          "hex": "#7d7e5a",
+          "name": "Olive",
+          "stock": 6
+        },
+        {
+          "hex": "#262424",
+          "name": "Black",
+          "stock": 25
+        }
+      ],
+      "category": "Pashmina Voile",
+      "featured": false,
+      "material": "Voile Ultrafine",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Segi empat voile ultrafine dengan tekstur halus dan anti-licin."
+    },
+    {
+      "id": "p2",
+      "sku": "ALW-AVP",
+      "name": "Airy Voile Pashmina",
+      "size": "75 x 180 cm",
+      "image": "",
+      "isNew": false,
+      "price": 129000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#efe6da",
+          "name": "Milk",
+          "stock": 22
+        },
+        {
+          "hex": "#a58672",
+          "name": "Mocca",
+          "stock": 12
+        },
+        {
+          "hex": "#2f3a55",
+          "name": "Navy",
+          "stock": 7
+        },
+        {
+          "hex": "#b9a6c4",
+          "name": "Lilac",
+          "stock": 3
+        }
+      ],
+      "category": "Pashmina Voile",
+      "featured": true,
+      "material": "Voile Ultrafine",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Voile ultrafine super ringan dan adem, tegak di dahi tanpa banyak jarum."
+    },
+    {
+      "id": "p1",
+      "sku": "ALW-SSS",
+      "name": "Satin Silk Series",
+      "size": "115 x 115 cm",
+      "image": "",
+      "isNew": true,
+      "price": 189000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#d9c2a0",
+          "name": "Champagne",
+          "stock": 14
+        },
+        {
+          "hex": "#c99a96",
+          "name": "Dusty Rose",
+          "stock": 4
+        },
+        {
+          "hex": "#5b4136",
+          "name": "Espresso",
+          "stock": 9
+        },
+        {
+          "hex": "#a7b39a",
+          "name": "Sage",
+          "stock": 0
+        }
+      ],
+      "category": "Premium Silk",
+      "featured": true,
+      "material": "Satin Silk",
+      "minStock": 5,
+      "createdAt": "2026-06-01",
+      "description": "Silk satin dengan kilau lembut, jatuh dan mudah dibentuk. Tepi jahit butik dengan logo plate eksklusif."
     }
   ]
 }
