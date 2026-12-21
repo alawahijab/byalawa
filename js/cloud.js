@@ -357,6 +357,7 @@
     },
     otherStores() { return this._others || []; },
     async updateStoreUser(key, id, patchData) { await rpc('update_member', { p_user: id, p_name: patchData.name ?? null, p_username: patchData.username ?? null, p_password: patchData.password || null }); this._others = await this.otherStoresAsync(); },
+    async moveUser(id, storeKey) { await rpc('move_member', { p_user: id, p_store: storeKey || me().storeId }); await loadMembers(); this._others = await this.otherStoresAsync(); },
     async removeStoreUser(key, id) { await rpc('delete_member', { p_user: id }); this._others = await this.otherStoresAsync(); },
     async createStoreOwner(name, username, password) { await this.addUser({ name, username, password, role: 'owner' }); this._others = await this.otherStoresAsync(); }
   });

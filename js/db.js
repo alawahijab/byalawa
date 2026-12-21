@@ -347,8 +347,9 @@
     publicCatalog() {
       const d = this.data;
       const s = { ...d.settings };
-      ['github', 'orderKey', 'shareOn', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners'].forEach((k) => delete s[k]);
-      if (this.isTrial()) delete s.orderApi; // pesanan toko lain lewat WhatsApp, tidak masuk Sheet toko utama
+      ['github', 'orderKey', 'shareOn', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners', 'orderApiOwn'].forEach((k) => delete s[k]);
+      // toko terpisah hanya memakai Google Sheet yang diisi owner-nya sendiri (bukan salinan link toko utama)
+      if (this.isTrial() && !d.settings.orderApiOwn) delete s.orderApi;
       return {
         generatedAt: new Date().toISOString(),
         settings: s,
@@ -395,7 +396,7 @@
       if (this.usernameTaken(username)) throw new Error('Username sudah dipakai');
       const d = seed();
       const settings = JSON.parse(JSON.stringify(this.data.settings || {}));
-      ['github', 'orderApi', 'orderKey', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners'].forEach((k) => delete settings[k]);
+      ['github', 'orderApi', 'orderApiOwn', 'orderKey', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners'].forEach((k) => delete settings[k]);
       Object.assign(d, {
         settings: Object.assign(d.settings, settings),
         categories: [...(this.data.categories || d.categories)],

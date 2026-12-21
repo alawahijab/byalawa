@@ -190,7 +190,7 @@ begin
   if p_new_store and p_role = 'owner' then
     select * into s from stores where id = v_store;
     insert into stores (kind, settings, meta)
-    values ('extra', s.settings - 'shareSlug', jsonb_build_object('categories', coalesce(s.meta -> 'categories', '[]'::jsonb), 'expenseCategories', coalesce(s.meta -> 'expenseCategories', '[]'::jsonb), 'orderSeq', 1))
+    values ('extra', s.settings - 'shareSlug' - 'orderApi' - 'orderApiOwn', jsonb_build_object('categories', coalesce(s.meta -> 'categories', '[]'::jsonb), 'expenseCategories', coalesce(s.meta -> 'expenseCategories', '[]'::jsonb), 'orderSeq', 1))
     returning id into v_store;
   end if;
   v_user := _new_auth_user(p_password);
@@ -214,6 +214,19 @@ begin
     update auth.users set encrypted_password = extensions.crypt(p_password, extensions.gen_salt('bf')), updated_at = now() where id = p_user;
     delete from legacy_passwords where user_id = p_user;
   end if;
+end $$;
+
+-- owner toko utama: pindahkan akun admin / staff gudang ke toko (owner) lain
+create or replace function public.move_member(p_user uuid, p_store uuid) returns void
+language plpgsql security definer set search_path = public as $$
+declare m members%rowtype;
+begin
+  if not is_main_owner() then raise exception 'Hanya owner toko utama'; end if;
+  select * into m from members where user_id = p_user;
+  if not found then raise exception 'Akun tidak ditemukan'; end if;
+  if m.role = 'owner' then raise exception 'Akun owner tidak bisa dipindah'; end if;
+  if not exists (select 1 from stores where id = p_store) then raise exception 'Toko tidak ditemukan'; end if;
+  update members set store_id = p_store where user_id = p_user;
 end $$;
 
 -- hapus akun; toko tambahan tanpa owner ikut terhapus
@@ -314,6 +327,8 @@ revoke all on function public.create_member(text, text, text, text, boolean) fro
 grant execute on function public.create_member(text, text, text, text, boolean) to authenticated;
 revoke all on function public.update_member(uuid, text, text, text, text) from public, anon;
 grant execute on function public.update_member(uuid, text, text, text, text) to authenticated;
+revoke all on function public.move_member(uuid, uuid) from public, anon;
+grant execute on function public.move_member(uuid, uuid) to authenticated;
 revoke all on function public.delete_member(uuid) from public, anon;
 grant execute on function public.delete_member(uuid) to authenticated;
 revoke all on function public.list_other_stores() from public, anon;

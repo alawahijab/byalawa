@@ -1990,11 +1990,12 @@
           </div>
         </section>
         ${isOwner ? `<section class="set-section">
-          <div class="set-intro"><h3>Pesanan online</h3><p>Keranjang website langsung masuk ke dashboard lewat Google Sheets. Cara pasang: <b>tools/PANDUAN-PESANAN-ONLINE.md</b>.</p></div>
+          <div class="set-intro"><h3>Pesanan online</h3><p>Keranjang website langsung masuk ke dashboard lewat Google Sheets. Cara pasang: <b>tools/PANDUAN-PESANAN-ONLINE.md</b>.</p>
+            ${DB.isTrial() ? '<p><b>Toko ini memakai Google Sheet sendiri</b>, terpisah dari toko utama: buat Google Sheet baru + pasang skripnya, lalu isi link &amp; kuncinya di sini. Selama kosong, pesanan dari link katalog toko ini dikirim lewat WhatsApp.</p>' : ''}</div>
           <div class="set-fields form-grid">
-            <label class="field full">Link Google Apps Script<input class="input" name="orderApi" value="${esc(s.orderApi || '')}" placeholder="https://script.google.com/macros/s/…/exec" /></label>
+            <label class="field full">Link Google Apps Script<input class="input" name="orderApi" value="${esc(DB.isTrial() && !s.orderApiOwn ? '' : s.orderApi || '')}" placeholder="https://script.google.com/macros/s/…/exec" /></label>
             <label class="field full">Kunci rahasia<input class="input" type="password" name="orderKey" value="${esc(s.orderKey || '')}" autocomplete="off" /><span class="field-hint">Sama dengan KUNCI di skrip Google. Kunci tidak ikut tampil di website.</span></label>
-            ${s.orderApi ? `<div class="field full"><button type="button" class="btn btn-ghost btn-sm" data-action="syncOrders" style="justify-self:start">Ambil pesanan sekarang</button>${s.orderSyncAt ? `<span class="field-hint">Terakhir dicek: ${new Date(s.orderSyncAt).toLocaleString('id-ID')}</span>` : ''}</div>` : ''}
+            ${sheetOn() ? `<div class="field full"><button type="button" class="btn btn-ghost btn-sm" data-action="syncOrders" style="justify-self:start">Ambil pesanan sekarang</button>${s.orderSyncAt ? `<span class="field-hint">Terakhir dicek: ${new Date(s.orderSyncAt).toLocaleString('id-ID')}</span>` : ''}</div>` : ''}
           </div>
         </section>` : ''}
         ${isOwner ? `<section class="set-section">
@@ -2031,7 +2032,7 @@
         <tbody>${D().users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span></td>
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editUser" data-id="${u.id}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
           ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}
-        ${extStores().map((st) => st.userList.map((u) => `<tr class="ext-user"><td>${esc(u.name)}<br><small class="muted">Toko terpisah · ${st.products} produk · ${st.orders} pesanan</small></td><td>${esc(u.username)}</td>
+        ${extStores().map((st) => st.userList.map((u) => `<tr class="ext-user"><td>${esc(u.name)}<br><small class="muted">Toko owner ${esc(ownerNames(st.userList))} · ${st.products} produk · ${st.orders} pesanan</small></td><td>${esc(u.username)}</td>
           <td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span> <span class="badge plain">Toko terpisah</span></td>
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Reset password</button>
           <button class="btn btn-danger btn-sm" data-action="deleteExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Hapus</button></td></tr>`).join('')).join('')}</tbody>
@@ -2117,7 +2118,10 @@
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.target));
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
-        if ('orderApi' in d) { s.orderApi = d.orderApi.trim(); s.orderKey = d.orderKey.trim(); }
+        if ('orderApi' in d) {
+          s.orderApi = d.orderApi.trim(); s.orderKey = d.orderKey.trim();
+          if (DB.isTrial()) { if (s.orderApi) s.orderApiOwn = true; else delete s.orderApiOwn; }
+        }
         s.whatsapp = wa.filter((w) => w.number).map((w) => ({ name: w.name || 'Admin', number: w.number.replace(/\D/g, '').replace(/^0/, '62') }));
         s.payments = pay.map((m) => ({ key: m.key, on: !!m.on, number: (m.number || '').trim(), holder: (m.holder || '').trim(), ...(m.kind === 'qris' ? { qris: m.qris || '' } : {}) }));
         logAct('settings', 'Mengubah profil toko'); save(); toast('Profil toko tersimpan'); render();
@@ -2304,6 +2308,13 @@
     logAct('settings', `Menghapus kategori biaya ${c.name}`);
     D().expenseCategories.splice(i, 1); save(); render();
   };
+  /* Pilihan toko (owner) untuk akun admin / staff gudang — hanya owner toko utama, mode database */
+  const canMove = () => isOwner && !DB.isTrial() && DB.cloud && extStores().length > 0;
+  const ownerNames = (list) => list.filter((x) => x.role === 'owner').map((x) => x.name).join(', ') || '-';
+  const storeSelect = (cur, role) => !canMove() ? '' : `<label class="field full" id="storePick" ${role === 'owner' ? 'hidden' : ''}>Ikut toko (owner)
+      <select class="select" name="store"><option value="">Toko utama — owner: ${esc(ownerNames(D().users))}</option>
+      ${extStores().map((st) => `<option value="${esc(st.key)}" ${cur === st.key ? 'selected' : ''}>Toko terpisah — owner: ${esc(ownerNames(st.userList))}</option>`).join('')}</select>
+      <span class="field-hint">Admin / staff gudang hanya bisa membuka data toko yang dipilih.</span></label>`;
   ACTIONS.newUser = () => userForm();
   ACTIONS.editUser = ({ id }) => userForm(D().users.find((x) => x.id === id));
   function userForm(u) {
@@ -2317,13 +2328,14 @@
         <label class="field">Peran<select class="select" name="role" ${self ? 'disabled' : ''}>${opt('admin', 'Admin')}${opt('staff', 'Staff Gudang')}${opt('owner', u ? 'Owner' : 'Owner (toko baru, data kosong)')}</select>
           ${self ? '<span class="field-hint">Peran akun sendiri tidak bisa diubah.</span>' : ''}
 </label>
+        ${self || (u && u.role === 'owner') ? '' : storeSelect('', u ? u.role : 'admin')}
         ${u ? '' : `<label class="field">Password (min. 8)<input class="input" type="password" name="password" minlength="8" required autocomplete="new-password" /></label>
         <p class="alert full" id="ownerHint" hidden style="margin:0">Owner baru mendapat <b>toko sendiri yang kosong</b>. Data toko ini tidak ikut dan tidak berubah.</p>`}
       </div></form>`,
       foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="saveUser">Simpan</button>`
     });
-    const hint = $('#ownerHint', dlg);
-    if (hint) $('#userForm', dlg).role.onchange = (e) => { hint.hidden = e.target.value !== 'owner'; };
+    const hint = $('#ownerHint', dlg), pick = $('#storePick', dlg);
+    $('#userForm', dlg).role.onchange = (e) => { if (hint) hint.hidden = e.target.value !== 'owner'; if (pick) pick.hidden = e.target.value === 'owner'; };
     $('#saveUser', dlg).onclick = async () => {
       const f = $('#userForm', dlg); if (!f.reportValidity()) return;
       const d = Object.fromEntries(new FormData(f));
@@ -2341,10 +2353,15 @@
           if (u.role === 'owner' && role !== 'owner' && D().users.filter((x) => x.role === 'owner').length < 2) { btn.disabled = false; return toast('Minimal harus ada satu Owner', 'error'); }
           if (u.role !== role) logAct('settings', `Mengubah peran ${u.username}: ${ROLE_LABEL[u.role]} → ${ROLE_LABEL[role]}`);
           await DB.updateUser(u.id, { name: d.name, username: d.username, role });
-          save(); toast('Pengguna diperbarui'); if (self) showMe();
+          if (d.store && role !== 'owner') {
+            await DB.moveUser(u.id, d.store);
+            logAct('settings', `Memindahkan ${d.username} ke toko owner ${ownerNames(extStores().find((x) => x.key === d.store)?.userList || [])}`);
+          }
+          save(); toast(d.store && role !== 'owner' ? 'Pengguna dipindah ke toko owner yang dipilih' : 'Pengguna diperbarui'); if (self) showMe();
         } else {
           await DB.addUser({ name: d.name, username: d.username, password: d.password, role: d.role });
-          logAct('settings', `Menambah pengguna ${d.username} (${ROLE_LABEL[d.role]})`);
+          if (d.store) { const nu = D().users.find((x) => x.username.toLowerCase() === d.username.trim().toLowerCase()); if (nu) await DB.moveUser(nu.id, d.store); }
+          logAct('settings', `Menambah pengguna ${d.username} (${ROLE_LABEL[d.role]})${d.store ? ' untuk toko terpisah' : ''}`);
           save(); toast('Pengguna ditambahkan');
         }
       } catch (err) { btn.disabled = false; return toast(err.message, 'error'); }
@@ -2376,13 +2393,16 @@
         <label class="field">Nama<input class="input" name="name" required value="${esc(r.u.name)}" /></label>
         <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" value="${esc(r.u.username)}" /></label>
         <label class="field">Peran<select class="select" disabled><option>${ROLE_LABEL[r.u.role]} · toko terpisah</option></select></label>
+        ${r.u.role !== 'owner' ? storeSelect(store, r.u.role) : ''}
       </div></form>`,
       foot: `<button class="btn btn-ghost" data-close>Batal</button><button class="btn btn-primary" id="extOk">Simpan</button>`
     });
     $('#extOk', dlg).onclick = async () => {
       const f = $('#extForm', dlg); if (!f.reportValidity()) return;
-      try { await DB.updateStoreUser(store, id, { name: f.name.value, username: f.username.value }); }
-      catch (err) { return toast(err.message, 'error'); }
+      try {
+        await DB.updateStoreUser(store, id, { name: f.name.value, username: f.username.value });
+        if (f.store && f.store.value !== store) { await DB.moveUser(id, f.store.value); logAct('settings', `Memindahkan ${f.username.value} ke ${f.store.value ? 'toko terpisah lain' : 'toko utama'}`); }
+      } catch (err) { return toast(err.message, 'error'); }
       logAct('settings', `Mengedit akun toko terpisah ${f.username.value}`); save(); toast('Pengguna diperbarui'); closeModal(); render();
     };
   };
@@ -2425,9 +2445,11 @@
   /* Dashboard -> Sheet: kirim perubahan status/pembayaran/kurir/resi pesanan website */
   let pushT;
   function schedulePush() { clearTimeout(pushT); pushT = setTimeout(pushSheet, 3000); }
+  /* Toko utama: Sheet toko utama. Toko terpisah: hanya Sheet yang diisi owner-nya sendiri. */
+  const sheetOn = () => { const s = D().settings; return !!(s.orderApi && s.orderKey && (!DB.isTrial() || s.orderApiOwn)); };
   async function pushSheet() {
     const s = D().settings;
-    if (DB.isTrial() || !s.orderApi || !s.orderKey) return;
+    if (!sheetOn()) return;
     const dirty = D().orders.filter((o) => isOnline(o) && o._sheetSig !== undefined && sheetSig(o) !== o._sheetSig);
     if (!dirty.length) return;
     try {
@@ -2442,7 +2464,7 @@
 
   async function syncOrders(manual) {
     const s = D().settings;
-    if (syncing || DB.isTrial() || !s.orderApi || !s.orderKey) { if (manual) toast('Isi link & kunci pesanan online dulu', 'error'); return; }
+    if (syncing || !sheetOn()) { if (manual) toast('Isi link & kunci pesanan online dulu', 'error'); return; }
     syncing = true;
     try {
       const res = await fetch(`${s.orderApi}?action=list&key=${encodeURIComponent(s.orderKey)}&after=0&afterPartner=0`);
