@@ -522,3 +522,9 @@ select:invalid { color: var(--ink-2); }
 .vchip.soldout { opacity: .45; text-decoration: line-through; }
 .pd-actions { grid-template-columns: auto 1fr; }
 #addToCart { min-width: 64px; padding-left: 18px; padding-right: 18px; }
+
+.pd-stockqty { color: #9a9089; font-size: .82rem; opacity: .85; }
+.pd-actions #pdHaveAcc { grid-column: auto; }
+.pd-login { display: grid; gap: 8px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fcfaf8; }
+.pd-login input { border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; font: inherit; }
+.pd-login input:focus { outline: none; border-color: var(--brand); }

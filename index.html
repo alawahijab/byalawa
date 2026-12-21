@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261221075009" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261221075009" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261221090004" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261221090004" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -266,12 +266,18 @@
           <div><dt>Ukuran</dt><dd id="pdSize"></dd></div>
           <div><dt>SKU</dt><dd id="pdSku"></dd></div>
         </dl>
-        <p class="pd-label">Warna: <strong id="pdColorName"></strong> <span id="pdStock" class="badge"></span></p>
+        <p class="pd-label">Warna: <strong id="pdColorName"></strong> <span id="pdStock" class="badge"></span> <span id="pdStockQty" class="pd-stockqty"></span></p>
         <div class="swatches lg" id="pdSwatches"></div>
         <div class="pd-pick" id="pdPick"></div>
         <label class="pd-brand" id="pdBrandBox" hidden><span id="pdBrandLabel">Nama brand</span><input id="pdBrand" maxlength="60" autocomplete="organization" placeholder="mis. Hijab Aira" /></label>
         <p class="pd-pick-sum" id="pdPickSum"></p>
-        <div class="pd-actions"><button type="button" class="btn btn-ghost" id="addToCart" aria-label="Masukkan keranjang" title="Masukkan keranjang" disabled>Keranjang</button><button type="button" class="btn btn-primary" id="buyNow" disabled>Beli Sekarang</button></div>
+        <div class="pd-actions"><button type="button" class="btn btn-ghost" id="addToCart" aria-label="Masukkan keranjang" title="Masukkan keranjang" disabled>Keranjang</button><button type="button" class="btn btn-primary" id="buyNow" disabled>Beli Sekarang</button><button type="button" class="btn btn-primary" id="pdHaveAcc" hidden>Sudah pernah daftar</button></div>
+        <form class="pd-login" id="pdLogin" hidden>
+          <b>Masuk sebagai mitra</b>
+          <input name="brand" id="pdLoginBrand" placeholder="Nama brand / toko kamu" autocomplete="organization" maxlength="60" />
+          <input name="phone" placeholder="No. WhatsApp yang didaftarkan" inputmode="tel" autocomplete="tel" maxlength="20" required />
+          <button class="btn btn-primary btn-block" type="submit">Buka keranjang</button>
+        </form>
         <div class="qty-row" hidden>
           <div class="qty">
             <button type="button" id="qtyMinus">−</button>
@@ -479,14 +485,14 @@
 
 </div>
 
-  <script src="js/config.js?v=20261221075009"></script>
-  <script src="js/db.js?v=20261221075009"></script>
-  <script src="js/cloud.js?v=20261221075009"></script>
-  <script src="js/xlsx.js?v=20261221075009"></script>
-  <script src="js/colors.js?v=20261221075009"></script>
-  <script src="js/charts.js?v=20261221075009"></script>
-  <script src="js/shop.js?v=20261221075009"></script>
-  <script src="js/admin.js?v=20261221075009"></script>
-  <script src="js/app.js?v=20261221075009"></script>
+  <script src="js/config.js?v=20261221090004"></script>
+  <script src="js/db.js?v=20261221090004"></script>
+  <script src="js/cloud.js?v=20261221090004"></script>
+  <script src="js/xlsx.js?v=20261221090004"></script>
+  <script src="js/colors.js?v=20261221090004"></script>
+  <script src="js/charts.js?v=20261221090004"></script>
+  <script src="js/shop.js?v=20261221090004"></script>
+  <script src="js/admin.js?v=20261221090004"></script>
+  <script src="js/app.js?v=20261221090004"></script>
 </body>
 </html>

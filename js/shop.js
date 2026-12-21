@@ -209,7 +209,7 @@
     hideProduct(); if (history.state && history.state.pd) history.back();
     closeCart();
     $('#resellerForm').type.value = REG_TYPE[m] || 'Reseller';
-    setTimeout(() => { $('#reseller').scrollIntoView({ behavior: 'smooth' }); setTimeout(() => $('#resellerForm').name.focus({ preventScroll: true }), 600); }, 80);
+    setTimeout(() => { $('#resellerForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('#resellerForm').name.focus({ preventScroll: true }), 700); }, 120);
     toast(`Daftar ${REG_TYPE[m] || 'mitra'} dulu ya untuk membeli ${p ? p.name : 'produk ini'}`);
   }
 
@@ -345,6 +345,7 @@
     $('#pdStock').hidden = !c && !po;
     if (c) { const st = status(c.stock, p.minStock); $('#pdStock').className = 'badge ' + st.key; $('#pdStock').textContent = st.key === 'out' ? 'Habis' : st.key === 'low' ? `Sisa ${c.stock} pcs` : `Stok ${c.stock} pcs`; }
     if (po) { $('#pdStock').className = 'badge low'; $('#pdStock').textContent = `PO ${po} hari`; }
+    $('#pdStockQty').textContent = c && po ? `Stok ${Math.max(0, c.stock)} pcs` : '';
     $('#pdSwatches').innerHTML = p.colors.map((x) =>
       `<button type="button" class="vchip ${current.sel[x.name] ? 'picked' : ''} ${x.name === color ? 'active' : ''} ${x.stock <= 0 && !po ? 'soldout' : ''}" title="${esc(x.name)}${x.stock <= 0 && !po ? ' (habis)' : ''}" aria-pressed="${!!current.sel[x.name]}" data-pick="${esc(x.name)}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" />` : `<i style="background:${esc(x.hex)}"></i>`}<span>${esc(x.name)}</span></button>`
     ).join('');
@@ -383,7 +384,7 @@
       : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}${mn > 1 ? ` · minimal ${mn} pcs${already ? ` (sudah ${already} di keranjang)` : ''}` : ''}${!ok ? ` · <span class="short">kurang ${need - total} pcs lagi</span>` : ''}`;
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
     $('#addToCart').innerHTML = CART_ICO; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
-    $('#buyNow').hidden = false;
+    $('#buyNow').hidden = false; $('#pdHaveAcc').hidden = true; if (!locked(p, m)) $('#pdLogin').hidden = true;
     if (needBrand(m) && !locked(p, m) && !$('#pdBrand').value.trim()) {
       $('#addToCart').disabled = $('#buyNow').disabled = true;
       $('#pdPickSum').innerHTML += ` · <span class="short">isi ${m === 'pl' ? 'nama brand' : 'nama kamu / toko'} dulu</span>`;
@@ -391,6 +392,7 @@
     if (locked(p, m)) {
       $('#pdPickSum').innerHTML = `🔒 Harga <b>${MODE_LABEL[m]}</b> khusus mitra terdaftar. Daftar dulu (gratis), setelah itu produk bisa dimasukkan ke keranjang.`;
       $('#addToCart').disabled = false; $('#addToCart').innerHTML = `🔒 Daftar ${REG_TYPE[m]} dulu`; $('#addToCart').title = ''; $('#buyNow').hidden = true;
+      $('#pdHaveAcc').hidden = false; $('#pdPick').innerHTML = '';
     }
   }
 
@@ -507,7 +509,9 @@
       </label>`).join('');
     syncPay();
     $('#checkoutForm .drawer-body').scrollTop = 0;
-    setTimeout(() => form.name.focus(), 60);
+    const mb = member();
+    if (mb) { if (!form.name.value && mb.name) form.name.value = mb.name; if (!form.phone.value && mb.phone) form.phone.value = mb.phone; }
+    setTimeout(() => (form.name.value ? form.city : form.name).focus(), 60);
   }
 
   function syncPay() {
@@ -801,6 +805,7 @@
       const sw = e.target.closest('[data-pick]');
       if (sw) {
         const n = sw.dataset.pick, p = current.product, c = p.colors.find((x) => x.name === n);
+        if (locked(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return; }
         if (current.sel[n] && current.color === n) delete current.sel[n];
         else if (!current.sel[n]) { if (c.stock <= 0 && !poOf(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return toast(`Warna ${n} sedang habis`); } current.sel[n] = 1; }
         current.color = n; renderProductColor(); return;
@@ -859,6 +864,17 @@
     $('#trackForm').addEventListener('submit', (e) => { e.preventDefault(); track(e.target.code.value.trim(), e.target.phone.value.trim()); });
     $('#resellerForm').addEventListener('submit', resellerSubmit);
     $('#pdBrand').addEventListener('input', () => { if (current.product) renderPick(); });
+    $('#pdHaveAcc').addEventListener('click', () => { const f = $('#pdLogin'); f.hidden = !f.hidden; if (!f.hidden) { $('#pdLoginBrand').required = needBrand(current.mode); f.brand.focus(); } });
+    $('#pdLogin').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, ''), brand = f.brand.value.trim();
+      if (phone.length < 9) return toast('Nomor WhatsApp belum benar');
+      localStorage.setItem('alawa_member', JSON.stringify({ name: '', phone, store: brand, type: REG_TYPE[current.mode] || '' }));
+      f.hidden = true; f.reset();
+      $('#pdBrand').value = brand;
+      toast('Berhasil masuk. Silakan pilih warna & jumlah');
+      renderMode(); renderProductColor();
+    });
     $('#thanksModal').addEventListener('click', (e) => {
       const cp = e.target.closest('[data-copy-pay]');
       if (cp) { navigator.clipboard?.writeText(cp.dataset.copyPay); cp.textContent = 'Tersalin ✓'; return toast('Nomor disalin'); }
