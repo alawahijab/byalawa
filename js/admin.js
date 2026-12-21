@@ -18,6 +18,16 @@
   if (!session) { started = false; location.hash = 'login'; return; }
 
   const D = () => DB.data;
+  /* Semua kolom angka: nilai 0 otomatis tidak diketik di kolom, cukup jadi tulisan bayangan
+     (tidak perlu menghapus 0 dulu). Kolom kosong tetap dihitung 0. */
+  const zeroToHint = (root) => {
+    (root.matches && root.matches('input[type=number]') ? [root] : root.querySelectorAll ? root.querySelectorAll('input[type=number]') : []).forEach((i) => {
+      if (i.readOnly || i.disabled || i.dataset.zero || i.value !== '0') return;
+      i.dataset.zero = '1'; i.value = ''; if (!i.placeholder) i.placeholder = '0';
+    });
+  };
+  new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((n) => n.nodeType === 1 && zeroToHint(n)))).observe(document.body, { childList: true, subtree: true });
+  document.addEventListener('focusin', (e) => { const i = e.target; if (i.matches && i.matches('input[type=number]') && !i.readOnly && i.value === '0') { i.value = ''; if (!i.placeholder) i.placeholder = '0'; } });
   // cap setiap mutasi stok (manual, pesanan, produk baru) dengan nama, peran & waktu
   if (!DB._stampMoves) {
     const orig = DB.moveStock.bind(DB);
