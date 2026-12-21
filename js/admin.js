@@ -138,77 +138,112 @@
     onStep('Memuat foto…');
     const url = URL.createObjectURL(file), im = new Image();
     await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('Foto tidak bisa dibaca')); im.src = url; });
-    const sc = Math.min(3, 3600 / Math.max(im.naturalWidth, im.naturalHeight));
-    const cv = document.createElement('canvas'); cv.width = Math.round(im.naturalWidth * sc); cv.height = Math.round(im.naturalHeight * sc);
-    const ctx = cv.getContext('2d', { willReadFrequently: true }); ctx.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+    const sc = Math.min(2, 2600 / Math.max(im.naturalWidth, im.naturalHeight));
+    const W = Math.round(im.naturalWidth * sc), Hh = Math.round(im.naturalHeight * sc);
+    const base = document.createElement('canvas'); base.width = W; base.height = Hh;
+    base.getContext('2d').drawImage(im, 0, 0, W, Hh); URL.revokeObjectURL(url);
+    // warna latar (dinding/meja) dari tepi foto -> tidak ikut dihitung sebagai warna kain
+    const bctx = base.getContext('2d', { willReadFrequently: true }), bpx = bctx.getImageData(0, 0, W, Hh).data;
+    const edge = []; for (let i = 0; i < 400; i++) { const x = i % 2 ? Math.floor(Math.random() * W) : (i % 4 ? 2 : W - 3), y = i % 2 ? (i % 4 === 1 ? 2 : Hh - 3) : Math.floor(Math.random() * Hh); const k = (y * W + x) * 4; edge.push([bpx[k], bpx[k + 1], bpx[k + 2]]); }
     onStep('Menyiapkan pembaca tulisan… (pertama kali agak lama)');
     await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
-    const worker = await Tesseract.createWorker('eng', 1, { logger: (m) => m.status === 'recognizing text' && onStep(`Membaca tulisan… ${Math.round(m.progress * 100)}%`) });
-    await worker.setParameters({ tessedit_pageseg_mode: '11' }); // teks tersebar
-    // baca 2x: foto asli & versi dibalik warnanya (tulisan putih di kain gelap jadi terbaca)
-    const words = [];
-    const grab = async (canvas) => { const { data } = await worker.recognize(canvas); (data.words || []).forEach((w) => words.push(w)); };
-    await grab(cv);
-    for (const f of ['invert(1) grayscale(1) contrast(1.6)', 'grayscale(1) contrast(2.2)']) {
-      const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const x2 = c2.getContext('2d');
-      x2.filter = f; x2.drawImage(cv, 0, 0); await grab(c2);
-    }
-    await worker.terminate();
-    onStep('Mengambil warna kain…');
-    let ws = words.map((w) => ({ t: (w.text || '').replace(/[^A-Za-z]/g, ''), c: w.confidence, ...w.bbox }))
-      .filter((w) => w.t.length >= 2 && w.c >= 45 && /[aeiouy]/i.test(w.t));
-    // buang duplikat dari 2x baca (kotak bertumpuk) -> ambil yang paling yakin
-    ws.sort((a, b) => b.c - a.c);
-    const kept = [];
-    const near = (k, w) => Math.hypot((k.x0 + k.x1) / 2 - (w.x0 + w.x1) / 2, (k.y0 + k.y1) / 2 - (w.y0 + w.y1) / 2) < (w.y1 - w.y0) * 0.8;
-    ws.forEach((w) => { if (!kept.some((k) => near(k, w) || Math.max(0, Math.min(k.x1, w.x1) - Math.max(k.x0, w.x0)) * Math.max(0, Math.min(k.y1, w.y1) - Math.max(k.y0, w.y0)) > 0.4 * (w.x1 - w.x0) * (w.y1 - w.y0))) kept.push(w); });
-    // gabungkan kata yang berdekatan jadi satu nama (mis. "Dark Choco", "Soft / Cream" bertumpuk)
-    const H = (w) => w.y1 - w.y0;
-    const known = [...new Set([...curPalette(), ...AlawaColors.PALETTE].map(([n]) => n))];
+    const worker = await Tesseract.createWorker('eng', 1);
+    await worker.setParameters({ tessedit_pageseg_mode: '11' });
+    const known = [...new Set(AlawaColors.PALETTE.map(([n]) => n))];
     const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
       for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
     const isKnown = (name) => known.some((k) => lev(name.toLowerCase(), k.toLowerCase()) <= Math.max(1, Math.floor(k.length / 5)));
-    const groups = kept.map((w) => ({ ...w, words: [w] }));
-    let merged = true;
-    while (merged) {
-      merged = false;
-      for (let i = 0; i < groups.length && !merged; i++) for (let j = 0; j < groups.length && !merged; j++) {
-        if (i === j) continue; const a = groups[i], b = groups[j], h = Math.max(H(a.words[0]), H(b.words[0]));
-        const sameLine = Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) < h * 0.6 && b.x0 > a.x0 && b.x0 - a.x1 < h * 0.45;
-        const stacked = b.y0 > a.y0 && b.y0 - a.y1 < h * 0.5 && Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2) < h * 1.2 && a.words.length + b.words.length <= 3;
-        const nm = () => [...a.words, ...b.words].map((w) => w.t).join(' ');
-        const sameLineWide = Math.abs((a.y0 + a.y1) / 2 - (b.y0 + b.y1) / 2) < h * 0.6 && b.x0 > a.x0 && b.x0 - a.x1 < h * 1.3 && isKnown(nm());
-        const stackedWide = b.y0 > a.y0 && b.y0 - a.y1 < h * 0.9 && Math.abs((a.x0 + a.x1) / 2 - (b.x0 + b.x1) / 2) < h * 2.5 && isKnown(nm());
-        if (((sameLine || stacked) && !(isKnown(a.words.map((w) => w.t).join(' ')) && isKnown(b.words.map((w) => w.t).join(' ')) && !isKnown(nm()))) || sameLineWide || stackedWide) {
-          a.words.push(...b.words); a.x0 = Math.min(a.x0, b.x0); a.y0 = Math.min(a.y0, b.y0); a.x1 = Math.max(a.x1, b.x1); a.y1 = Math.max(a.y1, b.y1);
-          groups.splice(j, 1); merged = true;
+    const JUNK = /^(kembali|keranjang|paket|usaha|baca|deskripsi|terlebih|dahulu|warna|stok|harga|ready|alawa|color|colors|colour)$/i;
+    const found = [];
+    // tulisan sering miring -> baca beberapa kali dengan foto diputar
+    const ANGLES = [0, 20, -20, 28, -28, 12, -12], FILTERS = ['none', 'white', 'black'];
+    let pass = 0;
+    for (const ang of ANGLES) {
+      const r = ang * Math.PI / 180, cos = Math.cos(r), sin = Math.sin(r);
+      const RW = Math.ceil(Math.abs(W * cos) + Math.abs(Hh * sin)), RH = Math.ceil(Math.abs(W * sin) + Math.abs(Hh * cos));
+      const rc = document.createElement('canvas'); rc.width = RW; rc.height = RH; const rx = rc.getContext('2d', { willReadFrequently: true });
+      rx.fillStyle = '#fff'; rx.fillRect(0, 0, RW, RH); rx.translate(RW / 2, RH / 2); rx.rotate(r); rx.drawImage(base, -W / 2, -Hh / 2);
+      const px = rx.getImageData(0, 0, RW, RH).data;
+      const toOrig = (x, y) => { const dx = x - RW / 2, dy = y - RH / 2; return [dx * cos + dy * sin + W / 2, -dx * sin + dy * cos + Hh / 2]; };
+      for (const f of FILTERS) {
+        pass++; onStep(`Membaca tulisan… ${Math.round(pass / (ANGLES.length * FILTERS.length) * 100)}%`);
+        let src = rc;
+        if (f !== 'none') {
+          // hanya huruf putih / hitam yang dibiarkan -> jadi teks hitam di kertas putih
+          src = document.createElement('canvas'); src.width = RW; src.height = RH; const x2 = src.getContext('2d');
+          const id = x2.createImageData(RW, RH), d = id.data;
+          for (let k = 0; k < d.length; k += 4) {
+            const R = px[k], G = px[k + 1], B = px[k + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+            const on = f === 'white' ? mn >= 236 && mx - mn < 18 : mx <= 70 && mx - mn < 30;
+            d[k] = d[k + 1] = d[k + 2] = on ? 0 : 255; d[k + 3] = 255;
+          }
+          x2.putImageData(id, 0, 0);
         }
+        const { data } = await worker.recognize(src);
+        const ws = (data.words || []).map((w) => ({ t: (w.text || '').replace(/[^A-Za-z]/g, ''), c: w.confidence, ...w.bbox }))
+          .filter((w) => w.t.length >= 2 && w.c >= 60 && /[aeiouy]/i.test(w.t) && w.y1 - w.y0 >= 10);
+        // gabung kata satu baris (mis. "Brown Sugar")
+        ws.sort((a, b) => a.x0 - b.x0);
+        const groups = [];
+        ws.forEach((w) => { const h = w.y1 - w.y0;
+          const g = groups.find((g) => Math.abs((g.y0 + g.y1) / 2 - (w.y0 + w.y1) / 2) < h * 0.5 && w.x0 - g.x1 < h * 0.9 && w.x0 > g.x0);
+          if (g) { g.words.push(w); g.x1 = Math.max(g.x1, w.x1); g.y0 = Math.min(g.y0, w.y0); g.y1 = Math.max(g.y1, w.y1); }
+          else groups.push({ x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1, words: [w] }); });
+        groups.forEach((g) => {
+          const h = g.y1 - g.y0, tc = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+          const name = g.words.map((w) => tc(w.t)).join(' ');
+          if (name.split(' ').some((w) => JUNK.test(w)) || name.length > 24) return;
+          // warna kain: piksel di sekitar tulisan (atas, bawah, kiri) yang bukan latar & bukan warna huruf
+          // warna kain = piksel di sela-sela huruf (bukan huruf putih/hitam), lalu kain di kiri tulisan
+          // huruf = putih atau hitam, mana yang lebih sedikit di kotak tulisan (kain lebih banyak dari goresan huruf)
+          let nW = 0, nB = 0, nAll = 0;
+          for (let y = Math.max(0, Math.round(g.y0)); y <= Math.min(RH - 1, Math.round(g.y1)); y += 2) for (let x = Math.max(0, Math.round(g.x0)); x <= Math.min(RW - 1, Math.round(g.x1)); x += 2) {
+            const k = (y * RW + x) * 4, mx = Math.max(px[k], px[k + 1], px[k + 2]), mn = Math.min(px[k], px[k + 1], px[k + 2]);
+            nAll++; if (mn >= 232 && mx - mn < 20) nW++; else if (mx <= 75 && mx - mn < 30) nB++; }
+          const txtWhite = nB > nAll * 0.5 ? true : nW > nAll * 0.5 ? false : nW > nB;
+          const take = (X0, X1, Y0, Y1, skipBg) => { const rs = [], gs = [], bs = [];
+            for (let y = Math.max(0, Math.round(Y0)); y <= Math.min(RH - 1, Math.round(Y1)); y += 2) for (let x = Math.max(0, Math.round(X0)); x <= Math.min(RW - 1, Math.round(X1)); x += 2) {
+              const k = (y * RW + x) * 4, R = px[k], G = px[k + 1], B = px[k + 2], mx = Math.max(R, G, B), mn = Math.min(R, G, B);
+              if (txtWhite ? mn >= 200 && mx - mn < 30 : mx <= 90 && mx - mn < 35) continue; // huruf
+              if (skipBg && edge.some(([a, b, c]) => Math.abs(a - R) + Math.abs(b - G) + Math.abs(c - B) < 24)) continue;
+              rs.push(R); gs.push(G); bs.push(B); }
+            return [rs, gs, bs]; };
+          const topShare = ([r, gg, b]) => { const m = new Map(); r.forEach((R, i) => { const k = (R >> 4) * 256 + (gg[i] >> 4) * 16 + (b[i] >> 4); m.set(k, (m.get(k) || 0) + 1); });
+            return r.length ? Math.max(...m.values()) / r.length : 0; };
+          let [rs, gs, bs] = take(g.x0, g.x1, g.y0 + h * 0.15, g.y1 - h * 0.15, false);
+          if (rs.length < 30 || topShare([rs, gs, bs]) < 0.22) {
+            // sela huruf kurang terlihat (huruf tebal/buram) -> kain tepat di atas & bawah tulisan
+            const up = take(g.x0, g.x1, g.y0 - h * 0.55, g.y0 - 3, true), dn = take(g.x0, g.x1, g.y1 + 3, g.y1 + h * 0.55, true);
+            const ring = [[...up[0], ...dn[0]], [...up[1], ...dn[1]], [...up[2], ...dn[2]]];
+            if (ring[0].length >= 30) [rs, gs, bs] = ring;
+          }
+          if (rs.length < 30) [rs, gs, bs] = take(g.x0 - h * 3, g.x0 - 4, g.y0 + h * 0.2, g.y1 - h * 0.2, true);
+          if (rs.length < 10) return;
+          // warna yang paling sering muncul (kain), bukan rata-rata (huruf/bayangan ikut tercampur)
+          const bucket = new Map();
+          rs.forEach((R, i) => { const key = (R >> 4) * 256 + (gs[i] >> 4) * 16 + (bs[i] >> 4); const v = bucket.get(key) || [0, 0, 0, 0]; v[0]++; v[1] += R; v[2] += gs[i]; v[3] += bs[i]; bucket.set(key, v); });
+          const top = [...bucket.values()].sort((a, b) => b[0] - a[0])[0];
+          const med = (a) => Math.round(a === rs ? top[1] / top[0] : a === gs ? top[2] / top[0] : top[3] / top[0]);
+          const [cx, cy] = toOrig((g.x0 + g.x1) / 2, (g.y0 + g.y1) / 2);
+          const conf = g.words.reduce((s, w) => s + w.c, 0) / g.words.length + (isKnown(name) ? 15 : 0);
+          found.push({ name, conf, cx, cy, h, w: g.x1 - g.x0, hex: '#' + [med(rs), med(gs), med(bs)].map((v) => v.toString(16).padStart(2, '0')).join('') });
+        });
       }
     }
-    const px = ctx.getImageData(0, 0, cv.width, cv.height).data;
-    const colorAt = (g) => {
-      // ambil piksel kain di sekitar tulisan (cincin di luar kotak tulisan), lalu median
-      const h = g.y1 - g.y0, m = Math.max(4, h * 0.6), rs = [], gs = [], bs = [];
-      const X0 = Math.max(0, Math.round(g.x0 - m * 0.3)), X1 = Math.min(cv.width - 1, Math.round(g.x1 + m * 0.3));
-      const Y0 = Math.max(0, Math.round(g.y0 - m)), Y1 = Math.min(cv.height - 1, Math.round(g.y1 + m));
-      for (let y = Y0; y <= Y1; y += 2) for (let x = X0; x <= X1; x += 2) {
-        if (x > g.x0 - 2 && x < g.x1 + 2 && y > g.y0 - 2 && y < g.y1 + 2) continue;
-        const k = (y * cv.width + x) * 4; rs.push(px[k]); gs.push(px[k + 1]); bs.push(px[k + 2]);
-      }
-      const med = (a) => { a.sort((p, q) => p - q); return a[Math.floor(a.length / 2)] || 0; };
-      return '#' + [med(rs), med(gs), med(bs)].map((v) => v.toString(16).padStart(2, '0')).join('');
-    };
-    const tc = (s) => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
-    const out = groups.map((g) => ({ name: g.words.sort((a, b) => (a.y0 - b.y0) > H(a) * 0.6 ? 1 : (b.y0 - a.y0) > H(a) * 0.6 ? -1 : a.x0 - b.x0).map((w) => tc(w.t)).join(' '), hex: colorAt(g), y: g.y0, x: g.x0, h: H(g.words[0]) }));
-    // urutkan seperti membaca: baris demi baris
-    const rowH = out.length ? out.reduce((s, o) => s + o.h, 0) / out.length * 3 : 1;
-    out.sort((a, b) => Math.round(a.y / rowH) - Math.round(b.y / rowH) || a.x - b.x);
-    out.forEach((o) => { const lo = o.name.toLowerCase(); let best = null, bd = 9;
-      known.forEach((k) => { const d = lev(lo, k.toLowerCase()); if (d < bd) { bd = d; best = k; } });
-      if (best && bd <= Math.max(1, Math.floor(best.length / 4))) o.name = best; });
-    const JUNK = /^(kembali|keranjang|paket|usaha|baca|deskripsi|terlebih|dahulu|warna|stok|harga|ready|alawa)$/i;
-    const seen = new Set();
-    return out.filter((o) => { if (o.name.split(' ').some((w) => JUNK.test(w)) || o.name.length > 22 || (o.name.length <= 3 && !isKnown(o.name) && o.name !== o.name.toUpperCase())) return false; const k = o.name.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    await worker.terminate();
+    onStep('Merapikan hasil…');
+    // tulisan yang sama dari beberapa sudut -> ambil yang paling yakin
+    found.sort((a, b) => (b.conf + b.name.length * 2) - (a.conf + a.name.length * 2));
+    const out = [];
+    const same = (o, f) => { const d = Math.hypot(o.cx - f.cx, o.cy - f.cy), h = Math.min(o.h, f.h), a = o.name.toLowerCase(), b = f.name.toLowerCase();
+      const wordSim = a.split(' ').some((x) => b.split(' ').some((y) => lev(x, y) <= 1));
+      return a === b || d < h * 0.7 || (wordSim && d < Math.max(o.w, f.w) * 0.6) || ((a.includes(b) || b.includes(a) || lev(a, b) <= 2) && d < Math.max(o.w, f.w) * 0.6); };
+    found.forEach((f) => { if (!out.some((o) => same(o, f))) out.push(f); });
+    out.forEach((o) => { let best = null, bd = 9; known.forEach((k) => { const d = lev(o.name.toLowerCase(), k.toLowerCase()); if (d < bd) { bd = d; best = k; } });
+      if (best && bd <= Math.max(1, Math.floor(best.length / 5))) o.name = best; });
+    const rowH = out.length ? out.reduce((s, o) => s + o.h, 0) / out.length * 1.5 : 1;
+    out.sort((a, b) => Math.round(a.cy / rowH) - Math.round(b.cy / rowH) || a.cx - b.cx);
+    return out.filter((o) => o.name.length >= 3 || isKnown(o.name));
   }
   function paletteReview(list) {
     return new Promise((resolve) => {
