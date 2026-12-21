@@ -517,3 +517,9 @@ select.select option { color: var(--ink); }
 .pal-chip:has(input:checked) { border-color: var(--ink); background: var(--bg, #f7f3ee); }
 .pal-chip.got { opacity: .45; cursor: not-allowed; }
 @media (max-width: 520px) { .pal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Isi stok semua warna */
+.bulk-stock { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; margin: 4px 0 8px; border: 1px dashed var(--line); border-radius: 10px; background: var(--bg, #f7f3ee); font-size: .86rem; }
+.bulk-stock span { color: var(--ink-2); margin-right: auto; }
+.bulk-stock .input { width: 120px; height: 36px; }
+@media (max-width: 520px) { .bulk-stock span { width: 100%; } .bulk-stock .input { flex: 1; } }

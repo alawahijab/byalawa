@@ -1233,6 +1233,9 @@
               <span class="field-hint">Boleh banyak foto &amp; video. Klik <b>☆</b> untuk memilih <b>foto sampul</b> yang tampil di katalog; foto &amp; video lain muncul saat produk diklik. Urutan bisa digeser dengan ‹ ›. Video maks. 25 MB.</span>
             </div>
             <div class="field full">Varian warna & stok awal
+              ${canEditCatalog ? `<div class="bulk-stock"><span>Isi stok semua warna sekaligus</span>
+                <input class="input" type="number" min="0" id="bulkStock" placeholder="mis. 10" inputmode="numeric" />
+                <button type="button" class="btn btn-ghost btn-sm" id="bulkApply">Terapkan ke semua</button></div>` : ''}
               <div class="variant-head"><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
               <div id="variants"></div>
               <span class="field-hint">Ketik nama warna (Indonesia / Inggris, mis. <i>pink, coklat susu, dusty rose, sage, navy</i>) atau kode <i>#f4a6b8</i>, kotak warna otomatis menyesuaikan. Klik kotak warna untuk memilih manual.</span>
@@ -1325,6 +1328,19 @@
       p.colors.splice(+d.dataset.del, 1); drawVariants();
     });
     $('#addVariant', dlg).onclick = () => { p.colors.push({ name: '', hex: '#cccccc', stock: 0 }); drawVariants(); };
+    const bulkApply = () => {
+      const inp = $('#bulkStock', dlg); const v = inp.value.trim();
+      if (v === '' || +v < 0) { inp.focus(); return toast('Isi jumlah stok dulu', 'error'); }
+      let n = 0;
+      p.colors.forEach((c, i) => { if (c._orig) return; c.stock = Math.floor(+v); n++;
+        const el = $(`[data-v="${i}"] [data-k=stock]`, vbox); if (el) el.value = c.stock || ''; });
+      if (!n) return toast('Stok warna lama diubah lewat menu Inventori', 'error');
+      toast(`Stok ${Math.floor(+v)} diterapkan ke ${n} warna${p.colors.length > n ? ' baru' : ''}`);
+    };
+    if ($('#bulkApply', dlg)) {
+      $('#bulkApply', dlg).onclick = bulkApply;
+      $('#bulkStock', dlg).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); bulkApply(); } };
+    }
     $('#addPalette', dlg).onclick = async () => {
       const picked = await palettePicker(p.colors.map((c) => c.name.trim().toLowerCase()));
       if (!picked || !picked.length) return;
