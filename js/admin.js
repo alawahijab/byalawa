@@ -1147,7 +1147,9 @@
         <tbody>${items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="n">${it.qty}</td><td class="n">${rupiah(it.price)}</td><td class="n">${rupiah(it.qty * it.price)}</td></tr>`).join('')}</tbody>
       </table></div>
       ${last ? `<footer>
-        <div class="note">${o.invNote || o.payMethod ? `<span class="pill">Pembayaran</span>${o.payMethod ? `<p class="pm">Dibayar via <b>${esc(o.payMethod)}</b>${o.payment === 'Lunas' ? ' · <b>LUNAS</b>' : ''}</p>` : ''}${o.invNote ? `<p>${esc(o.invNote)}</p>` : ''}` : ''}</div>
+        <div class="note"><span class="pill">Pembayaran</span>
+          <p class="pm">Status: <b class="pst ${o.payment === 'Lunas' ? 'ok' : 'no'}">${o.payment === 'Lunas' ? 'SUDAH BAYAR (LUNAS)' : o.payment === 'DP' ? 'DP / BAYAR SEBAGIAN' : 'BELUM BAYAR'}</b></p>
+          <p class="pm">Metode: <b>${esc(o.payMethod || '-')}</b></p>${o.invNote ? `<p>${esc(o.invNote)}</p>` : ''}</div>
         <div class="thanks"><span class="hand">Terima kasih!</span>
           <div class="stamp"><span>${esc(s.storeName)}</span>${paw('#e48aa6')}<span>with love</span></div></div>
         <table class="tot">${tot.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('')}<tr class="g"><td>Total</td><td class="n">${rupiah(o.total)}</td></tr></table>
@@ -1188,7 +1190,7 @@
       .card th.n { text-align: right; } .card td { padding: 1.2mm 1.6mm; border-bottom: .8pt dashed #f4bfcf; } .card tr:last-child td { border-bottom: 0; }
       .n { text-align: right; white-space: nowrap; }
       footer { margin-top: auto; display: flex; align-items: flex-end; gap: 6mm; padding-top: 2mm; }
-      .note { flex: 1.1; min-width: 56mm; min-height: 10mm; } .pill { white-space: nowrap; } .note p { margin: 1mm 0 0; font-size: 9pt; } .note .pm { font-size: 9.6pt; }
+      .note { flex: 1.1; min-width: 56mm; min-height: 10mm; } .pill { white-space: nowrap; } .note p { margin: 1mm 0 0; font-size: 9pt; } .note .pm { font-size: 9.6pt; } .pst { padding: .3mm 2mm; border-radius: 3mm; } .pst.ok { background: #e3f4e8; color: #23824a; } .pst.no { background: #fde6ea; color: #c2335a; }
       .pill { display: inline-block; background: #f9c9d7; color: #a8456a; font-weight: 700; font-size: 8pt; padding: .7mm 3mm; border-radius: 3mm; text-transform: uppercase; letter-spacing: .6pt; }
       .thanks { flex: 1 1 auto; min-width: 0; justify-content: center; display: flex; align-items: center; gap: 4mm; }
       .hand { font: 700 22pt/1 'Dancing Script', cursive; color: #e07a98; transform: rotate(-4deg); white-space: nowrap; }

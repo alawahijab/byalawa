@@ -215,6 +215,7 @@
 
   /* Jenis penjualan: alawa (ecer/reseller ALAWA), pl (private label), nl (non label) */
   const MODE_LABEL = { ecer: 'ALAWA satuan', alawa: 'Reseller ALAWA', pl: 'Private label', nl: 'Non label' };
+  const PILL = { ecer: 'Alawa', alawa: 'Reseller', pl: 'Label', nl: 'Non label' };
   const retailOn = (p) => p.price > 0 && (p.sellRetail !== undefined ? !!p.sellRetail : p.sellAlawa !== false && !p.noRetail);
   const resOn = (p) => p.sellAlawa !== false && p.resellerPrice > 0;
   const modesOf = (p) => { const m = []; if (retailOn(p)) m.push('ecer'); if (resOn(p)) m.push('alawa'); if (p.privateLabel && p.plPrice > 0) m.push('pl'); if (p.nonLabel && p.nonLabelPrice > 0) m.push('nl'); return m.length ? m : ['ecer']; };
@@ -260,7 +261,7 @@
     $('#pdSku').textContent = p.sku || '-';
     // Shopee-style: spesifikasi & deskripsi lengkap di bawah foto
     const spec = [['Kategori', p.category], ['Bahan', p.material], ['Ukuran', p.size], ['SKU', p.sku], ['Pilihan warna', `${p.colors.length} warna`],
-      ['Jenis', modesOf(p).map((m) => MODE_LABEL[m]).join(', ')], ['Stok', `${p.colors.reduce((a, c) => a + Math.max(0, c.stock), 0)} pcs`]].filter(([, v]) => v);
+      ['Stok', `${p.colors.reduce((a, c) => a + Math.max(0, c.stock), 0)} pcs`]].filter(([, v]) => v);
     $('#pdSpec').innerHTML = spec.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('#pdLongDesc').textContent = p.description || 'Belum ada deskripsi.';
     renderMode();
@@ -292,8 +293,8 @@
       m.t === 'video' ? `<video src="${esc(m.src)}" controls playsinline preload="metadata"></video>`
       : m.t === 'yt' ? `<iframe src="https://www.youtube-nocookie.com/embed/${ytId(m.src)}?rel=0" title="Video ${esc(p.name)}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
       : `<img src="${esc(m.src)}" alt="${esc(p.name)} — foto ${i + 1}" ${i ? 'loading="lazy"' : ''} />`}</div>`).join('');
-    $('#pdThumbs').hidden = gal.length < 2;
-    $('#pdThumbs').innerHTML = gal.length < 2 ? '' : gal.map((m, i) => `<button type="button" class="pd-thumb ${i ? '' : 'on'}" data-g="${i}" aria-label="Media ${i + 1}">${
+    $('#pdThumbs').hidden = !gal.length;
+    $('#pdThumbs').innerHTML = gal.map((m, i) => `<button type="button" class="pd-thumb ${i ? '' : 'on'}" data-g="${i}" aria-label="Media ${i + 1}">${
       m.t === 'yt' ? `<img src="https://i.ytimg.com/vi/${ytId(m.src)}/default.jpg" alt="" /><span class="play">▶</span>`
       : m.t === 'video' ? `<video src="${esc(m.src)}#t=0.5" muted playsinline preload="metadata"></video><span class="play">▶</span>`
       : `<img src="${esc(m.src)}" alt="" loading="lazy" />`}</button>`).join('');
@@ -317,7 +318,7 @@
   function renderMode() {
     const { product: p, mode: m } = current, ms = modesOf(p);
     $('#pdModes').hidden = ms.length < 2;
-    $('#pdModes').innerHTML = ms.length < 2 ? '' : `<span>Pilih jenis</span>` + ms.map((x) => `<button type="button" class="pd-mode ${x === m ? 'on' : ''}" data-mode="${x}">${MODE_LABEL[x]}</button>`).join('');
+    $('#pdModes').innerHTML = ms.length < 2 ? '' : `<span>Pilih jenis</span>` + ms.map((x) => `<button type="button" class="pd-mode ${x === m ? 'on' : ''}" data-mode="${x}">${PILL[x]}</button>`).join('');
     const retail = m === 'ecer';
     $('#pdPrice').innerHTML = retail ? rupiah(p.price) : `${rupiah(unitPrice(p, m))} <small>/ pcs</small>`;
     $('#pdTiers').hidden = true;
@@ -345,7 +346,7 @@
     if (c) { const st = status(c.stock, p.minStock); $('#pdStock').className = 'badge ' + st.key; $('#pdStock').textContent = st.key === 'out' ? 'Habis' : st.key === 'low' ? `Sisa ${c.stock} pcs` : `Stok ${c.stock} pcs`; }
     if (po) { $('#pdStock').className = 'badge low'; $('#pdStock').textContent = `PO ${po} hari`; }
     $('#pdSwatches').innerHTML = p.colors.map((x) =>
-      `<button type="button" class="swatch ${current.sel[x.name] ? 'picked' : ''} ${x.name === color ? 'active' : ''} ${x.stock <= 0 && !po ? 'soldout' : ''}" style="background:${esc(x.hex)}" title="${esc(x.name)}${x.stock <= 0 && !po ? ' (habis)' : ''}" aria-pressed="${!!current.sel[x.name]}" data-pick="${esc(x.name)}"></button>`
+      `<button type="button" class="vchip ${current.sel[x.name] ? 'picked' : ''} ${x.name === color ? 'active' : ''} ${x.stock <= 0 && !po ? 'soldout' : ''}" title="${esc(x.name)}${x.stock <= 0 && !po ? ' (habis)' : ''}" aria-pressed="${!!current.sel[x.name]}" data-pick="${esc(x.name)}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" />` : `<i style="background:${esc(x.hex)}"></i>`}<span>${esc(x.name)}</span></button>`
     ).join('');
     renderPick();
     // Non label (tanpa merek): harga khusus & minimal beli -> tanya lewat WhatsApp admin
@@ -369,6 +370,7 @@
   /* Warna yang dipilih pembeli: boleh banyak warna, jumlah per warna bebas; total harus memenuhi minimal */
   const pickTotal = () => Object.values(current.sel).reduce((a, b) => a + b, 0);
   const pickMax = (p, c) => (poOf(p, current.mode || 'ecer') ? 9999 : c.stock);
+  const CART_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M13 9v4M11 11h4"/></svg>';
   function renderPick() {
     const p = current.product, m = current.mode || 'ecer', names = Object.keys(current.sel);
     $('#pdPick').innerHTML = names.map((n) => { const c = p.colors.find((x) => x.name === n) || {}; return `<div class="pick-row">
@@ -380,7 +382,7 @@
     $('#pdPickSum').innerHTML = !names.length ? `Pilih warna dulu${p.colors.length > 1 ? ' (boleh lebih dari satu)' : ''}${mn > 1 ? ` · minimal ${mn} pcs, boleh campur warna` : ''}.`
       : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}${mn > 1 ? ` · minimal ${mn} pcs${already ? ` (sudah ${already} di keranjang)` : ''}` : ''}${!ok ? ` · <span class="short">kurang ${need - total} pcs lagi</span>` : ''}`;
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
-    $('#addToCart').textContent = poOf(p, m) ? 'Tambah ke Keranjang (PO)' : 'Tambah ke Keranjang';
+    $('#addToCart').innerHTML = CART_ICO; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
     $('#buyNow').hidden = false;
     if (needBrand(m) && !locked(p, m) && !$('#pdBrand').value.trim()) {
       $('#addToCart').disabled = $('#buyNow').disabled = true;
@@ -388,7 +390,7 @@
     }
     if (locked(p, m)) {
       $('#pdPickSum').innerHTML = `🔒 Harga <b>${MODE_LABEL[m]}</b> khusus mitra terdaftar. Daftar dulu (gratis), setelah itu produk bisa dimasukkan ke keranjang.`;
-      $('#addToCart').disabled = false; $('#addToCart').textContent = `Daftar ${REG_TYPE[m]} dulu`; $('#buyNow').hidden = true;
+      $('#addToCart').disabled = false; $('#addToCart').innerHTML = `🔒 Daftar ${REG_TYPE[m]} dulu`; $('#addToCart').title = ''; $('#buyNow').hidden = true;
     }
   }
 
