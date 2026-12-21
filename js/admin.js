@@ -1055,59 +1055,146 @@
     $('#invPrint', dlg).onclick = () => { commit(); closeModal(); render(); invoicePreview(o); };
     draw();
   }
+  const INV_FONTS = 'https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Quicksand:wght@400;500;600;700&display=swap';
+  const INV_PXW = Math.round(INV_W / 25.4 * 96), INV_PXH = Math.round(INV_H / 25.4 * 96); // ukuran kertas dalam piksel layar
   function invoicePreview(o) {
     const dlg = openModal({
       title: `Preview invoice ${esc(o.code)}`, wide: true,
       body: `<div class="inv-preview" id="invPrev"><iframe title="Preview invoice" id="invFrame"></iframe></div>
-        <p class="field-hint" style="margin:8px 0 0;text-align:center">Ukuran asli ${INV_W / 10} × ${INV_H / 10} cm. Untuk PDF, pilih <b>Simpan sebagai PDF</b> di jendela cetak.</p>`,
-      foot: `<button class="btn btn-ghost" id="invBack">← Ubah</button><span style="flex:1"></span><button class="btn btn-primary" id="invGo">Cetak / PDF</button>`
+        <p class="field-hint" style="margin:8px 0 0;text-align:center">Ukuran asli ${INV_W / 10} × ${INV_H / 10} cm (kertas surat jalan / nota rangkap).</p>`,
+      foot: `<button class="btn btn-ghost" id="invBack">← Ubah</button><span style="flex:1"></span>
+        <button class="btn btn-ghost" id="invPdf">${ICO_DL}Unduh PDF</button><button class="btn btn-primary" id="invGo">Cetak</button>`
     });
     const wrap = $('#invPrev', dlg), fr = $('#invFrame', dlg);
-    const PXW = Math.round(INV_W / 25.4 * 96), PXH = Math.round(INV_H / 25.4 * 96); // ukuran kertas dalam piksel layar
-    fr.style.width = PXW + 'px'; fr.style.height = PXH + 'px';
-    fr.srcdoc = invoiceHtml(o, true);
-    const fit = () => { const k = Math.min(1, (wrap.clientWidth - 2) / PXW); fr.style.transform = `scale(${k})`; wrap.style.height = Math.ceil(PXH * k) + 'px'; };
+    fr.style.width = INV_PXW + 'px'; fr.style.height = INV_PXH + 'px';
+    fr.srcdoc = invoiceHtml(o);
+    const fit = () => { const k = Math.min(1, (wrap.clientWidth - 2) / INV_PXW); fr.style.transform = `scale(${k})`; wrap.style.height = Math.ceil(INV_PXH * k) + 'px'; };
     requestAnimationFrame(fit); window.addEventListener('resize', fit);
     $('#invBack', dlg).onclick = () => { window.removeEventListener('resize', fit); closeModal(); invoiceForm(o); };
     $('#invGo', dlg).onclick = () => printInvoice(o);
+    $('#invPdf', dlg).onclick = async (e) => {
+      const btn = e.currentTarget, label = btn.innerHTML; btn.disabled = true; btn.textContent = 'Membuat PDF…';
+      try { await downloadInvoicePdf(o); toast('PDF invoice diunduh'); }
+      catch (err) { toast('PDF gagal dibuat: ' + err.message, 'error'); }
+      btn.disabled = false; btn.innerHTML = label;
+    };
   }
-  function printInvoice(o) {
-    const html = invoiceHtml(o);
-    const fr = document.createElement('iframe');
-    fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
-    document.body.appendChild(fr);
-    fr.contentDocument.open(); fr.contentDocument.write(html); fr.contentDocument.close();
-    setTimeout(() => { fr.contentWindow.focus(); fr.contentWindow.print(); setTimeout(() => fr.parentNode && fr.parentNode.removeChild(fr), 1500); }, 250);
+  /* dokumen invoice di iframe tersembunyi, tunggu font selesai dimuat */
+  function invoiceFrame(o) {
+    return new Promise((resolve) => {
+      const fr = document.createElement('iframe');
+      fr.style.cssText = `position:fixed;left:-10000px;top:0;width:${INV_PXW}px;height:${INV_PXH}px;border:0`;
+      document.body.appendChild(fr);
+      fr.onload = async () => { try { await fr.contentDocument.fonts.ready; } catch (e) {} setTimeout(() => resolve(fr), 150); };
+      fr.srcdoc = invoiceHtml(o);
+    });
   }
-  function invoiceHtml(o, preview) {
+  async function printInvoice(o) {
+    const fr = await invoiceFrame(o);
+    fr.contentWindow.focus(); fr.contentWindow.print();
+    setTimeout(() => fr.remove(), 2000);
+  }
+  const loadScript = (src) => new Promise((ok, fail) => {
+    if (document.querySelector(`script[src="${src}"]`)) return ok();
+    const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => fail(new Error('periksa koneksi internet')); document.head.appendChild(sc);
+  });
+  async function downloadInvoicePdf(o) {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js');
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    // html2canvas menggambar teks di halaman ini -> font invoice harus ada di sini juga
+    if (!document.getElementById('invFonts')) { const l = document.createElement('link'); l.id = 'invFonts'; l.rel = 'stylesheet'; l.href = INV_FONTS; document.head.appendChild(l); await new Promise((r) => { l.onload = r; l.onerror = r; }); }
+    try { await Promise.all(['700 30pt "Dancing Script"', '600 30pt "Dancing Script"', '400 9pt Quicksand', '500 9pt Quicksand', '600 9pt Quicksand', '700 9pt Quicksand'].map((f) => document.fonts.load(f))); } catch (e) {}
+    const fr = await invoiceFrame(o);
+    try {
+      const pages = [...fr.contentDocument.querySelectorAll('.page')];
+      const pdf = new window.jspdf.jsPDF({ orientation: 'landscape', unit: 'mm', format: [INV_W, INV_H] });
+      for (let i = 0; i < pages.length; i++) {
+        const cv = await window.html2canvas(pages[i], { scale: 2.5, backgroundColor: '#ffffff', useCORS: true, logging: false, windowWidth: INV_PXW, windowHeight: INV_PXH,
+          onclone: async (doc) => { try { await doc.fonts.ready; await Promise.all(['700 30pt "Dancing Script"', '600 9pt Quicksand', '700 9pt Quicksand'].map((f) => doc.fonts.load(f))); } catch (e) {} await new Promise((r) => setTimeout(r, 300)); } });
+        if (i) pdf.addPage([INV_W, INV_H], 'landscape');
+        pdf.addImage(cv.toDataURL('image/jpeg', 0.95), 'JPEG', 0, 0, INV_W, INV_H);
+      }
+      pdf.save(`Invoice-${o.code}-${(o.customer || '').replace(/[^\w]+/g, '-')}.pdf`);
+    } finally { fr.remove(); }
+  }
+  function invoiceHtml(o) {
     const s = D().settings, sub = subtotal(o);
-    const rows = o.items.map((it, i) => `<tr><td>${i + 1}</td><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="n">${it.qty}</td><td class="n">${rupiah(it.price)}</td><td class="n">${rupiah(it.qty * it.price)}</td></tr>`).join('');
+    const PER_PAGE = 6; // baris barang per lembar agar muat di kertas 24,1 x 14 cm
+    const chunks = []; for (let i = 0; i < o.items.length; i += PER_PAGE) chunks.push(o.items.slice(i, i + PER_PAGE));
+    if (!chunks.length) chunks.push([]);
     const tot = [['Subtotal', rupiah(sub)], ...(o.discount ? [['Diskon', '− ' + rupiah(o.discount)]] : []),
       ...(o.extras || []).map((x) => [esc(x.label) + (x.per ? ` <small>(${x.qty} pcs × ${rupiah(x.unit)})</small>` : ''), rupiah(x.amount)]), ['Ongkir', rupiah(o.shipping || 0)]];
-    return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Invoice ${esc(o.code)}</title><style>
-      ${preview ? `html { background: #fff; } body { padding: 7mm 9mm; }` : ''}
-      @page { size: ${INV_W}mm ${INV_H}mm; margin: 7mm 9mm; }
-      * { box-sizing: border-box; } body { margin: 0; font: 9.5pt/1.35 Arial, Helvetica, sans-serif; color: #000; }
-      .top { display: flex; justify-content: space-between; gap: 10mm; border-bottom: 1.2pt solid #000; padding-bottom: 2mm; margin-bottom: 2mm; }
-      .store b { font-size: 13pt; letter-spacing: 2pt; } .store div { font-size: 8.5pt; }
-      .meta { text-align: right; } .meta b { font-size: 12pt; letter-spacing: 1pt; }
-      .to { display: flex; justify-content: space-between; margin-bottom: 2mm; font-size: 9pt; }
-      table { width: 100%; border-collapse: collapse; } th, td { border: .6pt solid #000; padding: 1mm 1.6mm; text-align: left; vertical-align: top; }
-      th { background: #eee; font-size: 8.5pt; } td.n, th.n { text-align: right; white-space: nowrap; } table.items td:first-child { width: 7mm; text-align: center; } td { font-size: 9pt; }
-      thead { display: table-header-group; } tr { break-inside: avoid; }
-      .bottom { display: flex; justify-content: space-between; gap: 8mm; margin-top: 2mm; break-inside: avoid; }
-      .note { flex: 1; font-size: 8.5pt; } .sign { display: flex; gap: 14mm; margin-top: 3mm; text-align: center; font-size: 8.5pt; } .sign div { width: 32mm; } .sign span { display: block; margin-top: 13mm; border-top: .6pt solid #000; }
-      .tot { width: auto; min-width: 70mm; } .tot td { border: 0; padding: .5mm 1.6mm; } .tot td:first-child { padding-right: 8mm; } .tot tr.g td { border-top: 1pt solid #000; font-weight: bold; font-size: 10.5pt; }
-    </style></head><body>
-      <div class="top"><div class="store"><b>${esc(s.storeName)}</b><div>${esc(s.subtitle || '')}${s.city ? ' · ' + esc(s.city) : ''}</div><div>${(s.whatsapp || []).map((w) => esc(w.number)).join(' / ')}</div></div>
-        <div class="meta"><b>INVOICE</b><div>No. ${esc(o.code)}</div><div>${fmtDate(o.date)}</div></div></div>
-      <div class="to"><div>Kepada: <b>${esc(o.customer)}</b>${o.phone ? ' · ' + esc(o.phone) : ''}${o.city ? '<br>' + esc(o.city) : ''}</div>
-        <div style="text-align:right">${o.courier || o.resi ? `Kurir: ${esc(o.courier || '-')}${o.resi ? '<br>Resi: ' + esc(o.resi) : ''}` : ''}</div></div>
-      <table class="items"><thead><tr><th>No</th><th>Barang</th><th>Warna</th><th class="n">Qty</th><th class="n">Harga</th><th class="n">Jumlah</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="bottom"><div class="note">${o.invNote ? `<b>Catatan:</b> ${esc(o.invNote)}` : ''}
-          <div class="sign"><div>Penerima<span></span></div><div>Hormat kami<span></span></div></div></div>
-        <table class="tot">${tot.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('')}<tr class="g"><td>Total</td><td class="n">${rupiah(o.total)}</td></tr></table></div>
-    </body></html>`;
+    const paw = (c) => `<svg viewBox="0 0 40 40" aria-hidden="true"><g fill="${c}"><ellipse cx="20" cy="27" rx="9" ry="7.5"/><ellipse cx="9" cy="17" rx="3.6" ry="4.6" transform="rotate(-20 9 17)"/><ellipse cx="16" cy="10.5" rx="3.6" ry="4.8"/><ellipse cx="24" cy="10.5" rx="3.6" ry="4.8"/><ellipse cx="31" cy="17" rx="3.6" ry="4.6" transform="rotate(20 31 17)"/></g></svg>`;
+    const wa = (s.whatsapp || []).map((w) => esc(w.number)).join(' / ');
+    const page = (items, i, last) => `<section class="page">
+      <i class="blob b1"></i><i class="blob b2"></i><i class="blob b3"></i>
+      <svg class="squiggle" viewBox="0 0 120 60" aria-hidden="true"><path d="M5 40 C 25 5, 45 55, 65 25 S 100 10, 115 30" fill="none" stroke="#f4b6c8" stroke-width="3" stroke-linecap="round"/></svg>
+      <span class="paw p1">${paw('#f7c9d6')}</span><span class="paw p2">${paw('#fbdbe4')}</span>
+      <header>
+        <div class="brand"><b>${esc(s.storeName)}</b><em>${esc(s.subtitle || 'Modest Wear')}</em><small>${[esc(s.city || ''), wa].filter(Boolean).join(' · ')}</small></div>
+        <div class="title"><h1>Invoice</h1><small>No. <b>${esc(o.code)}</b> · ${fmtDate(o.date)}${chunks.length > 1 ? ` · lembar ${i + 1}/${chunks.length}` : ''}</small></div>
+      </header>
+      <div class="to">
+        <div><span class="lbl">Ditagih ke</span><b>${esc(o.customer)}</b>${o.phone ? `<span>${esc(o.phone)}</span>` : ''}${o.city ? `<span>${esc(o.city)}</span>` : ''}</div>
+        ${o.courier || o.resi ? `<div class="r"><span class="lbl">Pengiriman</span><span>${esc(o.courier || '-')}</span>${o.resi ? `<span>Resi ${esc(o.resi)}</span>` : ''}</div>` : ''}
+      </div>
+      <div class="card"><table>
+        <thead><tr><th>Keterangan</th><th>Warna</th><th class="n">Jumlah</th><th class="n">Harga</th><th class="n">Total</th></tr></thead>
+        <tbody>${items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="n">${it.qty}</td><td class="n">${rupiah(it.price)}</td><td class="n">${rupiah(it.qty * it.price)}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${last ? `<footer>
+        <div class="note">${o.invNote || o.payMethod ? `<span class="pill">Pembayaran &amp; catatan</span>${o.payMethod ? `<p>Metode: ${esc(o.payMethod)}</p>` : ''}${o.invNote ? `<p>${esc(o.invNote)}</p>` : ''}` : ''}</div>
+        <div class="thanks"><span class="hand">Terima kasih!</span>
+          <div class="stamp"><span>${esc(s.storeName)}</span>${paw('#e48aa6')}<span>with love</span></div></div>
+        <table class="tot">${tot.map(([k, v]) => `<tr><td>${k}</td><td class="n">${v}</td></tr>`).join('')}<tr class="g"><td>Total</td><td class="n">${rupiah(o.total)}</td></tr></table>
+      </footer>` : '<p class="cont">bersambung ke lembar berikutnya…</p>'}
+    </section>`;
+    return `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Invoice ${esc(o.code)}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="${INV_FONTS}" rel="stylesheet">
+    <style>
+      @page { size: ${INV_W}mm ${INV_H}mm; margin: 0; } /* margin 0: tanggal & link browser tidak ikut tercetak */
+      * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      html, body { margin: 0; background: #fff; }
+      body { font: 8.6pt/1.35 Quicksand, 'Segoe UI', sans-serif; color: #4a3a3f; }
+      .page { position: relative; width: ${INV_W}mm; height: ${INV_H}mm; padding: 7mm 11mm 6mm; overflow: hidden; background: #fffafb; break-after: page; display: flex; flex-direction: column; }
+      .page:last-child { break-after: auto; }
+      .blob { position: absolute; border-radius: 50%; z-index: 0; }
+      .b1 { width: 52mm; height: 40mm; left: -18mm; top: -16mm; background: #fde4ec; }
+      .b2 { width: 46mm; height: 38mm; right: -16mm; bottom: -18mm; background: #fde4ec; }
+      .b3 { width: 20mm; height: 20mm; right: 58mm; top: -12mm; background: #fff0f4; }
+      .squiggle { position: absolute; right: 4mm; top: 3mm; width: 26mm; z-index: 0; opacity: .9; }
+      .paw { position: absolute; z-index: 0; } .paw svg { width: 100%; height: 100%; }
+      .p1 { width: 8mm; height: 8mm; left: 47%; top: 23mm; transform: rotate(-18deg); } .p2 { width: 5.5mm; height: 5.5mm; left: calc(47% + 10mm); top: 19mm; transform: rotate(14deg); }
+      header, .to, .card, footer, .cont { position: relative; z-index: 1; }
+      header { display: flex; justify-content: space-between; align-items: flex-start; }
+      .brand b { display: block; font: 700 15pt/1 Quicksand, sans-serif; letter-spacing: 5pt; color: #3d2b31; }
+      .brand em { display: block; font: 700 12pt/1.1 'Dancing Script', cursive; color: #d9728f; margin-top: 1mm; }
+      .brand small { display: block; font-size: 7.4pt; color: #9a7f87; margin-top: .6mm; }
+      .title { text-align: right; } .title h1 { margin: 0; font: 700 30pt/.9 'Dancing Script', cursive; color: #e07a98; }
+      .title small { font-size: 7.6pt; color: #9a7f87; } .title b { color: #4a3a3f; }
+      .to { display: flex; justify-content: space-between; margin: 2.6mm 0 2mm; padding-bottom: 2mm; border-bottom: 1.2pt dashed #f2b3c5; }
+      .to div { display: flex; flex-direction: column; } .to .r { text-align: right; } .to b { font-size: 9.6pt; color: #3d2b31; }
+      .lbl { font-weight: 700; color: #d9728f; font-size: 7.6pt; text-transform: uppercase; letter-spacing: .8pt; }
+      .card { background: #fdeef3; border-radius: 4mm; padding: 1.6mm 3mm 1mm; }
+      table { width: 100%; border-collapse: separate; border-spacing: 0; }
+      .card th { text-align: left; font-size: 7.4pt; text-transform: uppercase; letter-spacing: .6pt; color: #b85676; padding: 1mm 1.6mm; }
+      .card th span, .card thead tr th { position: relative; }
+      .card thead th { background: #f9c9d7; } .card thead th:first-child { border-radius: 3mm 0 0 3mm; } .card thead th:last-child { border-radius: 0 3mm 3mm 0; }
+      .card th.n { text-align: right; } .card td { padding: 1.2mm 1.6mm; border-bottom: .8pt dashed #f4bfcf; } .card tr:last-child td { border-bottom: 0; }
+      .n { text-align: right; white-space: nowrap; }
+      footer { margin-top: auto; display: flex; align-items: flex-end; gap: 6mm; padding-top: 2mm; }
+      .note { flex: 1.1; min-height: 10mm; } .note p { margin: 1mm 0 0; font-size: 7.8pt; }
+      .pill { display: inline-block; background: #f9c9d7; color: #a8456a; font-weight: 700; font-size: 7.2pt; padding: .7mm 3mm; border-radius: 3mm; text-transform: uppercase; letter-spacing: .6pt; }
+      .thanks { flex: 1; display: flex; align-items: center; gap: 4mm; }
+      .hand { font: 700 19pt/1 'Dancing Script', cursive; color: #e07a98; transform: rotate(-4deg); }
+      .stamp { width: 21mm; height: 21mm; border: 1.4pt solid #e48aa6; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); color: #e48aa6; outline: .6pt dashed #f1b5c7; outline-offset: -2.4mm; }
+      .stamp svg { width: 7mm; height: 7mm; } .stamp span { font-size: 5.6pt; font-weight: 700; letter-spacing: 1.4pt; text-transform: uppercase; line-height: 1.1; }
+      .tot { width: auto; min-width: 62mm; } .tot td { padding: .5mm 1.4mm; } .tot td:first-child { padding-right: 7mm; color: #7a6168; }
+      .tot small { font-size: 6.6pt; color: #a88d95; }
+      .tot tr.g td { border-top: 1.4pt dashed #f2b3c5; padding-top: 1.2mm; font-weight: 700; font-size: 10.5pt; color: #c2557a; }
+      .cont { margin-top: auto; text-align: right; font: 700 11pt 'Dancing Script', cursive; color: #e07a98; }
+    </style></head><body>${chunks.map((c, i) => page(c, i, i === chunks.length - 1)).join('')}</body></html>`;
   }
 
   ACTIONS.viewOrder = ({ id }) => {
