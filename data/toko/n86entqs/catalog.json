@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T03:28:36.674Z",
+  "generatedAt": "2026-12-21T04:08:29.766Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -62,5 +62,337 @@
     "Inner",
     "Scrunchie"
   ],
-  "products": []
+  "products": [
+    {
+      "id": "pmxwr1jab8sjs",
+      "sku": "ALW-SS-PUPJ",
+      "name": "Paket Usaha Paris Jadoel (Baca Deskripsi Terlebih Dahulu)",
+      "category": "Segitiga / Square",
+      "material": "Paris Jadul",
+      "size": "115 x 115 cm",
+      "price": 35500,
+      "description": "Bahan : Paris Jadul\n\nSize Product : \n± 115x115 cm\n\nBerat :\n1 kg = 12 pcs\n\nFinishing : \nJahit Gulung Kecil\n\n1. Bahan 85% berbeda dengan merk paris jadul lainnya\n2. ⁠Serat bahan lebih padat sehingga lebih tidak menerawang dibanding merk paris jadul lainnya\n3. ⁠Lebih tegak di dahi\n4. ⁠Ukuran stabil 115x115 cm dibanding merk lain yang tidak konstan\n5. ⁠Bahan lebih tidak mudah berbulu dibanding merk paris jadul lainnya \n6. ⁠Menyerap keringat\n7. ⁠Jahitan lebih rapat & padat dibanding merk paris jadul lainnya\n8. ⁠Permukaan lembut \n9. ⁠90% tidak menerawang\n10. Harga di atas hanya untuk harga per paket. Tidak berlaku untuk harga Ecer, untuk harga ecer di Syahla Paris Jadul",
+      "image": "media/pmxwr1jab8sjs-mxwr1xu21yk.webp",
+      "colors": [
+        {
+          "name": "Hitam",
+          "hex": "#2b2b29",
+          "stock": 10
+        },
+        {
+          "name": "Navy",
+          "hex": "#323a51",
+          "stock": 10
+        },
+        {
+          "name": "Dark Choco",
+          "hex": "#4e3938",
+          "stock": 10
+        },
+        {
+          "name": "Mocca",
+          "hex": "#7c5f53",
+          "stock": 10
+        },
+        {
+          "name": "Stone",
+          "hex": "#4e4e50",
+          "stock": 10
+        },
+        {
+          "name": "Dark Blue",
+          "hex": "#5d7388",
+          "stock": 10
+        },
+        {
+          "name": "Khaky",
+          "hex": "#c7b599",
+          "stock": 10
+        },
+        {
+          "name": "Milo",
+          "hex": "#b08e6f",
+          "stock": 10
+        },
+        {
+          "name": "Abu Ash",
+          "hex": "#95908d",
+          "stock": 10
+        },
+        {
+          "name": "Denim",
+          "hex": "#709bc8",
+          "stock": 10
+        },
+        {
+          "name": "Skin",
+          "hex": "#d7c9b9",
+          "stock": 10
+        },
+        {
+          "name": "Fosil",
+          "hex": "#c7ada6",
+          "stock": 10
+        },
+        {
+          "name": "Biscuit",
+          "hex": "#c0b9bc",
+          "stock": 10
+        },
+        {
+          "name": "Olive",
+          "hex": "#6e6852",
+          "stock": 10
+        },
+        {
+          "name": "Cream",
+          "hex": "#f3f2d9",
+          "stock": 10
+        },
+        {
+          "name": "Vanilla",
+          "hex": "#e7dfd4",
+          "stock": 10
+        },
+        {
+          "name": "Silver",
+          "hex": "#c9cacf",
+          "stock": 10
+        },
+        {
+          "name": "Artichole",
+          "hex": "#988f7c",
+          "stock": 10
+        },
+        {
+          "name": "Soft Latte",
+          "hex": "#d4cfcc",
+          "stock": 10
+        },
+        {
+          "name": "Soft Cream",
+          "hex": "#e1c1bd",
+          "stock": 10
+        },
+        {
+          "name": "Blue Grey",
+          "hex": "#a7b4bf",
+          "stock": 10
+        },
+        {
+          "name": "Sage Green",
+          "hex": "#ced1c5",
+          "stock": 10
+        },
+        {
+          "name": "Maroon",
+          "hex": "#732b36",
+          "stock": 10
+        },
+        {
+          "name": "Mauve",
+          "hex": "#99797e",
+          "stock": 10
+        },
+        {
+          "name": "Sky Blue",
+          "hex": "#bedeea",
+          "stock": 10
+        },
+        {
+          "name": "Pastel",
+          "hex": "#dadacf",
+          "stock": 10
+        },
+        {
+          "name": "Burgundy",
+          "hex": "#6e314a",
+          "stock": 10
+        },
+        {
+          "name": "Dark Grey",
+          "hex": "#b8a5ac",
+          "stock": 10
+        },
+        {
+          "name": "Salmon",
+          "hex": "#e69c9f",
+          "stock": 10
+        },
+        {
+          "name": "Brownie",
+          "hex": "#917573",
+          "stock": 10
+        },
+        {
+          "name": "Davy Grey",
+          "hex": "#8b7872",
+          "stock": 10
+        },
+        {
+          "name": "Frapucino",
+          "hex": "#7f6c59",
+          "stock": 10
+        },
+        {
+          "name": "Coksu",
+          "hex": "#d6b5ab",
+          "stock": 10
+        },
+        {
+          "name": "Cappucino",
+          "hex": "#ce9c90",
+          "stock": 10
+        },
+        {
+          "name": "Peanut",
+          "hex": "#c7a493",
+          "stock": 10
+        },
+        {
+          "name": "Bronzo",
+          "hex": "#7c573d",
+          "stock": 10
+        },
+        {
+          "name": "Dusty",
+          "hex": "#e1c1c5",
+          "stock": 10
+        },
+        {
+          "name": "Lavender",
+          "hex": "#a99ba5",
+          "stock": 10
+        },
+        {
+          "name": "Moccacino",
+          "hex": "#c7aca1",
+          "stock": 10
+        },
+        {
+          "name": "Shitake",
+          "hex": "#9e685f",
+          "stock": 10
+        },
+        {
+          "name": "DW",
+          "hex": "#d0a1ac",
+          "stock": 10
+        },
+        {
+          "name": "Perwingkle",
+          "hex": "#b4a5b0",
+          "stock": 10
+        },
+        {
+          "name": "Sand Beige",
+          "hex": "#c7bfbc",
+          "stock": 10
+        },
+        {
+          "name": "Almond",
+          "hex": "#cebbad",
+          "stock": 10
+        },
+        {
+          "name": "Peach",
+          "hex": "#f1dfd5",
+          "stock": 10
+        },
+        {
+          "name": "Purple",
+          "hex": "#dac0cb",
+          "stock": 10
+        },
+        {
+          "name": "Abalone",
+          "hex": "#cbc5c6",
+          "stock": 10
+        },
+        {
+          "name": "Cerry Salmon",
+          "hex": "#e6ccb3",
+          "stock": 10
+        },
+        {
+          "name": "Dusty Pink",
+          "hex": "#cebbbd",
+          "stock": 10
+        },
+        {
+          "name": "Dusty Rose",
+          "hex": "#bbabaa",
+          "stock": 10
+        },
+        {
+          "name": "Soft Beige",
+          "hex": "#d7cfc6",
+          "stock": 10
+        },
+        {
+          "name": "Navajo",
+          "hex": "#ede3c7",
+          "stock": 10
+        },
+        {
+          "name": "Creole Pink",
+          "hex": "#dbc7c2",
+          "stock": 10
+        },
+        {
+          "name": "Anchor",
+          "hex": "#a7a8ad",
+          "stock": 10
+        },
+        {
+          "name": "Soft Sage",
+          "hex": "#89958b",
+          "stock": 10
+        },
+        {
+          "name": "Peach Pearl",
+          "hex": "#e1b19b",
+          "stock": 10
+        },
+        {
+          "name": "Pink Salt",
+          "hex": "#d2aab3",
+          "stock": 10
+        },
+        {
+          "name": "Putih",
+          "hex": "#f4f5f8",
+          "stock": 10
+        },
+        {
+          "name": "Ivory",
+          "hex": "#e9ecdf",
+          "stock": 10
+        },
+        {
+          "name": "BW",
+          "hex": "#f8f9ef",
+          "stock": 10
+        }
+      ],
+      "minStock": 5,
+      "active": true,
+      "featured": false,
+      "isNew": true,
+      "createdAt": "2026-12-21",
+      "resellerPrice": 34500,
+      "resellerMin": 6,
+      "nonLabel": true,
+      "nonLabelMin": 6,
+      "updatedBy": "Aulia Zahrotunnisa",
+      "updatedRole": "owner",
+      "updatedAt": "2026-12-21T04:08:25.756Z",
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmxwr1jab8sjs-mxwr1xu21yk.webp"
+        }
+      ]
+    }
+  ]
 }
