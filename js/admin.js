@@ -18,6 +18,12 @@
   if (!session) { started = false; location.hash = 'login'; return; }
 
   const D = () => DB.data;
+  // cap setiap mutasi stok (manual, pesanan, produk baru) dengan nama, peran & waktu
+  if (!DB._stampMoves) {
+    const orig = DB.moveStock.bind(DB);
+    DB.moveStock = (...a) => { const ok = orig(...a); const m = ok && DB.data.stockMoves[0]; if (m && !m.by) { m.by = session.name; m.role = session.role; m.at = new Date().toISOString(); } return ok; };
+    DB._stampMoves = true;
+  }
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const view = $('#view');
@@ -26,14 +32,14 @@
   const isOwner = ROLE === 'owner';
   // Hak akses:
   //  Owner  : semua, termasuk hapus permanen, keuangan, supplier, tandai lunas & riwayat aktivitas
-  //  Admin  : tambah & edit produk dan pesanan; laporan & reseller hanya lihat; tanpa supplier, keuangan, inventori, hapus
+  //  Admin  : tambah & edit produk, pesanan, inventori & reseller; laporan hanya lihat; tanpa supplier, keuangan, tandai lunas, hapus
   //  Staff  : inventori (masuk/keluar/opname) + proses pesanan (status & resi); produk hanya bisa dilihat
   const canEditCatalog = ROLE !== 'staff';
   const canEditOrder = ROLE !== 'staff';
   const canDelete = isOwner;
   const canSupplier = isOwner;   // supplier & harga beli supplier
   const canPay = isOwner;        // tandai lunas / ubah status pembayaran
-  const canReseller = isOwner;   // tambah & edit mitra reseller
+  const canReseller = ROLE !== 'staff'; // tambah & edit mitra reseller (hapus tetap owner)
   const ACT_TYPES = { order: 'Pesanan', product: 'Produk', stock: 'Stok', finance: 'Keuangan', reseller: 'Reseller', settings: 'Pengaturan' };
   function logAct(type, text) {
     const a = D().activity = D().activity || [];
@@ -321,7 +327,7 @@
     dashboard: { title: 'Dashboard', sub: 'Ringkasan bisnis hari ini' },
     pesanan: { title: 'Pesanan', sub: 'Kelola pesanan dari semua channel' },
     produk: { title: 'Produk', sub: 'Katalog yang tampil di website' },
-    inventori: { title: 'Inventori', sub: 'Stok per warna, mutasi & stock opname', roles: ['owner', 'staff'] },
+    inventori: { title: 'Inventori', sub: 'Stok per warna, mutasi & stock opname' },
     keuangan: { title: 'Keuangan', sub: 'Pemasukan, pengeluaran & piutang', roles: ['owner'] },
     laporan: { title: 'Laporan', sub: 'Laba rugi, arus kas, penjualan & inventori', roles: ['owner', 'admin'] },
     reseller: { title: 'Reseller', sub: 'Mitra reseller & private label', roles: ['owner', 'admin'] },
@@ -688,15 +694,16 @@
       </div>`;
     REFRESH.pesanan();
   };
+  ACTIONS.orderStatusCard = ({ status }) => { ui.orders.status = ui.orders.status === status ? '' : status; render(); };
   REFRESH.pesanan = function () {
     const list = filteredOrders();
-    const counts = STATUSES.map((s) => [s, list.filter((o) => o.status === s).length]);
+    const keep = ui.orders.status; ui.orders.status = ''; const base = filteredOrders(); ui.orders.status = keep; // hitungan tanpa filter status
     const omzet = list.filter(isSale).reduce((s, o) => s + o.total, 0);
-    $('#orderSummary').innerHTML = `<div class="toolbar" style="margin-bottom:12px;font-size:.88rem">
-      <span><strong>${list.length}</strong> pesanan</span>
-      ${counts.map(([s, n]) => n ? `${statusBadge(s)}<span class="muted">${n}</span>` : '').join(' ')}
-      ${canFinance ? `<span class="grow"></span><span class="muted">Nilai (tanpa batal/pending): <strong style="color:var(--ink)">${rupiah(omzet)}</strong></span>` : ''}
-    </div>`;
+    $('#orderSummary').innerHTML = `<div class="status-cards">
+        ${[['', 'Semua', base.length], ...STATUSES.map((s) => [s, s, base.filter((o) => o.status === s).length])].map(([v, l, n]) =>
+          `<button type="button" class="status-card ${STATUS_BADGE[v] || 'all'} ${keep === v ? 'on' : ''}" data-action="orderStatusCard" data-status="${v}"><span>${l}</span><b>${n}</b></button>`).join('')}
+      </div>
+      ${canFinance ? `<p class="muted status-sum">Nilai (tanpa batal/pending): <strong style="color:var(--ink)">${rupiah(omzet)}</strong></p>` : ''}`;
     $('#orderTable').innerHTML = `
       <table class="table">
         <thead><tr><th>Kode</th><th>Tanggal</th><th>Pelanggan</th><th>Channel</th><th>Item</th><th class="num">Total</th><th>Bayar</th><th>Status</th><th></th></tr></thead>
@@ -1157,7 +1164,7 @@
         <label class="swatch-pick" style="background:${esc(c.hex)}" title="Klik untuk pilih warna manual"><input type="color" data-k="pick" value="${esc(c.hex)}" /></label>
         <input class="input" data-k="name" placeholder="Ketik warna: pink, sage, dusty rose…" value="${esc(c.name)}" required autocomplete="off" />
         <input class="input mono" data-k="hex" value="${esc(c.hex)}" placeholder="#hex" maxlength="7" autocomplete="off" title="Kode warna (otomatis, bisa diubah)" />
-        <input class="input" type="number" min="0" data-k="stock" value="${c.stock}" ${c._orig || ROLE === 'admin' ? 'readonly title="Stok diubah lewat menu Inventori (Owner / Staff Gudang)"' : ''} placeholder="Stok" />
+        <input class="input" type="number" min="0" data-k="stock" value="${c.stock}" ${c._orig ? 'readonly title="Ubah stok lewat menu Inventori"' : ''} placeholder="Stok" />
         <button type="button" class="btn btn-ghost btn-sm" data-del="${i}" title="Hapus warna">×</button>
       </div>`;
 
@@ -1369,6 +1376,7 @@
           resellerPrice: +fd.get('resellerPrice') || 0, resellerMin: Math.max(1, +fd.get('resellerMin') || 1),
           nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || 0, nonLabelPrice: +fd.get('nonLabelPrice') || 0 } : {}),
         cost: canSupplier ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost || 0, description: fd.get('description').trim(),
+        updatedBy: session.name, updatedRole: session.role, updatedAt: new Date().toISOString(),
         image: cover, media: media.map(({ t, src }) => ({ t, src })), active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
       };
       const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
@@ -1470,6 +1478,19 @@
       </div>`;
     REFRESH.inventori();
   };
+  /* "Terakhir diubah": mutasi stok terbaru per varian, atau perubahan produk */
+  const MOVE_SHORT = { in: 'Stok masuk', out: 'Stok keluar', adjust: 'Stock opname', sale: 'Terjual', return: 'Dikembalikan' };
+  const whenShort = (iso) => { if (!iso) return ''; const d = new Date(iso), m = Math.floor((Date.now() - d) / 60000);
+    return m < 1 ? 'baru saja' : m < 60 ? `${m} mnt lalu` : m < 1440 ? `${Math.floor(m / 60)} jam lalu` : d.toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const whoText = (by, role) => by ? `${esc(by)}${ROLE_LABEL[role] ? ` (${ROLE_LABEL[role]})` : ''}` : '';
+  function lastMoveText(p, c) {
+    const m = D().stockMoves.find((x) => x.productId === p.id && x.color === c.name);
+    if (m) {
+      const qty = m.type === 'adjust' ? `${m.qty > 0 ? '+' : ''}${m.qty}` : Math.abs(m.qty);
+      return `<small class="last-upd">${MOVE_SHORT[m.type] || m.type} ${qty}${m.by ? ' · oleh ' + whoText(m.by, m.role) : ''}${m.at ? ' · ' + whenShort(m.at) : m.date ? ' · ' + fmtDate(m.date) : ''}</small>`;
+    }
+    return p.updatedBy ? `<small class="last-upd">Produk diubah oleh ${whoText(p.updatedBy, p.updatedRole)}${p.updatedAt ? ' · ' + whenShort(p.updatedAt) : ''}</small>` : '';
+  }
   REFRESH.inventori = function () {
     if (ui.inv.tab === 'stok') {
       const rows = variants();
@@ -1479,7 +1500,7 @@
           <tbody>${rows.map(({ p, c, st }) => `
             <tr>
               <td>${prodCell(p, c.name, p.category)}</td>
-              <td><span class="dot" style="background:${esc(c.hex)}"></span>${esc(c.name)}</td>
+              <td><span class="dot" style="background:${esc(c.hex)}"></span>${esc(c.name)}${lastMoveText(p, c)}</td>
               <td class="num"><strong>${c.stock}</strong></td>
               <td class="num muted">${lowMin(p)}</td>
               <td>${stockBadge(c.stock, lowMin(p))}</td>
@@ -1502,7 +1523,7 @@
             const p = DB.product(m.productId); const [l, b] = MOVE_TYPES[m.type] || [m.type, ''];
             return `<tr><td class="nowrap">${fmtDate(m.date)}</td><td>${esc(p ? p.name : '(produk dihapus)')}</td><td>${esc(m.color)}</td>
               <td><span class="badge ${b}">${l}</span></td>
-              <td class="num ${m.qty < 0 ? 'neg' : 'pos'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="muted">${esc(m.note)}${m.by ? `<br><small>oleh ${esc(m.by)}</small>` : ''}</td></tr>`;
+              <td class="num ${m.qty < 0 ? 'neg' : 'pos'}">${m.qty > 0 ? '+' : ''}${m.qty}</td><td class="muted">${esc(m.note)}${m.by ? `<br><small>oleh ${whoText(m.by, m.role)}${m.at ? ' · ' + whenShort(m.at) : ''}</small>` : ''}</td></tr>`;
           }).join('') || '<tr><td colspan="6" class="empty-row">Tidak ada mutasi pada periode ini.</td></tr>'}
           </tbody>
         </table>
@@ -1539,7 +1560,7 @@
           <div class="form-grid">
             <label class="field">Produk<select class="select" name="pid">${products.map((p) => `<option value="${p.id}" ${p.id === sel.pid ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></label>
             <label class="field">Warna<select class="select" name="color" id="mvColor">${colorOpts()}</select></label>
-            <label class="field"><span id="qtyLabel">Jumlah</span><input class="input" type="number" name="qty" min="0" required value="1" /></label>
+            <label class="field"><span id="qtyLabel">Jumlah</span><input class="input" type="number" name="qty" min="0" required placeholder="0" inputmode="numeric" /></label>
             <label class="field">Tanggal<input class="input" type="date" name="date" value="${todayISO()}" required /></label>
             <label class="field full">Keterangan<input class="input" name="note" id="mvNote" placeholder="mis. Restock dari konveksi / barang rusak / sampel endorse" /></label>
           </div>
@@ -1553,13 +1574,14 @@
       const p = DB.product(form.pid.value); const c = p && p.colors.find((x) => x.name === form.color.value);
       $('#qtyLabel', dlg).textContent = sel.type === 'adjust' ? 'Jumlah fisik hasil hitung' : 'Jumlah (pcs)';
       const q = +form.qty.value || 0, cur = c ? c.stock : 0;
+      form.qty.placeholder = sel.type === 'adjust' ? String(cur) : '0';
       const after = sel.type === 'in' ? cur + q : sel.type === 'out' ? Math.max(0, cur - q) : q;
       $('#mvInfo', dlg).innerHTML = `Stok saat ini <b>${cur}</b> → setelah disimpan <b>${after}</b> pcs${sel.type === 'adjust' ? ` (selisih ${after - cur >= 0 ? '+' : ''}${after - cur})` : ''}`;
     };
     $('#moveType', dlg).onclick = (e) => { const b = e.target.closest('[data-t]'); if (b) { sel.type = b.dataset.t; sync(); } };
     form.pid.onchange = () => { sel.pid = form.pid.value; sel.color = ''; $('#mvColor', dlg).innerHTML = colorOpts(); sync(); };
     form.addEventListener('input', sync); form.addEventListener('change', sync);
-    sync();
+    sync(); setTimeout(() => form.qty.focus(), 60);
     $('#saveMove', dlg).onclick = () => {
       if (!form.reportValidity()) return;
       const p = DB.product(form.pid.value), c = p.colors.find((x) => x.name === form.color.value);
@@ -1572,7 +1594,6 @@
       else delta = q - c.stock;
       if (!delta) return toast('Tidak ada perubahan stok');
       DB.moveStock(p.id, c.name, delta, sel.type, note || { in: 'Stok masuk', out: 'Stok keluar', adjust: 'Stock opname' }[sel.type], form.date.value);
-      D().stockMoves[0].by = session.name;
       logAct('stock', `${{ in: 'Stok masuk', out: 'Stok keluar', adjust: 'Stock opname' }[sel.type]} ${p.name} (${c.name}): ${before} → ${c.stock} pcs${note ? ' · ' + note : ''}`);
       save(); toast(`Stok ${p.name} (${c.name}) sekarang ${c.stock}`); closeModal(); render();
     };
@@ -1975,7 +1996,8 @@
   RENDER.reseller = function () {
     const f = ui.res, q = f.q.trim().toLowerCase();
     const all = D().resellers;
-    const list = all.filter((r) => (!f.status || r.status === f.status) && (!q || [r.name, r.store, r.city, r.phone].join(' ').toLowerCase().includes(q)));
+    const list = all.filter((r) => (!f.status || r.status === f.status) && (!q || [r.name, r.store, r.city, r.phone].join(' ').toLowerCase().includes(q)))
+      .slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')); // terbaru di atas
     const salesBy = {};
     D().orders.filter((o) => isSale(o) && o.channel === 'Reseller').forEach((o) => { salesBy[o.customer] = (salesBy[o.customer] || 0) + o.total; });
     view.innerHTML = `

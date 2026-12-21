@@ -490,3 +490,18 @@ select.select option { color: var(--ink); }
 .media-empty { grid-column: 1 / -1; padding: 16px; border: 1px dashed var(--line); border-radius: 10px; color: var(--ink-3); font-size: .85rem; text-align: center; }
 .media-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .mini-modal { z-index: 300; }
+
+/* Kartu status pesanan */
+.status-cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+.status-card { display: grid; gap: 2px; text-align: left; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font: inherit; color: var(--ink); transition: .15s; }
+.status-card span { font-size: .8rem; color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.status-card span::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ink-3); }
+.status-card b { font-size: 1.45rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.status-card.low span::before { background: var(--low); } .status-card.info span::before { background: var(--info); }
+.status-card.brand span::before { background: var(--brand); } .status-card.ok span::before { background: var(--ok); } .status-card.out span::before { background: var(--out); }
+.status-card:hover { border-color: var(--ink-3); }
+.status-card.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.status-sum { margin: 0 0 12px; font-size: .86rem; text-align: right; }
+@media (max-width: 860px) { .status-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 420px) { .status-card { padding: 10px; } .status-card b { font-size: 1.2rem; } }
+.last-upd { display: block; font-size: .74rem; color: var(--ink-3); margin-top: 2px; }
