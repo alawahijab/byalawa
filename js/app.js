@@ -100,7 +100,8 @@
       const btn = $('#loginBtn');
       btn.disabled = true; err.hidden = true;
       let s = null, msg = 'Username atau password salah.';
-      try { s = await DB.login(form.username.value, form.password.value); }
+      const pw = form.password.value;
+      try { s = await DB.login(form.username.value, pw); if (!s && pw.trim() !== pw) s = await DB.login(form.username.value, pw.trim()); }
       catch (ex) { msg = ex.message; }
       if (s) { form.reset(); btn.disabled = false; lock(true); location.hash = 'admin/dashboard'; return; }
       attempts++;
