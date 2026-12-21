@@ -532,3 +532,11 @@ select.select option { color: var(--ink); }
 .mode-box { border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
 .mode-box[hidden] { display: none; }
 .mode-head { font-weight: 600; margin-bottom: 10px; font-size: .92rem; }
+
+/* Tabel produk rapi di zoom 100%: nama tidak terjepit, warna maks. 2 baris */
+#view .prod-cell > div { min-width: 170px; }
+#view .prod-cell strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.dots { flex-wrap: nowrap; white-space: nowrap; }
+#view td.num small { white-space: nowrap; }
+.dot-more { font-size: .72rem; color: var(--ink-2); align-self: center; }
+.toolbar > .input.search { flex: 1 1 140px; }
