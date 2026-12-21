@@ -540,3 +540,10 @@ select.select option { color: var(--ink); }
 #view td.num small { white-space: nowrap; }
 .dot-more { font-size: .72rem; color: var(--ink-2); align-self: center; }
 .toolbar > .input.search { flex: 1 1 140px; }
+
+/* PO per jenis penjualan */
+.po-field { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding-top: 4px; border-top: 1px dashed var(--line); }
+.po-days { display: inline-flex; align-items: center; gap: 8px; }
+.po-days .input { width: 110px; }
+.po-days .input:disabled { opacity: .5; }
+.po-days > span { font-size: .9rem; color: var(--ink-2); }

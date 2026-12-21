@@ -207,18 +207,20 @@
   const modeMin = (p, m) => m === 'pl' ? Math.max(1, p.plMin || 1) : m === 'nl' ? Math.max(1, p.nonLabelMin || 1) : Math.max(minOrd(p), p.noRetail ? resellerMin(p) : 1);
   const unitPrice = (p, m = 'alawa') => m === 'pl' ? p.plPrice : m === 'nl' ? p.nonLabelPrice
     : p.noRetail ? (p.resellerPrice || p.price) : (hasReseller(p) && modeQty(p.id, 'alawa') >= resellerMin(p) ? p.resellerPrice : p.price);
-  const itemName = (p, m) => p.name + (m !== 'alawa' ? ` (${MODE_LABEL[m]})` : '');
+  const poOf = (p, m) => { const k = { alawa: 'alawaPo', pl: 'plPo', nl: 'nlPo' }[m] || 'alawaPo'; return p[k] ? Math.max(1, p[k + 'Days'] || 1) : 0; };
+  const itemName = (p, m) => p.name + (m !== 'alawa' ? ` (${MODE_LABEL[m]})` : '') + (poOf(p, m) ? ` · PO ${poOf(p, m)} hari` : '');
   function cardPrice(p) {
     const ms = modesOf(p), retail = ms[0] === 'alawa' && !p.noRetail;
     const others = ms.filter((m, i) => i > 0).map((m) => MODE_LABEL[m]);
+    const poTag = poOf(p, ms[0]) ? `<span class="card-reseller card-po">PO ${poOf(p, ms[0])} hari</span>` : '';
     if (retail) return `<span class="card-price">${rupiah(p.price)}</span>
       ${minOrd(p) > 1 ? `<span class="card-reseller">Minimal beli ${minOrd(p)} pcs</span>` : ''}
       ${hasReseller(p) ? `<span class="card-reseller">Reseller ${rupiah(p.resellerPrice)} · min. ${resellerMin(p)} pcs</span>` : ''}
-      ${others.length ? `<span class="card-reseller">Tersedia juga: ${others.join(' · ')}</span>` : ''}`;
+      ${poTag}${others.length ? `<span class="card-reseller">Tersedia juga: ${others.join(' · ')}</span>` : ''}`;
     const m = ms[0];
     return `<span class="card-price">${rupiah(unitPrice(p, m))} <small>/ pcs</small></span>
       <span class="card-reseller">${MODE_LABEL[m]} · min. ${modeMin(p, m)} pcs</span>
-      ${others.length ? `<span class="card-reseller">Tersedia juga: ${others.join(' · ')}</span>` : ''}`;
+      ${poTag}${others.length ? `<span class="card-reseller">Tersedia juga: ${others.join(' · ')}</span>` : ''}`;
   }
   const adminWA = () => ((catalog.settings.whatsapp || [])[0] || {}).number;
 
@@ -297,10 +299,12 @@
     $('#pdPrice').innerHTML = retail ? rupiah(p.price) : `${rupiah(unitPrice(p, m))} <small>/ pcs</small>`;
     $('#pdTiers').hidden = !(retail && hasReseller(p));
     const mn = modeMin(p, m);
-    $('#pdMinOrder').hidden = mn <= 1 && m === 'alawa';
+    const po = poOf(p, m);
+    $('#pdMinOrder').hidden = mn <= 1 && m === 'alawa' && !po;
     $('#pdMinOrder').innerHTML = m === 'pl' ? `🏷️ <b>Private label</b>: produk memakai label / brand kamu sendiri. Minimal <b>${mn} pcs</b> (boleh campur warna).`
       : m === 'nl' ? `📦 <b>Non label</b> (tanpa merek). Minimal <b>${mn} pcs</b> (boleh campur warna).`
       : mn > 1 ? `📦 ${p.noRetail ? 'Harga reseller ALAWA, ' : ''}minimal beli <b>${mn} pcs</b> (boleh campur warna).` : '';
+    if (po) $('#pdMinOrder').innerHTML += `${$('#pdMinOrder').innerHTML ? '<br>' : ''}⏳ <b>PO ${po} hari</b>: pesanan disiapkan sekitar ${po} hari setelah pembayaran.`;
     $('#qtyInput').value = Math.max(1, mn - modeQty(p.id, m));
   }
 
@@ -316,9 +320,11 @@
     $('#pdSwatches').innerHTML = p.colors.map((x) =>
       `<button class="swatch ${x.name === color ? 'active' : ''} ${x.stock <= 0 ? 'soldout' : ''}" style="background:${esc(x.hex)}" title="${esc(x.name)}" data-pick="${esc(x.name)}"></button>`
     ).join('');
-    $('#addToCart').disabled = c.stock <= 0;
-    $('#addToCart').textContent = c.stock <= 0 ? 'Stok Habis' : 'Tambah ke Keranjang';
-    $('#qtyInput').max = c.stock;
+    const po = poOf(p, current.mode || 'alawa'); // PO: boleh dipesan walau stok habis
+    if (po) { $('#pdStock').className = 'badge low'; $('#pdStock').textContent = `PO ${po} hari`; }
+    $('#addToCart').disabled = c.stock <= 0 && !po;
+    $('#addToCart').textContent = c.stock <= 0 && !po ? 'Stok Habis' : po ? 'Pesan (PO)' : 'Tambah ke Keranjang';
+    $('#qtyInput').max = po ? 9999 : c.stock;
     // Non label (tanpa merek): harga khusus & minimal beli -> tanya lewat WhatsApp admin
     const nl = $('#pdNonLabel'), wa = adminWA();
     nl.hidden = !p.nonLabel || p.nonLabelPrice > 0 || !wa; // ada harga -> bisa langsung masuk keranjang
@@ -346,7 +352,7 @@
     const mode = current.mode || 'alawa';
     const existing = cart.find((x) => x.id === p.id && x.color === color && modeOf(x) === mode);
     const already = existing ? existing.qty : 0;
-    if (already + qty > c.stock) {
+    if (!poOf(p, mode) && already + qty > c.stock) {
       qty = c.stock - already;
       if (qty <= 0) return toast(`Stok ${color} tersisa ${c.stock} pcs`);
       toast(`Disesuaikan dengan stok tersedia (${c.stock} pcs)`);
@@ -371,13 +377,13 @@
         <img src="${img(p, it.color)}" alt="" />
         <div>
           <h4>${esc(p.name)}</h4>
-          <small>${esc(it.color)} · ${rupiah(unit)}${tier ? '<span class="cart-tier">harga reseller</span>' : ''}${m !== 'alawa' ? `<span class="cart-tier">${MODE_LABEL[m]}</span>` : ''}</small>
+          <small>${esc(it.color)} · ${rupiah(unit)}${tier ? '<span class="cart-tier">harga reseller</span>' : ''}${m !== 'alawa' ? `<span class="cart-tier">${MODE_LABEL[m]}</span>` : ''}${poOf(p, m) ? `<span class="cart-tier">PO ${poOf(p, m)} hari</span>` : ''}</small>
           ${modeQty(p.id, m) < modeMin(p, m) && cart.findIndex((x) => x.id === p.id && modeOf(x) === m) === i ? `<span class="cart-hint cart-min">Minimal beli ${modeMin(p, m)} pcs${m !== 'alawa' ? ' ' + MODE_LABEL[m].toLowerCase() : ''}, kurang ${modeMin(p, m) - modeQty(p.id, m)} pcs lagi (boleh campur warna)</span>` : ''}
           ${need > 0 ? `<span class="cart-hint">Tambah ${need} pcs lagi untuk harga reseller ${rupiah(p.resellerPrice)}</span>` : ''}
           <div class="qty">
             <button data-dec="${i}">−</button>
             <input value="${it.qty}" readonly />
-            <button data-inc="${i}" ${it.qty >= c.stock ? 'disabled' : ''}>+</button>
+            <button data-inc="${i}" ${it.qty >= c.stock && !poOf(p, m) ? 'disabled' : ''}>+</button>
           </div>
         </div>
         <div style="text-align:right">
@@ -730,7 +736,7 @@
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
       const po = e.target.closest('.pay-opt'); if (po) document.querySelectorAll('.pay-opt').forEach((x) => x.classList.toggle('on', x === po));
       const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), rm = e.target.closest('[data-remove]');
-      if (inc) { const it = cart[inc.dataset.inc]; const { c } = findVariant(it); if (it.qty < c.stock) it.qty++; saveCart(); }
+      if (inc) { const it = cart[inc.dataset.inc]; const { p, c } = findVariant(it); if (it.qty < c.stock || poOf(p, modeOf(it))) it.qty++; saveCart(); }
       if (dec) { const it = cart[dec.dataset.dec]; it.qty--; if (it.qty <= 0) cart.splice(dec.dataset.dec, 1); saveCart(); }
       if (rm) { cart.splice(rm.dataset.remove, 1); saveCart(); }
     });

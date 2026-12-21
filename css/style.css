@@ -411,3 +411,5 @@ select:invalid { color: var(--ink-2); }
 .pd-mode { font: inherit; font-size: .88rem; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, #e6ddd3); background: #fff; color: inherit; cursor: pointer; }
 .pd-mode.on { border-color: var(--ink, #2f2622); background: var(--ink, #2f2622); color: #fff; }
 .pd-price small, .card-price small { font-size: .6em; font-weight: 400; opacity: .7; }
+
+.card-po { color: #8a5a00; font-weight: 600; }
