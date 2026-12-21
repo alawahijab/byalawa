@@ -183,7 +183,7 @@
           <h3 class="card-title">${esc(p.name)}</h3>
           ${cardPrice(p)}
           <div class="card-foot">
-            <div class="swatches">${p.colors.map((c) => `<span class="swatch ${c.stock <= 0 ? 'soldout' : ''}" style="background:${esc(c.hex)}" title="${esc(c.name)}${c.stock <= 0 ? ' (habis)' : ''}"></span>`).join('')}</div>
+            <div class="swatches">${p.colors.slice(0, 6).map((c) => `<span class="swatch ${c.stock <= 0 ? 'soldout' : ''}" style="background:${esc(c.hex)}" title="${esc(c.name)}${c.stock <= 0 ? ' (habis)' : ''}"></span>`).join('')}${p.colors.length > 6 ? `<span class="swatch-more">+${p.colors.length - 6} warna</span>` : ''}</div>
             <span class="badge ${st.key}">${st.label}</span>
           </div>
         </div>

@@ -413,3 +413,9 @@ select:invalid { color: var(--ink-2); }
 .pd-price small, .card-price small { font-size: .6em; font-weight: 400; opacity: .7; }
 
 .card-po { color: #8a5a00; font-weight: 600; }
+
+/* Kartu produk: maks. 6 bulatan warna + sisanya */
+.card-foot .swatches { flex-wrap: nowrap; align-items: center; }
+.swatch-more { font-size: .78rem; color: var(--ink-2, #6b5e55); white-space: nowrap; margin-left: 2px; }
+.filter-row { justify-content: flex-end; }
+@media (max-width: 600px) { .card-foot .swatches { flex-wrap: wrap; } }
