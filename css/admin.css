@@ -426,3 +426,48 @@ select.select option { color: var(--ink); }
 .side-share svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .side-share + .side-store { margin-top: 0; }
 .share-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+
+/* ---------- Toolbar ringkas & sejajar (semua halaman) ---------- */
+.toolbar { gap: 8px; }
+.toolbar > .input, .toolbar > .select, .toolbar > .btn { height: 38px; font-size: .86rem; }
+.toolbar > .input { padding: 0 .8em; }
+.toolbar > .select { padding: 0 30px 0 .75em; width: auto; max-width: 190px; flex: 0 1 auto; }
+.toolbar > .input.search { flex: 1 1 200px; min-width: 150px; }
+.toolbar > .input[type=date] { width: 150px; flex: 0 1 150px; }
+.toolbar > .btn { padding: 0 .95em; flex: none; }
+.toolbar > .muted { font-size: .84rem; }
+.btn .ico { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+/* tablet: pencarian satu baris penuh, sisanya berbagi baris rata */
+@media (max-width: 1100px) {
+  .toolbar > .input.search { flex-basis: 100%; }
+  .toolbar > .select, .toolbar > .btn, .toolbar > .input[type=date] { flex: 1 1 120px; max-width: 280px; width: auto; }
+  .toolbar > .btn { max-width: none; }
+  .toolbar > div.grow ~ .btn { flex: none; }
+  .toolbar > span.grow:empty { display: none; }
+}
+/* HP: dua kolom rata; item terakhir yang sendirian melebar penuh */
+@media (max-width: 600px) {
+  .toolbar > .select, .toolbar > .btn, .toolbar > .input[type=date] { flex: 1 1 calc(50% - 4px); max-width: none; }
+  .toolbar > div.grow { flex-basis: 100%; }
+  .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .toolbar > .muted { flex-basis: 100%; }
+  .content { gap: 16px; }
+  .card { padding: 16px; }
+  .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kpi { padding: 14px; }
+  .kpi-value { font-size: 1.2rem; }
+  .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
+  .tabs .tab { flex: none; }
+}
+
+/* Kartu angka: jumlah kolom mengikuti jumlah kartu, tidak ada kartu tersisa sendirian */
+@media (min-width: 601px) {
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpis:has(> :nth-child(5)), .kpis:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .kpis:has(> :nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .kpis:not(:has(> :nth-child(3))) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 601px) and (max-width: 760px) {
+  .kpis, .kpis:has(> :nth-child(5)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kpis > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}

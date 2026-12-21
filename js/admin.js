@@ -25,12 +25,15 @@
   const canFinance = ROLE !== 'staff';
   const isOwner = ROLE === 'owner';
   // Hak akses:
-  //  Owner  : semua, termasuk hapus permanen & riwayat aktivitas
-  //  Admin  : produk (harga, foto, warna), pesanan, keuangan, reseller - tanpa hapus permanen
-  //  Staff  : stok (masuk/keluar/opname) + proses pesanan (status & resi); produk hanya bisa dilihat
+  //  Owner  : semua, termasuk hapus permanen, keuangan, supplier, tandai lunas & riwayat aktivitas
+  //  Admin  : tambah & edit produk dan pesanan; laporan & reseller hanya lihat; tanpa supplier, keuangan, inventori, hapus
+  //  Staff  : inventori (masuk/keluar/opname) + proses pesanan (status & resi); produk hanya bisa dilihat
   const canEditCatalog = ROLE !== 'staff';
   const canEditOrder = ROLE !== 'staff';
   const canDelete = isOwner;
+  const canSupplier = isOwner;   // supplier & harga beli supplier
+  const canPay = isOwner;        // tandai lunas / ubah status pembayaran
+  const canReseller = isOwner;   // tambah & edit mitra reseller
   const ACT_TYPES = { order: 'Pesanan', product: 'Produk', stock: 'Stok', finance: 'Keuangan', reseller: 'Reseller', settings: 'Pengaturan' };
   function logAct(type, text) {
     const a = D().activity = D().activity || [];
@@ -93,6 +96,7 @@
     if (p.key === 'all') return 'Semua periode';
     return `${fmtDate(r[0])} – ${fmtDate(r[1])}`;
   }
+  const ICO_DL = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 19h14"/></svg>';
   function periodControls(p, prefix) {
     return `
       <select class="select" data-filter="${prefix}.key">
@@ -286,8 +290,8 @@
     dashboard: { title: 'Dashboard', sub: 'Ringkasan bisnis hari ini' },
     pesanan: { title: 'Pesanan', sub: 'Kelola pesanan dari semua channel' },
     produk: { title: 'Produk', sub: 'Katalog yang tampil di website' },
-    inventori: { title: 'Inventori', sub: 'Stok per warna, mutasi & stock opname' },
-    keuangan: { title: 'Keuangan', sub: 'Pemasukan, pengeluaran & piutang', roles: ['owner', 'admin'] },
+    inventori: { title: 'Inventori', sub: 'Stok per warna, mutasi & stock opname', roles: ['owner', 'staff'] },
+    keuangan: { title: 'Keuangan', sub: 'Pemasukan, pengeluaran & piutang', roles: ['owner'] },
     laporan: { title: 'Laporan', sub: 'Laba rugi, arus kas, penjualan & inventori', roles: ['owner', 'admin'] },
     reseller: { title: 'Reseller', sub: 'Mitra reseller & private label', roles: ['owner', 'admin'] },
     pengaturan: { title: 'Pengaturan', sub: 'Profil toko, akun & pengguna', roles: ['owner', 'admin'] }
@@ -335,7 +339,7 @@
       $('#view').before(bar);
     }
     $('#userRole').textContent = ROLE_LABEL[ROLE] || ROLE;
-    $$('#sideNav a[data-role]').forEach((a) => { if (!a.dataset.role.split(',').includes(ROLE)) a.remove(); });
+    $$('#sideNav a[data-page]').forEach((a) => { const m = PAGES[a.dataset.page]; if (m && m.roles && !m.roles.includes(ROLE)) a.remove(); }); // menu mengikuti PAGES.roles
     $$('#sideNav .side-label').forEach((l) => { const n = l.nextElementSibling; if (!n || n.tagName !== 'A') l.remove(); });
     $('#logoutBtn').onclick = () => { DB.logout(); location.hash = 'login'; location.reload(); };
     $('.side-store').href = DB.isTrial() ? `./?toko=${DB.shareSlug()}` : './';
@@ -645,7 +649,7 @@
           <select class="select" data-filter="orders.status"><option value="">Semua status</option>${STATUSES.map((s) => `<option ${f.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           <select class="select" data-filter="orders.channel"><option value="">Semua channel</option>${CHANNELS.map((s) => `<option ${f.channel === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
           ${periodControls(f.period, 'orders.period')}
-          <button class="btn btn-ghost" data-action="exportOrders">Export Excel</button>
+          <button class="btn btn-ghost" data-action="exportOrders" title="Export Excel">${ICO_DL}Excel</button>
           ${canEditOrder ? '<button class="btn btn-primary" data-action="newOrder">+ Pesanan Baru</button>' : ''}
         </div>
         <div id="orderSummary"></div>
@@ -745,7 +749,7 @@
     const snap = existing ? JSON.parse(JSON.stringify(existing)) : null; // salinan utuh untuk rollback
     const o = existing ? JSON.parse(JSON.stringify(existing)) : {
       date: todayISO(), customer: '', phone: '', city: '', channel: 'WhatsApp', items: [], discount: 0, shipping: 0,
-      status: 'Diproses', payment: 'Lunas', note: ''
+      status: 'Diproses', payment: canPay ? 'Lunas' : 'Belum Bayar', note: ''
     };
     if (!o.items.length) o.items.push({ productId: '', color: '', qty: 1, price: 0 });
     const products = D().products;
@@ -789,7 +793,8 @@
             <div class="form-grid">
               <label class="field">Diskon (Rp)<input class="input" type="number" min="0" name="discount" value="${o.discount || 0}" /></label>
               <label class="field">Ongkir (Rp)<input class="input" type="number" min="0" name="shipping" value="${o.shipping || 0}" /></label>
-              <label class="field">Pembayaran<select class="select" name="payment">${['Lunas', 'Belum Bayar', 'DP'].map((s) => `<option ${o.payment === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
+              <label class="field">Pembayaran${canPay ? `<select class="select" name="payment">${['Lunas', 'Belum Bayar', 'DP'].map((s) => `<option ${o.payment === s ? 'selected' : ''}>${s}</option>`).join('')}</select>`
+                : `<select class="select" disabled><option>${esc(o.payment || 'Belum Bayar')}</option></select><input type="hidden" name="payment" value="${esc(o.payment || 'Belum Bayar')}" /><span class="field-hint">Status lunas diubah oleh Owner</span>`}</label>
               <label class="field">Status<select class="select" name="status">${STATUSES.filter((s) => s !== 'Batal').map((s) => `<option ${o.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
               <label class="field">Kurir<input class="input" name="courier" list="courierList" value="${esc(o.courier || '')}" />${courierList}</label>
               <label class="field">No. resi<input class="input" name="resi" value="${esc(o.resi || '')}" /></label>
@@ -943,7 +948,7 @@
         ${canDelete ? `<button class="btn btn-danger" id="delOrder">Hapus</button>` : ''}
         <span style="flex:1"></span>
         ${wa ? `<a class="btn btn-ghost" target="_blank" rel="noopener" href="https://wa.me/${wa}?text=${encodeURIComponent(waUpdate(o))}">Kirim update WA</a>` : ''}
-        ${canEditOrder && o.payment !== 'Lunas' && o.status !== 'Batal' ? `<button class="btn btn-ghost" id="markPaid">Tandai Lunas</button>` : ''}
+        ${canPay && o.payment !== 'Lunas' && o.status !== 'Batal' ? `<button class="btn btn-ghost" id="markPaid">Tandai Lunas</button>` : ''}
         <button class="btn btn-ghost" id="printInv">Cetak</button>
         ${canEditOrder && o.status !== 'Batal' ? `<button class="btn btn-primary" id="editOrder">Edit</button>` : ''}`
     });
@@ -971,7 +976,7 @@
       if (f.state === 'hidden' && p.active) return false;
       if (f.state === 'low' && !p.colors.some((c) => c.stock <= lowMin(p))) return false;
       if (f.supplier && (p.supplier || '') !== (f.supplier === '-' ? '' : f.supplier)) return false;
-      if (q && ![p.name, p.sku, p.material, p.category, canFinance ? p.supplier || '' : '', ...p.colors.map((c) => c.name)].join(' ').toLowerCase().includes(q)) return false;
+      if (q && ![p.name, p.sku, p.material, p.category, canSupplier ? p.supplier || '' : '', ...p.colors.map((c) => c.name)].join(' ').toLowerCase().includes(q)) return false;
       return true;
     });
   }
@@ -998,8 +1003,8 @@
           <select class="select" data-filter="products.state">
             ${[['', 'Semua status'], ['active', 'Tampil'], ['hidden', 'Disembunyikan'], ['low', 'Ada stok menipis']].map(([v, l]) => `<option value="${v}" ${f.state === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select>
-          ${canFinance && suppliers().length ? `<select class="select" data-filter="products.supplier"><option value="">Semua supplier</option>${suppliers().map((s) => `<option ${f.supplier === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}<option value="-" ${f.supplier === '-' ? 'selected' : ''}>(tanpa supplier)</option></select>` : ''}
-          <button class="btn btn-ghost" data-action="exportProducts">Export Excel</button>
+          ${canSupplier && suppliers().length ? `<select class="select" data-filter="products.supplier"><option value="">Semua supplier</option>${suppliers().map((s) => `<option ${f.supplier === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}<option value="-" ${f.supplier === '-' ? 'selected' : ''}>(tanpa supplier)</option></select>` : ''}
+          <button class="btn btn-ghost" data-action="exportProducts" title="Export Excel">${ICO_DL}Excel</button>
           ${canEditCatalog ? '<button class="btn btn-primary" data-action="newProduct">+ Tambah Produk</button>' : ''}
         </div>
         <div class="table-wrap" id="productTable"></div>`}
@@ -1015,14 +1020,14 @@
     const list = filteredProducts();
     $('#productTable').innerHTML = `
       <table class="table">
-        <thead><tr><th>Produk</th><th>Kategori</th>${canFinance ? '<th>Supplier</th>' : ''}<th class="num">Harga jual</th><th class="num">Harga reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
+        <thead><tr><th>Produk</th><th>Kategori</th>${canSupplier ? '<th>Supplier</th>' : ''}<th class="num">Harga jual</th><th class="num">Harga reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
         <tbody>${list.map((p) => {
           const t = DB.totalStock(p);
           const worst = p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
           return `<tr>
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
-            ${canFinance ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
+            ${canSupplier ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
             <td class="num">${rupiah(p.price)}${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
             <td class="num">${p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1} pcs</small>` : '<span class="muted">-</span>'}</td>
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
@@ -1099,9 +1104,9 @@
   };
   ACTIONS.exportProducts = () => {
     const fin = canFinance;
-    const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', ...(fin ? ['Supplier', 'Harga beli supplier', 'Biaya tambahan/pcs', 'HPP'] : []), 'Harga jual', ...(fin ? ['Laba/pcs', 'Margin %', 'Harga reseller', 'Min reseller (pcs)', 'Non label', 'Min non label (pcs)', 'Harga non label'] : []), 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
+    const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', ...(canSupplier ? ['Supplier', 'Harga beli supplier', 'Biaya tambahan/pcs'] : []), ...(fin ? ['HPP'] : []), 'Harga jual', ...(fin ? ['Laba/pcs', 'Margin %', 'Harga reseller', 'Min reseller (pcs)', 'Non label', 'Min non label (pcs)', 'Harga non label'] : []), 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
     filteredProducts().forEach((p) => p.colors.forEach((c) => rows.push([p.sku, p.name, p.category, p.material, p.size,
-      ...(fin ? [p.supplier || '', p.buyPrice ?? p.cost, p.extraCost || 0, p.cost] : []), p.price,
+      ...(canSupplier ? [p.supplier || '', p.buyPrice ?? p.cost, p.extraCost || 0] : []), ...(fin ? [p.cost] : []), p.price,
       ...(fin ? [p.price - p.cost, p.price ? Math.round((p.price - p.cost) / p.price * 1000) / 10 : 0, p.resellerPrice || '', p.resellerPrice ? p.resellerMin || 1 : '', p.nonLabel ? 'Ya' : 'Tidak', p.nonLabel ? p.nonLabelMin || '' : '', p.nonLabel ? p.nonLabelPrice || '' : ''] : []),
       c.name, c.hex, c.stock, lowMin(p), p.active ? 'Ya' : 'Tidak'])));
     downloadExcel(`produk-${todayISO()}.xlsx`, rows);
@@ -1121,7 +1126,7 @@
         <label class="swatch-pick" style="background:${esc(c.hex)}" title="Klik untuk pilih warna manual"><input type="color" data-k="pick" value="${esc(c.hex)}" /></label>
         <input class="input" data-k="name" placeholder="Ketik warna: pink, sage, dusty rose…" value="${esc(c.name)}" required autocomplete="off" />
         <input class="input mono" data-k="hex" value="${esc(c.hex)}" placeholder="#hex" maxlength="7" autocomplete="off" title="Kode warna (otomatis, bisa diubah)" />
-        <input class="input" type="number" min="0" data-k="stock" value="${c.stock}" ${c._orig ? 'readonly title="Ubah stok lewat menu Inventori"' : ''} placeholder="Stok" />
+        <input class="input" type="number" min="0" data-k="stock" value="${c.stock}" ${c._orig || ROLE === 'admin' ? 'readonly title="Stok diubah lewat menu Inventori (Owner / Staff Gudang)"' : ''} placeholder="Stok" />
         <button type="button" class="btn btn-ghost btn-sm" data-del="${i}" title="Hapus warna">×</button>
       </div>`;
 
@@ -1139,12 +1144,12 @@
             <label class="field">Batas stok menipis (per warna)<input class="input" type="number" min="0" name="minStock" value="${p.minStock}" /></label>
             ${canFinance ? `
             <div class="field full price-box">
-              <div class="price-box-head"><b>Harga &amp; modal</b><span class="field-hint">HPP, laba &amp; margin dihitung otomatis</span></div>
+              <div class="price-box-head"><b>${canSupplier ? 'Harga &amp; modal' : 'Harga'}</b>${canSupplier ? '<span class="field-hint">HPP, laba &amp; margin dihitung otomatis</span>' : ''}</div>
               <div class="form-grid">
-                <label class="field">Supplier / distributor<input class="input" name="supplier" list="supplierList" value="${esc(p.supplier || '')}" placeholder="mis. Konveksi Bu Rina / produksi sendiri" autocomplete="off" />
+                ${canSupplier ? `<label class="field">Supplier / distributor<input class="input" name="supplier" list="supplierList" value="${esc(p.supplier || '')}" placeholder="mis. Konveksi Bu Rina / produksi sendiri" autocomplete="off" />
                   <datalist id="supplierList">${suppliers().map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
                 <label class="field">Harga beli dari supplier (Rp/pcs)<input class="input" type="number" min="0" name="buyPrice" value="${p.buyPrice}" /><span class="field-hint">Harga khusus reseller / private label dari supplier</span></label>
-                <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || 0}" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>
+                <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || 0}" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>` : ''}
                 <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /><span class="field-hint">Harga ecer di website</span></label>
                 <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" min="0" name="resellerPrice" value="${p.resellerPrice || ''}" placeholder="Kosongkan bila tidak ada" /><span class="field-hint">Tampil di website & otomatis dipakai di keranjang</span></label>
                 <label class="field">Minimal beli harga reseller (pcs)<input class="input" type="number" min="1" name="resellerMin" value="${p.resellerMin || 6}" /><span class="field-hint">Dihitung per produk, boleh campur warna</span></label>
@@ -1152,7 +1157,7 @@
                 <label class="field nl-field">Minimal beli non label (pcs)<input class="input" type="number" min="1" name="nonLabelMin" value="${p.nonLabelMin || ''}" placeholder="mis. 50" /></label>
                 <label class="field nl-field">Harga non label (Rp/pcs)<input class="input" type="number" min="0" name="nonLabelPrice" value="${p.nonLabelPrice || ''}" /><span class="field-hint">Catatan admin saja, tidak tampil di website</span></label>
               </div>
-              <div class="summary-box" id="costSum"></div>
+              ${canSupplier ? '<div class="summary-box" id="costSum"></div>' : ''}
             </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price}" /></label>
             <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" name="resellerPrice" value="${p.resellerPrice || ''}" /></label>`}
             <label class="field full">Deskripsi<textarea class="input" name="description" rows="3">${esc(p.description)}</textarea></label>
@@ -1192,7 +1197,7 @@
     const preview = () => {
       const url = form.image.value.trim() || uploaded;
       $('#imgPrev', dlg).src = url || Alawa.fabricArt(p.colors[0]?.hex || '#d9c2a0');
-      if (canFinance) {
+      if (canSupplier) {
         const pr = +form.price.value || 0, buy = +form.buyPrice.value || 0, extra = +form.extraCost.value || 0, co = buy + extra, gain = pr - co;
         $('#costSum', dlg).innerHTML = `
           <div><span>Harga beli supplier</span><span>${rupiah(buy)}</span></div>
@@ -1276,10 +1281,11 @@
       const data = {
         name: fd.get('name').trim(), sku: fd.get('sku').trim() || makeSku(fd.get('name'), fd.get('category'), p.id), category: fd.get('category'), material: fd.get('material').trim(),
         size: fd.get('size').trim(), minStock: +fd.get('minStock') || 0, price: +fd.get('price') || 0,
-        ...(canFinance ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0,
+        ...(canSupplier ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0 } : {}),
+        ...(canFinance ? {
           resellerPrice: +fd.get('resellerPrice') || 0, resellerMin: Math.max(1, +fd.get('resellerMin') || 1),
           nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || 0, nonLabelPrice: +fd.get('nonLabelPrice') || 0 } : {}),
-        cost: canFinance ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost, description: fd.get('description').trim(),
+        cost: canSupplier ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost || 0, description: fd.get('description').trim(),
         image: fd.get('image').trim() || uploaded, active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
       };
       const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
@@ -1292,7 +1298,7 @@
         if (existing.price !== data.price) ch.push(`harga ${rupiah(existing.price)} → ${rupiah(data.price)}`);
         if (canFinance && (existing.resellerPrice || 0) !== data.resellerPrice) ch.push(`harga reseller ${rupiah(existing.resellerPrice || 0)} → ${rupiah(data.resellerPrice)}`);
         if (existing.cost !== data.cost) ch.push(`HPP ${rupiah(existing.cost)} → ${rupiah(data.cost)}`);
-        if (canFinance && (existing.supplier || '') !== data.supplier) ch.push(`supplier "${existing.supplier || '-'}" → "${data.supplier || '-'}"`);
+        if (canSupplier && (existing.supplier || '') !== data.supplier) ch.push(`supplier "${existing.supplier || '-'}" → "${data.supplier || '-'}"`);
         if ((existing.image || '') !== data.image) ch.push('foto diganti');
         const before = existing.colors.map((c) => c.name), after = colors.map((c) => c._orig);
         const added = colors.filter((c) => !c._orig).map((c) => c.name), removed = before.filter((n) => !after.includes(n));
@@ -1367,7 +1373,7 @@
             <input class="input search grow" placeholder="Cari produk / warna…" data-filter="inv.q" data-soft value="${esc(f.q)}" />
             <select class="select" data-filter="inv.category"><option value="">Semua kategori</option>${D().categories.map((c) => `<option ${f.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
             <select class="select" data-filter="inv.state">${[['', 'Semua status'], ['ok', 'Tersedia'], ['low', 'Stok menipis'], ['out', 'Habis']].map(([v, l]) => `<option value="${v}" ${f.state === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-            <button class="btn btn-ghost" data-action="exportStock">Export Excel</button>
+            <button class="btn btn-ghost" data-action="exportStock" title="Export Excel">${ICO_DL}Excel</button>
             <button class="btn btn-primary" data-action="stockMove">+ Mutasi Stok</button>
           </div>
           <div class="table-wrap" id="invTable"></div>` : `
@@ -1375,7 +1381,7 @@
             <select class="select" data-filter="inv.mtype"><option value="">Semua jenis</option>${Object.entries(MOVE_TYPES).map(([k, [l]]) => `<option value="${k}" ${f.mtype === k ? 'selected' : ''}>${l}</option>`).join('')}</select>
             ${periodControls(f.period, 'inv.period')}
             <span class="grow"></span>
-            <button class="btn btn-ghost" data-action="exportMoves">Export Excel</button>
+            <button class="btn btn-ghost" data-action="exportMoves" title="Export Excel">${ICO_DL}Excel</button>
           </div>
           <div class="table-wrap" id="moveTable"></div>`}
       </div>`;
@@ -1549,7 +1555,7 @@
         <div class="toolbar" style="margin-bottom:12px">
           <select class="select" data-filter="fin.category"><option value="">Semua kategori</option>${D().expenseCategories.map((c) => `<option ${f.category === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
           <span class="grow"></span>
-          <button class="btn btn-ghost" data-action="exportExpenses">Export Excel</button>
+          <button class="btn btn-ghost" data-action="exportExpenses" title="Export Excel">${ICO_DL}Excel</button>
           <button class="btn btn-primary" data-action="newExpense">+ Catat Pengeluaran</button>
         </div>
         <div class="table-wrap"><table class="table">
@@ -1582,7 +1588,7 @@
     }
   };
   ACTIONS.finTab = ({ tab }) => { ui.fin.tab = tab; render(); };
-  ACTIONS.markPaid = ({ id }) => { if (!canEditOrder) return; const o = D().orders.find((x) => x.id === id); o.payment = 'Lunas'; logAct('order', `Menandai lunas ${o.code} (${o.customer}) · ${rupiah(o.total)}`); save(); toast(`${o.code} lunas`); render(); };
+  ACTIONS.markPaid = ({ id }) => { if (!canPay) return; const o = D().orders.find((x) => x.id === id); o.payment = 'Lunas'; logAct('order', `Menandai lunas ${o.code} (${o.customer}) · ${rupiah(o.total)}`); save(); toast(`${o.code} lunas`); render(); };
   ACTIONS.newExpense = () => expenseForm();
   ACTIONS.editExpense = ({ id }) => canDelete && expenseForm(D().expenses.find((e) => e.id === id));
   ACTIONS.deleteExpense = async ({ id }) => {
@@ -1671,7 +1677,7 @@
           ${f.tab !== 'cash' ? periodControls(f.period, 'rep.period') : '<span class="muted">12 bulan terakhir</span>'}
           ${f.tab !== 'cash' ? `<span class="muted">${rangeText(f.period)}</span>` : ''}
           <span class="grow"></span>
-          <button class="btn btn-ghost" data-action="repExport">Export Excel</button>
+          <button class="btn btn-ghost" data-action="repExport" title="Export Excel">${ICO_DL}Excel</button>
           <button class="btn btn-ghost" data-action="repPrint">Cetak / PDF</button>
         </div>
       </div>
@@ -1900,7 +1906,7 @@
         <div class="toolbar" style="margin-bottom:14px">
           <input class="input search grow" placeholder="Cari nama, toko, kota…" data-filter="res.q" value="${esc(f.q)}" />
           <select class="select" data-filter="res.status"><option value="">Semua status</option>${['Baru', 'Aktif', 'Nonaktif'].map((s) => `<option ${f.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
-          <button class="btn btn-primary" data-action="newReseller">+ Tambah Mitra</button>
+          ${canReseller ? '<button class="btn btn-primary" data-action="newReseller">+ Tambah Mitra</button>' : ''}
         </div>
         <div class="table-wrap"><table class="table">
           <thead><tr><th>Nama</th><th>Toko / brand</th><th>Kota</th><th>Program</th><th>Status</th><th>Bergabung</th><th class="num">Pembelian</th><th></th></tr></thead>
@@ -1912,15 +1918,15 @@
             <td class="num">${salesBy[r.name] ? rupiah(salesBy[r.name]) : '<span class="muted">-</span>'}</td>
             <td class="actions">
               <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${String(r.phone).replace(/\D/g, '').replace(/^0/, '62')}">WA</a>
-              <button class="btn btn-ghost btn-sm" data-action="editReseller" data-id="${r.id}">Edit</button>
+              ${canReseller ? `<button class="btn btn-ghost btn-sm" data-action="editReseller" data-id="${r.id}">Edit</button>` : ''}
               ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteReseller" data-id="${r.id}">Hapus</button>` : ''}
             </td></tr>`).join('') || '<tr><td colspan="8" class="empty-row">Belum ada mitra.</td></tr>'}</tbody>
         </table></div>
         <p class="field-hint" style="margin-top:10px">Pembelian dihitung dari pesanan channel "Reseller" dengan nama pelanggan yang sama.</p>
       </div>`;
   };
-  ACTIONS.newReseller = () => resellerForm();
-  ACTIONS.editReseller = ({ id }) => resellerForm(D().resellers.find((r) => r.id === id));
+  ACTIONS.newReseller = () => canReseller && resellerForm();
+  ACTIONS.editReseller = ({ id }) => canReseller && resellerForm(D().resellers.find((r) => r.id === id));
   ACTIONS.deleteReseller = async ({ id }) => {
     if (!canDelete) return;
     if (!(await confirmDlg('Hapus data mitra ini?'))) return;

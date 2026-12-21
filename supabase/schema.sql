@@ -77,11 +77,12 @@ create or replace function public.my_role() returns text language sql stable sec
 create or replace function public.is_main_owner() returns boolean language sql stable security definer set search_path = public as $$
   select exists (select 1 from members m join stores s on s.id = m.store_id
                  where m.user_id = auth.uid() and m.role = 'owner' and s.kind = 'main') $$;
--- staff: hanya stok/produk, pesanan (status) & catatan aktivitas; hapus hanya owner/admin
+-- admin: produk & pesanan (stok ikut pesanan, mitra dari Google Sheet), tanpa keuangan & tanpa hapus
+-- staff: hanya stok/produk, pesanan (status) & catatan aktivitas; hapus hanya owner
 create or replace function public.can_write(p_kind text, p_deleted boolean) returns boolean language sql stable security definer set search_path = public as $$
   select case my_role()
     when 'owner' then true
-    when 'admin' then true
+    when 'admin' then p_kind in ('products', 'orders', 'stockMoves', 'resellers', 'activity') and (not p_deleted or p_kind = 'activity')
     when 'staff' then p_kind in ('products', 'orders', 'stockMoves', 'activity') and (not p_deleted or p_kind = 'activity')
     else false end $$;
 
