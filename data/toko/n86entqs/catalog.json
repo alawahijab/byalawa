@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T07:48:56.535Z",
+  "generatedAt": "2026-12-21T08:08:27.214Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -383,6 +383,7 @@
           "stock": 10
         }
       ],
+      "ecerPo": false,
       "alawaPo": false,
       "plPrice": 35500,
       "category": "Segitiga / Square",
@@ -396,8 +397,10 @@
       "plPoDays": 10,
       "createdAt": "2026-12-21",
       "sellAlawa": false,
-      "updatedAt": "2026-12-21T07:48:52.529Z",
+      "updatedAt": "2026-12-21T08:08:23.199Z",
       "updatedBy": "Aulia Zahrotunnisa",
+      "ecerPoDays": 0,
+      "sellRetail": false,
       "alawaPoDays": 0,
       "description": "Berat :\n1 kg = 12 pcs.\n\nFinishing : \nJahit Gulung Kecil.\n\nHarga di atas hanya untuk harga per paket. Tidak berlaku untuk harga Ecer, untuk harga ecer di Syahla Paris Jadul.",
       "nonLabelMin": 6,
@@ -405,10 +408,7 @@
       "updatedRole": "owner",
       "privateLabel": true,
       "nonLabelPrice": 25500,
-      "resellerPrice": 0,
-      "sellRetail": false,
-      "ecerPo": false,
-      "ecerPoDays": 0
+      "resellerPrice": 0
     }
   ]
 }
