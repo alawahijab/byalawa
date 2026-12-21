@@ -404,3 +404,10 @@ select:invalid { color: var(--ink-2); }
 .pd-minorder { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fbf3e4; color: #7a5a1c; font-size: .9rem; }
 .cart-min { color: var(--out, #b23a3a) !important; }
 #cartNext.is-blocked { opacity: .55; }
+
+/* Pilih jenis: Reseller ALAWA / Private label / Non label */
+.pd-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+.pd-modes > span { width: 100%; font-size: .82rem; color: var(--ink-2, #6b5e55); }
+.pd-mode { font: inherit; font-size: .88rem; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line, #e6ddd3); background: #fff; color: inherit; cursor: pointer; }
+.pd-mode.on { border-color: var(--ink, #2f2622); background: var(--ink, #2f2622); color: #fff; }
+.pd-price small, .card-price small { font-size: .6em; font-weight: 400; opacity: .7; }

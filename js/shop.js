@@ -181,9 +181,7 @@
         <div class="card-body">
           <span class="card-cat">${esc(p.category)} · ${esc(p.material)}</span>
           <h3 class="card-title">${esc(p.name)}</h3>
-          <span class="card-price">${rupiah(p.price)}</span>
-          ${minOrd(p) > 1 ? `<span class="card-reseller">Minimal beli ${minOrd(p)} pcs</span>` : ''}
-          ${hasReseller(p) ? `<span class="card-reseller">Reseller ${rupiah(p.resellerPrice)} · min. ${resellerMin(p)} pcs</span>` : ''}
+          ${cardPrice(p)}
           <div class="card-foot">
             <div class="swatches">${p.colors.map((c) => `<span class="swatch ${c.stock <= 0 ? 'soldout' : ''}" style="background:${esc(c.hex)}" title="${esc(c.name)}${c.stock <= 0 ? ' (habis)' : ''}"></span>`).join('')}</div>
             <span class="badge ${st.key}">${st.label}</span>
@@ -197,10 +195,31 @@
   const hasReseller = (p) => p.resellerPrice > 0 && p.resellerPrice < p.price;
   const resellerMin = (p) => Math.max(1, p.resellerMin || 1);
   const minOrd = (p) => Math.max(1, p.minOrder || 1); // paket usaha: minimal beli per produk (boleh campur warna)
-  const shortOf = () => cart.map((it) => findVariant(it).p).filter((p, i, a) => p && a.indexOf(p) === i)
-    .map((p) => ({ p, need: minOrd(p) - productQty(p.id) })).filter((x) => x.need > 0);
-  const productQty = (id) => cart.filter((x) => x.id === id).reduce((s, x) => s + x.qty, 0);
-  const unitPrice = (p) => (hasReseller(p) && productQty(p.id) >= resellerMin(p) ? p.resellerPrice : p.price);
+  const shortOf = () => { const seen = new Set(), out = [];
+    cart.forEach((it) => { const m = modeOf(it), k = it.id + '|' + m, { p } = findVariant(it); if (!p || seen.has(k)) return; seen.add(k);
+      const need = modeMin(p, m) - modeQty(p.id, m); if (need > 0) out.push({ p, m, need }); });
+    return out; };
+  /* Jenis penjualan: alawa (ecer/reseller ALAWA), pl (private label), nl (non label) */
+  const MODE_LABEL = { alawa: 'Reseller ALAWA', pl: 'Private label', nl: 'Non label' };
+  const modesOf = (p) => { const m = []; if (p.sellAlawa !== false) m.push('alawa'); if (p.privateLabel && p.plPrice > 0) m.push('pl'); if (p.nonLabel && p.nonLabelPrice > 0) m.push('nl'); return m.length ? m : ['alawa']; };
+  const modeOf = (it) => it.mode || 'alawa';
+  const modeQty = (id, m) => cart.filter((x) => x.id === id && modeOf(x) === m).reduce((s, x) => s + x.qty, 0);
+  const modeMin = (p, m) => m === 'pl' ? Math.max(1, p.plMin || 1) : m === 'nl' ? Math.max(1, p.nonLabelMin || 1) : Math.max(minOrd(p), p.noRetail ? resellerMin(p) : 1);
+  const unitPrice = (p, m = 'alawa') => m === 'pl' ? p.plPrice : m === 'nl' ? p.nonLabelPrice
+    : p.noRetail ? (p.resellerPrice || p.price) : (hasReseller(p) && modeQty(p.id, 'alawa') >= resellerMin(p) ? p.resellerPrice : p.price);
+  const itemName = (p, m) => p.name + (m !== 'alawa' ? ` (${MODE_LABEL[m]})` : '');
+  function cardPrice(p) {
+    const ms = modesOf(p), retail = ms[0] === 'alawa' && !p.noRetail;
+    const others = ms.filter((m, i) => i > 0).map((m) => MODE_LABEL[m]);
+    if (retail) return `<span class="card-price">${rupiah(p.price)}</span>
+      ${minOrd(p) > 1 ? `<span class="card-reseller">Minimal beli ${minOrd(p)} pcs</span>` : ''}
+      ${hasReseller(p) ? `<span class="card-reseller">Reseller ${rupiah(p.resellerPrice)} · min. ${resellerMin(p)} pcs</span>` : ''}
+      ${others.length ? `<span class="card-reseller">Tersedia juga: ${others.join(' · ')}</span>` : ''}`;
+    const m = ms[0];
+    return `<span class="card-price">${rupiah(unitPrice(p, m))} <small>/ pcs</small></span>
+      <span class="card-reseller">${MODE_LABEL[m]} · min. ${modeMin(p, m)} pcs</span>
+      ${others.length ? `<span class="card-reseller">Tersedia juga: ${others.join(' · ')}</span>` : ''}`;
+  }
   const adminWA = () => ((catalog.settings.whatsapp || [])[0] || {}).number;
 
   /* ---------- Product modal ---------- */
@@ -211,19 +230,17 @@
     current = { product: p, color: color && p.colors.find((c) => c.name === color && c.stock > 0) ? color : firstAvail.name };
     $('#pdCategory').textContent = p.category;
     $('#pdName').textContent = p.name;
-    $('#pdPrice').textContent = rupiah(p.price);
-    $('#pdTiers').hidden = !hasReseller(p);
-    $('#pdTiers').innerHTML = hasReseller(p) ? `
+    current.mode = modesOf(p)[0];
+    $('#pdTiers').innerHTML = hasReseller(p) && !p.noRetail ? `
       <div class="row"><span>Harga ecer</span><b>${rupiah(p.price)} / pcs</b></div>
       <div class="row"><span>Harga reseller<br><small>min. ${resellerMin(p)} pcs, boleh campur warna</small></span><b>${rupiah(p.resellerPrice)} / pcs</b></div>
       <small>Harga reseller otomatis dipakai di keranjang saat jumlahnya cukup.</small>` : '';
-    $('#pdMinOrder').hidden = minOrd(p) <= 1;
-    $('#pdMinOrder').innerHTML = minOrd(p) > 1 ? `📦 Produk paket usaha — <b>minimal beli ${minOrd(p)} pcs</b> (boleh campur warna)` : '';
+
     $('#pdDesc').textContent = p.description || '';
     $('#pdMaterial').textContent = p.material || '-';
     $('#pdSize').textContent = p.size || '-';
     $('#pdSku').textContent = p.sku || '-';
-    $('#qtyInput').value = Math.max(1, minOrd(p) - productQty(p.id));
+    renderMode();
     galKey = '';
     renderProductColor();
     $('#productModal').hidden = false;
@@ -272,6 +289,21 @@
   };
   const stopMedia = () => { document.querySelectorAll('#pdStage video').forEach((v) => v.pause()); $('#pdStage').querySelectorAll('iframe').forEach((f) => { f.src = f.src; }); };
 
+  function renderMode() {
+    const { product: p, mode: m } = current, ms = modesOf(p);
+    $('#pdModes').hidden = ms.length < 2;
+    $('#pdModes').innerHTML = ms.length < 2 ? '' : `<span>Pilih jenis</span>` + ms.map((x) => `<button type="button" class="pd-mode ${x === m ? 'on' : ''}" data-mode="${x}">${MODE_LABEL[x]}</button>`).join('');
+    const retail = m === 'alawa' && !p.noRetail;
+    $('#pdPrice').innerHTML = retail ? rupiah(p.price) : `${rupiah(unitPrice(p, m))} <small>/ pcs</small>`;
+    $('#pdTiers').hidden = !(retail && hasReseller(p));
+    const mn = modeMin(p, m);
+    $('#pdMinOrder').hidden = mn <= 1 && m === 'alawa';
+    $('#pdMinOrder').innerHTML = m === 'pl' ? `🏷️ <b>Private label</b>: produk memakai label / brand kamu sendiri. Minimal <b>${mn} pcs</b> (boleh campur warna).`
+      : m === 'nl' ? `📦 <b>Non label</b> (tanpa merek). Minimal <b>${mn} pcs</b> (boleh campur warna).`
+      : mn > 1 ? `📦 ${p.noRetail ? 'Harga reseller ALAWA, ' : ''}minimal beli <b>${mn} pcs</b> (boleh campur warna).` : '';
+    $('#qtyInput').value = Math.max(1, mn - modeQty(p.id, m));
+  }
+
   function renderProductColor() {
     const { product: p, color } = current;
     const c = p.colors.find((x) => x.name === color);
@@ -289,7 +321,7 @@
     $('#qtyInput').max = c.stock;
     // Non label (tanpa merek): harga khusus & minimal beli -> tanya lewat WhatsApp admin
     const nl = $('#pdNonLabel'), wa = adminWA();
-    nl.hidden = !p.nonLabel || !wa;
+    nl.hidden = !p.nonLabel || p.nonLabelPrice > 0 || !wa; // ada harga -> bisa langsung masuk keranjang
     if (!nl.hidden) {
       const qty = Math.max(p.nonLabelMin || 1, +$('#qtyInput').value || 1);
       const text = `Assalamu'alaikum ${catalog.settings.storeName}, saya mau ${p.nonLabelPrice ? 'pesan' : 'tanya harga'} *non label* (tanpa merek):\n\n${p.name}${p.sku ? ` (${p.sku})` : ''}\nWarna: ${color}\nRencana beli: ${qty} pcs\n\nTerima kasih.`;
@@ -311,14 +343,15 @@
     const { product: p, color } = current;
     const c = p.colors.find((x) => x.name === color);
     let qty = Math.max(1, parseInt($('#qtyInput').value, 10) || 1);
-    const existing = cart.find((x) => x.id === p.id && x.color === color);
+    const mode = current.mode || 'alawa';
+    const existing = cart.find((x) => x.id === p.id && x.color === color && modeOf(x) === mode);
     const already = existing ? existing.qty : 0;
     if (already + qty > c.stock) {
       qty = c.stock - already;
       if (qty <= 0) return toast(`Stok ${color} tersisa ${c.stock} pcs`);
       toast(`Disesuaikan dengan stok tersedia (${c.stock} pcs)`);
     } else toast(`${p.name} (${color}) ditambahkan`);
-    if (existing) existing.qty += qty; else cart.push({ id: p.id, color, qty });
+    if (existing) existing.qty += qty; else cart.push({ id: p.id, color, qty, mode });
     saveCart();
     closeModal();
   }
@@ -331,15 +364,15 @@
     let total = 0;
     $('#cartItems').innerHTML = cart.length ? cart.map((it, i) => {
       const { p, c } = findVariant(it);
-      const unit = unitPrice(p), tier = unit !== p.price;
-      const need = hasReseller(p) && !tier ? resellerMin(p) - productQty(p.id) : 0;
+      const m = modeOf(it), unit = unitPrice(p, m), tier = m === 'alawa' && !p.noRetail && unit !== p.price;
+      const need = m === 'alawa' && !p.noRetail && hasReseller(p) && !tier ? resellerMin(p) - modeQty(p.id, 'alawa') : 0;
       total += unit * it.qty;
       return `<div class="cart-item">
         <img src="${img(p, it.color)}" alt="" />
         <div>
           <h4>${esc(p.name)}</h4>
-          <small>${esc(it.color)} · ${rupiah(unit)}${tier ? '<span class="cart-tier">harga reseller</span>' : ''}</small>
-          ${productQty(p.id) < minOrd(p) && cart.findIndex((x) => x.id === p.id) === i ? `<span class="cart-hint cart-min">Minimal beli ${minOrd(p)} pcs untuk produk ini, kurang ${minOrd(p) - productQty(p.id)} pcs lagi (boleh campur warna)</span>` : ''}
+          <small>${esc(it.color)} · ${rupiah(unit)}${tier ? '<span class="cart-tier">harga reseller</span>' : ''}${m !== 'alawa' ? `<span class="cart-tier">${MODE_LABEL[m]}</span>` : ''}</small>
+          ${modeQty(p.id, m) < modeMin(p, m) && cart.findIndex((x) => x.id === p.id && modeOf(x) === m) === i ? `<span class="cart-hint cart-min">Minimal beli ${modeMin(p, m)} pcs${m !== 'alawa' ? ' ' + MODE_LABEL[m].toLowerCase() : ''}, kurang ${modeMin(p, m) - modeQty(p.id, m)} pcs lagi (boleh campur warna)</span>` : ''}
           ${need > 0 ? `<span class="cart-hint">Tambah ${need} pcs lagi untuk harga reseller ${rupiah(p.resellerPrice)}</span>` : ''}
           <div class="qty">
             <button data-dec="${i}">−</button>
@@ -375,9 +408,9 @@
     if (n !== 2) return;
     let total = 0, pcs = 0;
     const lines = cart.map((it) => {
-      const { p } = findVariant(it), sub = unitPrice(p) * it.qty;
+      const { p } = findVariant(it), sub = unitPrice(p, modeOf(it)) * it.qty;
       total += sub; pcs += it.qty;
-      return `<div class="co-line"><span>${esc(p.name)} — ${esc(it.color)} ×${it.qty}</span><b>${rupiah(sub)}</b></div>`;
+      return `<div class="co-line"><span>${esc(itemName(p, modeOf(it)))} — ${esc(it.color)} ×${it.qty}</span><b>${rupiah(sub)}</b></div>`;
     }).join('');
     const min = catalog.settings.freeShipMin || 0;
     $('#coSummary').innerHTML = lines + `<button type="button" class="link-btn co-edit" id="coEdit">Ubah pesanan</button>`;
@@ -440,7 +473,7 @@
     const waTab = s.orderApi ? null : window.open('', '_blank');
     btn.disabled = true; const label = btn.textContent; btn.textContent = 'Mengirim pesanan…';
 
-    const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: p.name, color: it.color, qty: it.qty, price: unitPrice(p) }; });
+    const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: itemName(p, modeOf(it)), color: it.color, qty: it.qty, price: unitPrice(p, modeOf(it)) }; });
     const total = items.reduce((a, i) => a + i.price * i.qty, 0);
     const count = items.reduce((a, i) => a + i.qty, 0);
     const pay = payList().find((m) => m.key === f.get('pay')) || null;
@@ -674,7 +707,9 @@
     $('#productModal').addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) return closeModal();
       const sw = e.target.closest('[data-pick]');
-      if (sw) { current.color = sw.dataset.pick; $('#qtyInput').value = 1; renderProductColor(); }
+      if (sw) { current.color = sw.dataset.pick; renderProductColor(); }
+      const md = e.target.closest('[data-mode]');
+      if (md) { current.mode = md.dataset.mode; renderMode(); renderProductColor(); }
     });
     $('#qtyMinus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.max(1, (+i.value || 1) - 1); });
     $('#qtyPlus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.min(+i.max || 99, (+i.value || 1) + 1); });
@@ -689,7 +724,7 @@
     $('#cartDrawer').addEventListener('click', (e) => {
       if (e.target.closest('[data-close-cart]')) return closeCart();
       if (e.target.closest('#cartNext')) {
-        const s = shortOf(); if (s.length) return toast(`${s[0].p.name}: minimal beli ${minOrd(s[0].p)} pcs, kurang ${s[0].need} pcs lagi`);
+        const s = shortOf(); if (s.length) return toast(`${itemName(s[0].p, s[0].m)}: minimal beli ${modeMin(s[0].p, s[0].m)} pcs, kurang ${s[0].need} pcs lagi`);
         return cart.length && cartStep(2);
       }
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);

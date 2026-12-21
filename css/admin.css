@@ -525,3 +525,10 @@ select.select option { color: var(--ink); }
 @media (max-width: 520px) { .bulk-stock span { width: 100%; } .bulk-stock .input { flex: 1; } }
 
 .variant-row.dup [data-k=name] { border-color: var(--out); background: #fdf1f1; }
+
+/* Jenis penjualan & kolom harga per jenis */
+.sell-modes { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); font-size: .9rem; }
+.sell-modes > span { font-weight: 600; }
+.mode-box { border: 1px solid var(--line); border-left: 3px solid var(--brand); border-radius: 10px; padding: 12px 14px; background: var(--surface); }
+.mode-box[hidden] { display: none; }
+.mode-head { font-weight: 600; margin-bottom: 10px; font-size: .92rem; }

@@ -1090,7 +1090,7 @@
             <td>${prodCell(p)}</td>
             <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
             ${canSupplier ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
-            <td class="num">${rupiah(p.price)}${p.minOrder > 1 ? `<br><small class="muted">min beli ${p.minOrder} pcs</small>` : ''}${p.nonLabel ? '<br><small class="muted">+ non label</small>' : ''}</td>
+            <td class="num">${p.sellAlawa !== false && !p.noRetail ? rupiah(p.price) : p.sellAlawa !== false ? `<span class="muted">tanpa ecer</span><br><small class="muted">Reseller ${rupiah(p.resellerPrice)} · min ${p.resellerMin || 1} pcs</small>` : '<span class="muted">tanpa ecer</span>'}${p.sellAlawa !== false && p.minOrder > 1 ? `<br><small class="muted">min beli ${p.minOrder} pcs</small>` : ''}${p.privateLabel ? `<br><small class="muted">Private label ${rupiah(p.plPrice)} · min ${p.plMin} pcs</small>` : ''}${p.nonLabel ? `<br><small class="muted">Non label ${p.nonLabelPrice ? rupiah(p.nonLabelPrice) + ' · min ' + (p.nonLabelMin || 1) + ' pcs' : ''}</small>` : ''}</td>
             <td class="num">${p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1} pcs</small>` : '<span class="muted">-</span>'}</td>
             <td><div class="dots">${p.colors.map((c) => `<span class="dot" style="background:${esc(c.hex)}" title="${esc(c.name)}: ${c.stock}"></span>`).join('')}</div></td>
             <td class="num">${t}</td>
@@ -1212,13 +1212,35 @@
                   <datalist id="supplierList">${suppliers().map((s) => `<option value="${esc(s)}">`).join('')}</datalist></label>
                 <label class="field">Harga beli dari supplier (Rp/pcs)<input class="input" type="number" min="0" name="buyPrice" value="${p.buyPrice || ''}" placeholder="0" /><span class="field-hint">Harga khusus reseller / private label dari supplier</span></label>
                 <label class="field">Biaya tambahan per pcs (Rp)<input class="input" type="number" min="0" name="extraCost" value="${p.extraCost || ''}" placeholder="0" /><span class="field-hint">Opsional: ongkir dari supplier, packing, label, hangtag</span></label>` : ''}
-                <label class="field">Harga jual kamu (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price || ''}" placeholder="0" /><span class="field-hint">Harga ecer di website</span></label>
-                <label class="field">Minimal pembelian (pcs)<input class="input" type="number" min="1" name="minOrder" value="${p.minOrder > 1 ? p.minOrder : ''}" placeholder="1 (boleh beli satuan)" /><span class="field-hint">Untuk paket usaha: pembeli tidak bisa checkout di bawah jumlah ini (boleh campur warna)</span></label>
-                <label class="field">Harga reseller (Rp/pcs)<input class="input" type="number" min="0" name="resellerPrice" value="${p.resellerPrice || ''}" placeholder="Kosongkan bila tidak ada" /><span class="field-hint">Tampil di website & otomatis dipakai di keranjang</span></label>
-                <label class="field">Minimal beli harga reseller (pcs)<input class="input" type="number" min="1" name="resellerMin" value="${p.resellerMin || 6}" /><span class="field-hint">Dihitung per produk, boleh campur warna</span></label>
-                <label class="check full"><input type="checkbox" name="nonLabel" ${p.nonLabel ? 'checked' : ''} /> <span>Tersedia versi <b>non label</b> (tanpa merek) — pembeli diarahkan tanya harga lewat WhatsApp</span></label>
-                <label class="field nl-field">Minimal beli non label (pcs)<input class="input" type="number" min="1" name="nonLabelMin" value="${p.nonLabelMin || ''}" placeholder="mis. 50" /></label>
-                <label class="field nl-field">Harga non label (Rp/pcs)<input class="input" type="number" min="0" name="nonLabelPrice" value="${p.nonLabelPrice || ''}" /><span class="field-hint">Tampil di website; pembeli memesan versi non label lewat WhatsApp</span></label>
+              </div>
+              <div class="sell-modes">
+                <span>Jenis penjualan <small class="muted">(boleh lebih dari satu)</small></span>
+                <label class="check"><input type="checkbox" name="sellAlawa" ${p.sellAlawa !== false ? 'checked' : ''} /> <span><b>Reseller ALAWA</b> — merek ALAWA, harga ecer &amp; reseller</span></label>
+                <label class="check"><input type="checkbox" name="privateLabel" ${p.privateLabel ? 'checked' : ''} /> <span><b>Private label</b> — pakai label / brand pembeli sendiri, beli paket minimal</span></label>
+                <label class="check"><input type="checkbox" name="nonLabel" ${p.nonLabel ? 'checked' : ''} /> <span><b>Non label</b> — tanpa merek, beli paket minimal</span></label>
+              </div>
+              <div class="mode-box" data-mode="sellAlawa">
+                <div class="mode-head">Reseller ALAWA</div>
+                <div class="form-grid">
+                  <label class="field">Harga ecer (Rp/pcs)<input class="input" type="number" min="0" name="price" value="${p.sellAlawa !== false && !p.noRetail && p.price ? p.price : ''}" placeholder="Opsional" /><span class="field-hint">Kosongkan bila supplier hanya memberi harga paket / reseller</span></label>
+                  <label class="field">Minimal pembelian (pcs)<input class="input" type="number" min="1" name="minOrder" value="${p.minOrder > 1 ? p.minOrder : ''}" placeholder="1 (boleh beli satuan)" /><span class="field-hint">Kosongkan bila boleh beli satuan</span></label>
+                  <label class="field">Harga reseller ALAWA (Rp/pcs)<input class="input" type="number" min="0" name="resellerPrice" value="${p.resellerPrice || ''}" placeholder="Kosongkan bila tidak ada" /><span class="field-hint">Otomatis dipakai di keranjang saat jumlahnya cukup</span></label>
+                  <label class="field">Minimal beli harga reseller (pcs)<input class="input" type="number" min="1" name="resellerMin" value="${p.resellerMin || 6}" /><span class="field-hint">Dihitung per produk, boleh campur warna</span></label>
+                </div>
+              </div>
+              <div class="mode-box" data-mode="privateLabel">
+                <div class="mode-head">Private label (brand sendiri) <small class="muted">· tanpa harga ecer</small></div>
+                <div class="form-grid">
+                  <label class="field">Harga private label (Rp/pcs)<input class="input" type="number" min="0" name="plPrice" required value="${p.plPrice || ''}" placeholder="0" /></label>
+                  <label class="field">Minimal paket (pcs)<input class="input" type="number" min="1" name="plMin" required value="${p.plMin || ''}" placeholder="mis. 50" /><span class="field-hint">Boleh campur warna</span></label>
+                </div>
+              </div>
+              <div class="mode-box" data-mode="nonLabel">
+                <div class="mode-head">Non label (tanpa merek) <small class="muted">· tanpa harga ecer</small></div>
+                <div class="form-grid">
+                  <label class="field">Harga non label (Rp/pcs)<input class="input" type="number" min="0" name="nonLabelPrice" required value="${p.nonLabelPrice || ''}" placeholder="0" /></label>
+                  <label class="field">Minimal paket (pcs)<input class="input" type="number" min="1" name="nonLabelMin" required value="${p.nonLabelMin || ''}" placeholder="mis. 50" /><span class="field-hint">Boleh campur warna</span></label>
+                </div>
               </div>
               ${canSupplier ? '<div class="summary-box" id="costSum"></div>' : ''}
             </div>` : `<label class="field">Harga jual (Rp)<input class="input" type="number" min="0" name="price" required value="${p.price || ''}" placeholder="0" /></label>
@@ -1276,23 +1298,22 @@
     };
     const drawVariants = () => { vbox.innerHTML = p.colors.map(variantRow).join(''); };
     const preview = () => {
-      if (form.nonLabel) $$('.nl-field', form).forEach((el) => { el.hidden = !form.nonLabel.checked; });
+      if (form.sellAlawa) $$('.mode-box', form).forEach((box) => { const on = form[box.dataset.mode].checked; box.hidden = !on; $$('input', box).forEach((i) => (i.disabled = !on)); });
       if (canSupplier) {
-        const pr = +form.price.value || 0, buy = +form.buyPrice.value || 0, extra = +form.extraCost.value || 0, co = buy + extra, gain = pr - co;
+        const pr = form.sellAlawa.checked ? +form.price.value || 0 : 0, buy = +form.buyPrice.value || 0, extra = +form.extraCost.value || 0, co = buy + extra, gain = pr - co;
         $('#costSum', dlg).innerHTML = `
           <div><span>Harga beli supplier</span><span>${rupiah(buy)}</span></div>
           <div><span>Biaya tambahan</span><span>${rupiah(extra)}</span></div>
           <div><span><b>HPP / modal per pcs</b></span><span><b>${rupiah(co)}</b></span></div>
-          <div class="big"><span>Laba per pcs</span><span style="color:var(--${gain < 0 ? 'out' : 'ok'})">${rupiah(gain)}</span></div>
-          <div><span>Margin (dari harga jual)</span><span>${pr ? pct(gain / pr) : '-'}</span></div>
-          <div><span>Markup (dari modal)</span><span>${co ? pct(gain / co) : '-'}</span></div>
-          ${pr && gain < 0 ? '<div class="neg"><span>⚠️ Harga jual di bawah modal</span></div>' : ''}
-          ${(() => { const rp = +form.resellerPrice.value || 0; if (!rp) return ''; const g = rp - co;
+          ${form.sellAlawa.checked && pr ? `<div class="big"><span>Laba harga ecer</span><span style="color:var(--${gain < 0 ? 'out' : 'ok'})">${rupiah(gain)}</span></div>
+          <div><span>Margin (dari harga ecer)</span><span>${pr ? pct(gain / pr) : '-'}</span></div>
+          ${pr && gain < 0 ? '<div class="neg"><span>⚠️ Harga ecer di bawah modal</span></div>' : ''}` : ''}
+          ${(() => { const rp = form.sellAlawa.checked ? +form.resellerPrice.value || 0 : 0; if (!rp) return ''; const g = rp - co;
             return `<div class="big"><span>Laba harga reseller</span><span style="color:var(--${g < 0 ? 'out' : 'ok'})">${rupiah(g)}</span></div>
               <div><span>Margin reseller</span><span>${pct(g / rp)}</span></div>
               ${g < 0 ? '<div class="neg"><span>⚠️ Harga reseller di bawah modal</span></div>' : ''}${pr && rp >= pr ? '<div class="neg"><span>⚠️ Harga reseller harus lebih murah dari harga ecer</span></div>' : ''}`; })()}
-          ${(() => { const np = +form.nonLabelPrice.value || 0; return form.nonLabel.checked && np ? `<div><span>Laba non label</span><span>${rupiah(np - co)} (${pct((np - co) / np)})</span></div>` : ''; })()}`;
-        $$('.nl-field', form).forEach((el) => { el.hidden = !form.nonLabel.checked; });
+          ${[['privateLabel', 'plPrice', 'private label'], ['nonLabel', 'nonLabelPrice', 'non label']].map(([m, f, l]) => { const v = form[m].checked ? +form[f].value || 0 : 0; if (!v) return '';
+            return `<div class="big"><span>Laba ${l}</span><span style="color:var(--${v - co < 0 ? 'out' : 'ok'})">${rupiah(v - co)}</span></div><div><span>Margin ${l}</span><span>${pct((v - co) / v)}</span></div>${v - co < 0 ? `<div class="neg"><span>⚠️ Harga ${l} di bawah modal</span></div>` : ''}`; }).join('')}`;
       }
     };
     const setHex = (row, c, hex, from) => {
@@ -1391,8 +1412,8 @@
       drawMedia();
     });
     drawMedia();
-    form.addEventListener('input', (e) => { if (['price', 'buyPrice', 'extraCost', 'resellerPrice', 'nonLabelPrice'].includes(e.target.name)) preview(); });
-    if (form.nonLabel) form.nonLabel.addEventListener('change', preview);
+    form.addEventListener('input', (e) => { if (['price', 'buyPrice', 'extraCost', 'resellerPrice', 'nonLabelPrice', 'plPrice'].includes(e.target.name)) preview(); });
+    if (form.sellAlawa) ['sellAlawa', 'privateLabel', 'nonLabel'].forEach((n) => form[n].addEventListener('change', preview));
     drawVariants(); preview();
     // SKU otomatis: ALW-<kode kategori>-<kode nama>, mis. Segitiga / Square + Syahla Paris Jadul -> ALW-SS-SPJ
     let skuManual = !isNew && !!p.sku; // produk lama tetap memakai SKU-nya
@@ -1422,15 +1443,22 @@
         return toast(`Warna ${shown} tertulis lebih dari sekali, hapus salah satunya (×)`, 'error');
       }
       if (!form.category.value) { form.category.focus(); return toast('Pilih kategori dulu', 'error'); }
-      if (form.resellerPrice && +form.resellerPrice.value && +form.resellerPrice.value >= +form.price.value) return toast('Harga reseller harus lebih murah dari harga jual', 'error');
+      if (form.sellAlawa && !form.sellAlawa.checked && !form.privateLabel.checked && !form.nonLabel.checked) { form.sellAlawa.focus(); return toast('Centang minimal satu jenis penjualan', 'error'); }
+      if (form.price && !form.price.disabled && !+form.price.value && !+form.resellerPrice.value) { form.price.focus(); return toast('Isi harga ecer atau harga reseller ALAWA', 'error'); }
+      if (form.resellerPrice && !form.resellerPrice.disabled && +form.resellerPrice.value && +form.price.value && +form.resellerPrice.value >= +form.price.value) return toast('Harga reseller harus lebih murah dari harga ecer', 'error');
       const fd = new FormData(form);
       const data = {
         name: fd.get('name').trim(), sku: fd.get('sku').trim() || makeSku(fd.get('name'), fd.get('category'), p.id), category: fd.get('category'), material: fd.get('material').trim(),
         size: fd.get('size').trim(), minStock: +fd.get('minStock') || 0, price: +fd.get('price') || 0,
+        // tanpa harga ecer (hanya paket): "harga dasar" = harga paket termurah, dipakai laporan & urutan harga
+        ...(form.sellAlawa && !form.sellAlawa.checked ? { price: Math.min(...[form.privateLabel.checked && +fd.get('plPrice'), form.nonLabel.checked && +fd.get('nonLabelPrice')].filter((x) => x > 0)) || 0 } : {}),
         ...(canSupplier ? { supplier: (fd.get('supplier') || '').trim(), buyPrice: +fd.get('buyPrice') || 0, extraCost: +fd.get('extraCost') || 0 } : {}),
         ...(canFinance ? {
-          resellerPrice: +fd.get('resellerPrice') || 0, resellerMin: Math.max(1, +fd.get('resellerMin') || 1), minOrder: Math.max(1, +fd.get('minOrder') || 1),
-          nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || 0, nonLabelPrice: +fd.get('nonLabelPrice') || 0 } : {}),
+          sellAlawa: !!fd.get('sellAlawa'), noRetail: !!fd.get('sellAlawa') && !+fd.get('price'),
+          ...(fd.get('sellAlawa') && !+fd.get('price') ? { price: +fd.get('resellerPrice') || 0 } : {}),
+          resellerPrice: fd.get('sellAlawa') ? +fd.get('resellerPrice') || 0 : 0, resellerMin: Math.max(1, +fd.get('resellerMin') || p.resellerMin || 1), minOrder: fd.get('sellAlawa') ? Math.max(1, +fd.get('minOrder') || 1) : 1,
+          privateLabel: !!fd.get('privateLabel'), plPrice: +fd.get('plPrice') || p.plPrice || 0, plMin: +fd.get('plMin') || p.plMin || 0,
+          nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || p.nonLabelMin || 0, nonLabelPrice: +fd.get('nonLabelPrice') || p.nonLabelPrice || 0 } : {}),
         cost: canSupplier ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost || 0, description: fd.get('description').trim(),
         updatedBy: session.name, updatedRole: session.role, updatedAt: new Date().toISOString(),
         image: cover, media: media.map(({ t, src }) => ({ t, src })), active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
