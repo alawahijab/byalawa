@@ -1174,6 +1174,16 @@
     logAct('product', `Menghapus produk ${p.name}`);
     D().products = D().products.filter((x) => x.id !== id); save(); toast('Produk dihapus'); render();
   };
+  ACTIONS.deleteVariant = async ({ id, color }) => {
+    const p = DB.product(id);
+    if (!canDelete || !p) return;
+    if (p.colors.length <= 1) return confirmDlg(`<b>${esc(color)}</b> adalah satu-satunya warna di <b>${esc(p.name)}</b>. Untuk menghapusnya, hapus produknya di menu Produk.`, 'Mengerti');
+    const c = p.colors.find((x) => x.name === color);
+    if (!(await confirmDlg(`Hapus warna <b>${esc(color)}</b> (stok ${c.stock} pcs) dari <b>${esc(p.name)}</b>? Warna ini juga hilang dari katalog. Riwayat pesanan & mutasi tetap tersimpan.`))) return;
+    logAct('stock', `Menghapus warna ${color} dari ${p.name} (stok ${c.stock} pcs)`);
+    p.colors = p.colors.filter((x) => x.name !== color);
+    save(); toast(`Warna ${color} dihapus`); render();
+  };
   ACTIONS.exportProducts = () => {
     const fin = canFinance;
     const rows = [['SKU', 'Nama', 'Kategori', 'Bahan', 'Ukuran', ...(canSupplier ? ['Supplier', 'Harga beli supplier', 'Biaya tambahan/pcs'] : []), ...(fin ? ['HPP'] : []), 'Harga jual', ...(fin ? ['Laba/pcs', 'Margin %', 'Harga reseller', 'Min reseller (pcs)', 'Non label', 'Min non label (pcs)', 'Harga non label'] : []), 'Warna', 'Kode warna', 'Stok', 'Min stok', 'Tampil']];
@@ -1611,6 +1621,7 @@
                 <button class="btn btn-ghost btn-sm" data-action="stockMove" data-id="${p.id}" data-color="${esc(c.name)}" data-type="in">+ Masuk</button>
                 <button class="btn btn-ghost btn-sm" data-action="stockMove" data-id="${p.id}" data-color="${esc(c.name)}" data-type="out">− Keluar</button>
                 <button class="btn btn-ghost btn-sm" data-action="stockMove" data-id="${p.id}" data-color="${esc(c.name)}" data-type="adjust">Opname</button>
+                ${canDelete ? `<button class="row-ico danger" data-action="deleteVariant" data-id="${p.id}" data-color="${esc(c.name)}" title="Hapus warna ini" aria-label="Hapus warna ${esc(c.name)}">${ICO_DEL}</button>` : ''}
               </td>
             </tr>`).join('') || '<tr><td colspan="7" class="empty-row">Tidak ada varian.</td></tr>'}
           </tbody>
