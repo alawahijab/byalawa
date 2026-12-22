@@ -1980,15 +1980,11 @@
   REFRESH.inventori = function () {
     if (ui.inv.tab === 'stok') {
       const rows = variants();
-      $('#invTable').innerHTML = `
-        <table class="table">
-          <thead><tr><th>Produk</th><th>Warna</th><th class="num">Stok</th><th class="num">Min.</th><th>Status</th>${canFinance ? '<th class="num">Nilai HPP</th>' : ''}<th></th></tr></thead>
-          <tbody>${rows.map(({ p, c, st }) => `
-            <tr>
-              <td>${prodCell(p, c.name, p.category)}</td>
+      const row = ({ p, c }) => `
+            <tr class="inv-var">
+              <td></td>
               <td><span class="dot" style="background:${esc(c.hex)}"></span>${esc(c.name)}${lastMoveText(p, c)}</td>
-              <td class="num"><strong>${c.stock}</strong></td>
-              <td class="num muted">${lowMin(p)}</td>
+              <td class="num" title="Minimal stok ${lowMin(p)}"><strong>${c.stock}</strong></td>
               <td>${stockBadge(c.stock, lowMin(p))}</td>
               ${canFinance ? `<td class="num">${rupiah(c.stock * p.cost)}</td>` : ''}
               <td class="actions">
@@ -1997,7 +1993,25 @@
                 <button class="btn btn-ghost btn-sm" data-action="stockMove" data-id="${p.id}" data-color="${esc(c.name)}" data-type="adjust">Opname</button>
                 ${canDelete ? `<button class="row-ico danger" data-action="deleteVariant" data-id="${p.id}" data-color="${esc(c.name)}" title="Hapus warna ini" aria-label="Hapus warna ${esc(c.name)}">${ICO_DEL}</button>` : ''}
               </td>
-            </tr>`).join('') || '<tr><td colspan="7" class="empty-row">Tidak ada varian.</td></tr>'}
+            </tr>`;
+      $('#invTable').innerHTML = `
+        <table class="table">
+          <thead><tr><th>Produk</th><th>Warna</th><th class="num">Stok</th><th>Status</th>${canFinance ? '<th class="num">Nilai HPP</th>' : ''}<th></th></tr></thead>
+          <tbody>${(() => {
+            const groups = new Map();
+            rows.forEach((r) => { if (!groups.has(r.p.id)) groups.set(r.p.id, []); groups.get(r.p.id).push(r); });
+            const open = ui.inv.open || (ui.inv.open = new Set()), all = !!(ui.inv.q.trim() || ui.inv.state);
+            return [...groups.values()].map((g) => {
+              const p = g[0].p, isOpen = all || open.has(p.id), tot = g.reduce((s, x) => s + x.c.stock, 0);
+              const low = g.filter((x) => x.c.stock <= lowMin(p)).length;
+              return `<tr class="inv-grp${isOpen ? ' open' : ''}" data-action="invToggle" data-id="${p.id}">
+                <td>${prodCell(p, '', p.category)}</td>
+                <td><span class="inv-car">${isOpen ? '▾' : '▸'}</span> ${g.length} warna <span class="inv-dots">${g.slice(0, 8).map((x) => `<span class="dot" style="background:${esc(x.c.hex)}"></span>`).join('')}</span></td>
+                <td class="num"><strong>${tot}</strong></td>
+                <td>${low ? `<span class="badge low">${low} warna menipis</span>` : '<span class="badge ok">Aman</span>'}</td>
+                ${canFinance ? `<td class="num">${rupiah(tot * p.cost)}</td>` : ''}<td></td></tr>` + (isOpen ? g.map(row).join('') : '');
+            }).join('');
+          })() || '<tr><td colspan="7" class="empty-row">Tidak ada varian.</td></tr>'}
           </tbody>
         </table>`;
     } else {
@@ -2017,6 +2031,7 @@
         ${list.length > 400 ? `<p class="muted" style="font-size:.85rem">Menampilkan 400 dari ${list.length}. Export Excel untuk data lengkap.</p>` : ''}`;
     }
   };
+  ACTIONS.invToggle = ({ id }) => { const o = ui.inv.open || (ui.inv.open = new Set()); o.has(id) ? o.delete(id) : o.add(id); REFRESH.inventori(); };
   ACTIONS.invTab = ({ tab }) => { ui.inv.tab = tab; render(); };
   ACTIONS.exportStock = () => {
     const rows = [['SKU', 'Produk', 'Kategori', 'Warna', 'Stok', 'Min', 'Status', 'HPP', 'Nilai HPP', 'Harga jual', 'Nilai jual']];

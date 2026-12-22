@@ -567,3 +567,17 @@ select.select option { color: var(--ink); }
 .pr-row [type=color] { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 8px; padding: 2px; background: #fff; cursor: pointer; }
 
 .pal-empty { text-align: center; padding: 28px 10px; border-radius: 10px; background: var(--sand, #f6f1ec); margin: 0; }
+
+/* Inventori dikelompokkan per produk */
+.inv-grp { cursor: pointer; }
+.inv-grp:hover td { background: var(--bg-2, #faf6f3); }
+.inv-car { display: inline-block; width: 1em; color: var(--ink-3); }
+.inv-dots .dot { margin-right: -3px; }
+.inv-var td { padding-top: 6px; padding-bottom: 6px; background: #fcfaf8; }
+.inv-var .last-upd { display: inline; margin-left: 6px; }
+.inv-grp td:nth-child(2), .inv-var td:nth-child(2) { white-space: nowrap; }
+.inv-var .dot { vertical-align: middle; margin-right: 6px; }
+.inv-var .actions { white-space: nowrap; }
+.inv-var .actions .btn-sm { padding: 4px 9px; font-size: .78rem; }
+.inv-var .actions .row-ico { width: 30px; height: 30px; }
+.inv-grp td:first-child { width: 30%; }
