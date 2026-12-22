@@ -1982,8 +1982,7 @@
       const rows = variants();
       const row = ({ p, c }) => `
             <tr class="inv-var">
-              <td></td>
-              <td><span class="dot" style="background:${esc(c.hex)}"></span>${esc(c.name)}${lastMoveText(p, c)}</td>
+              <td colspan="2" class="inv-vname"><span class="dot" style="background:${esc(c.hex)}"></span>${esc(c.name)}${lastMoveText(p, c)}</td>
               <td class="num" title="Minimal stok ${lowMin(p)}"><strong>${c.stock}</strong></td>
               <td>${stockBadge(c.stock, lowMin(p))}</td>
               ${canFinance ? `<td class="num">${rupiah(c.stock * p.cost)}</td>` : ''}

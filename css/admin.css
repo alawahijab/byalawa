@@ -575,9 +575,15 @@ select.select option { color: var(--ink); }
 .inv-dots .dot { margin-right: -3px; }
 .inv-var td { padding-top: 6px; padding-bottom: 6px; background: #fcfaf8; }
 .inv-var .last-upd { display: inline; margin-left: 6px; }
-.inv-grp td:nth-child(2), .inv-var td:nth-child(2) { white-space: nowrap; }
+.inv-grp td:nth-child(2) { white-space: nowrap; }
 .inv-var .dot { vertical-align: middle; margin-right: 6px; }
 .inv-var .actions { white-space: nowrap; }
 .inv-var .actions .btn-sm { padding: 4px 9px; font-size: .78rem; }
 .inv-var .actions .row-ico { width: 30px; height: 30px; }
 .inv-grp td:first-child { width: 30%; }
+.inv-var td.inv-vname { padding-left: 70px; white-space: normal; }
+.inv-var .last-upd { display: block; margin: 1px 0 0 22px; white-space: normal; }
+#invTable .table th, #invTable .table td { padding-left: 8px; padding-right: 8px; }
+#invTable .prod-cell > div { min-width: 140px; }
+#invTable .actions .btn-sm { padding: 4px 7px; }
+@media (max-width: 1300px) { .inv-var .actions { white-space: normal; min-width: 0; } .inv-var .actions .btn-sm { margin: 2px 0; } }
