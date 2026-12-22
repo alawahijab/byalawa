@@ -528,3 +528,84 @@ select:invalid { color: var(--ink-2); }
 .pd-login { display: grid; gap: 8px; margin-top: 12px; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fcfaf8; }
 .pd-login input { border: 1px solid var(--line); border-radius: 10px; padding: 11px 14px; font: inherit; }
 .pd-login input:focus { outline: none; border-color: var(--brand); }
+
+/* ===== Checkout ala Heylocal (v2) ===== */
+.drawer.co-page .co-body { grid-template-columns: minmax(0, 1fr) minmax(320px, 440px); gap: 24px 72px; }
+.co-side { display: grid; gap: 14px; align-content: start; position: sticky; top: 0; align-self: start; }
+.drawer.co-page .co-side .co-summary { position: static; order: 0; }
+.co-main { gap: 14px; }
+.co-main .co-title { font-size: 1.45rem; font-weight: 700; margin: 26px 0 4px; }
+.co-main .co-title:first-child { margin-top: 0; }
+.co-fields { display: grid; gap: 16px; }
+.co-fields input, .co-fields textarea, .co-fields select { width: 100%; border: 1px solid #e6e2de; border-radius: 14px; padding: 20px 18px; font: inherit; font-size: 1rem; background: #fff; color: var(--ink); }
+.co-fields input:focus, .co-fields textarea:focus, .co-fields select:focus { outline: none; border-color: var(--brand); }
+.co-fields textarea { resize: vertical; }
+.co-search { position: relative; }
+.co-search input { padding-right: 54px; }
+.co-search svg { position: absolute; right: 18px; top: 50%; translate: 0 -50%; width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; pointer-events: none; }
+.co-ta { display: grid; gap: 6px; }
+.co-ta textarea { min-height: 150px; }
+.co-ta small { justify-self: end; font-size: .8rem; color: var(--ink-2); }
+.co-hint { background: #faf8f6; border-radius: 12px; padding: 22px 24px; color: var(--ink-2); font-size: 1rem; }
+.pay-pick { grid-template-columns: auto 1fr auto; min-height: 96px; padding: 18px 26px; border-color: #e6e2de; border-radius: 14px; gap: 16px; }
+.pay-pick-name { justify-self: end; color: var(--ink-2); font-size: 1.1rem; }
+.pay-chev svg, .pay-pop-x svg, .ship-more svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.pay-chev { color: var(--ink); }
+.qris-logo { width: 58px; height: auto; color: #111; display: block; }
+.pay-word { font-weight: 700; font-size: 1rem; color: var(--ink); white-space: nowrap; }
+.ship-pick { grid-template-columns: auto 1fr auto auto; min-height: 84px; }
+.ship-ico svg { width: 28px; height: 28px; fill: none; stroke: var(--brand); stroke-width: 1.7; stroke-linejoin: round; display: block; }
+.ship-txt b { display: block; font-weight: 600; font-size: 1.05rem; }
+.ship-txt small { display: block; color: var(--ink-2); font-size: .95rem; }
+.ship-price { font-weight: 700; white-space: nowrap; }
+.co-order { width: 100%; background: #000; color: #fff; border: 0; border-radius: 14px; padding: 20px; font: inherit; font-size: 1.1rem; font-weight: 500; cursor: pointer; }
+.co-order:hover { background: #222; }
+.co-order:disabled { opacity: .6; cursor: wait; }
+.co-terms { text-align: center; font-size: .88rem; color: var(--ink-2); margin: 0; }
+/* popup */
+.pay-pop-card { width: min(540px, 100%); border-radius: 26px; padding: 26px 24px 24px; gap: 18px; }
+.pay-pop-head { display: grid; grid-template-columns: 32px 1fr 32px; align-items: center; }
+.pay-pop-head b { text-align: center; font-weight: 500; font-size: 1.3rem; }
+.pay-pop-head.left { grid-template-columns: 32px 1fr; gap: 12px; }
+.pay-pop-head.left b { text-align: left; font-weight: 700; font-size: 1.5rem; }
+.pay-pop-head.left .pay-pop-x { color: var(--brand); }
+.pay-pop-x { justify-self: center; padding: 4px; color: var(--ink); }
+.pay-pop-x svg { width: 26px; height: 26px; }
+.pay-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pay-tile { min-height: 72px; border: 1px solid #e6e2de; border-radius: 6px; background: #fff; display: grid; place-items: center; cursor: pointer; padding: 10px; font: inherit; }
+.pay-tile:hover { border-color: var(--brand); }
+.pay-tile.on { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.ship-more { display: flex; justify-content: space-between; align-items: center; width: 100%; background: none; border: 0; padding: 6px 0; font: inherit; font-size: 1.15rem; color: var(--ink); cursor: pointer; }
+.ship-more:not(.open) svg { rotate: 180deg; }
+.co-confirm { width: 100%; border: 0; border-radius: 14px; padding: 16px; background: var(--brand); color: #fff; font: inherit; font-size: 1.1rem; cursor: pointer; margin-top: 6px; }
+.co-confirm:disabled { background: #e8e2dc; cursor: default; }
+/* pengiriman */
+.ship-sec { margin: 0; font-size: 1.15rem; }
+.ship-opt { display: grid; grid-template-columns: 26px 1fr auto; gap: 6px 18px; align-items: start; padding: 16px 0; border-bottom: 1px solid #eee; cursor: pointer; }
+.ship-rest .ship-opt:last-child { border-bottom: 0; }
+.ship-opt .radio { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid #b9a796; margin-top: 4px; position: relative; }
+.ship-opt.on .radio::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--brand); }
+.ship-rec { display: inline-block; margin-top: 8px; background: #ece4dc; color: #a8988a; font-style: normal; font-weight: 600; font-size: .85rem; padding: 4px 8px; border-radius: 6px; }
+.ship-ins { grid-column: 2 / -1; display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: start; margin-top: 8px; cursor: pointer; }
+.ship-ins input { width: 20px; height: 20px; accent-color: var(--brand); margin: 2px 0 0; }
+.ship-ins b { display: block; font-weight: 600; font-size: .92rem; }
+.ship-ins small { color: var(--ink-2); font-size: .85rem; }
+.ship-ins em { font-style: normal; font-size: .92rem; white-space: nowrap; }
+.ship-pop .pay-pop-card { max-height: 90vh; }
+@media (max-width: 860px) {
+  .drawer.co-page .co-body { grid-template-columns: 1fr; }
+  .co-side { position: static; }
+  .co-main .co-title { font-size: 1.2rem; }
+  .pay-pick { min-height: 76px; padding: 14px 18px; }
+  .ship-pop { place-items: end center; padding: 0; }
+  .ship-pop .pay-pop-card { border-radius: 22px 22px 0 0; }
+}
+.qris-logo { width: 62px; }
+.pay-tile .qris-logo { width: 66px; }
+.co-confirm { background: #b29d8a; }
+.co-confirm:hover:not(:disabled) { background: #a38d79; }
+.ship-opt.on .radio::after { background: #b29d8a; }
+.ship-opt .radio { border-color: #b29d8a; }
+.ship-ins input { accent-color: #b29d8a; }
+.pay-tile.on { border-color: #b29d8a; box-shadow: 0 0 0 1px #b29d8a; }
+.pay-pop-head.left .pay-pop-x { color: #b29d8a; }

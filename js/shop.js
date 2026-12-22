@@ -76,7 +76,7 @@
       (/^https?:\/\//.test(s.tokopedia || '') ? `<li><a href="${esc(s.tokopedia)}" target="_blank" rel="noopener">${ICON_BAG}<span>Tokopedia<small>Belanja di Tokopedia</small></span></a></li>` : '');
     el('#adminSelect').innerHTML = (s.whatsapp || []).map((w, i) => `<option value="${i}">Kirim ke ${esc(w.name)}</option>`).join('');
     el('#adminSelect').hidden = !!s.orderApi || (s.whatsapp || []).length < 2;
-    text('#checkoutBtn', s.orderApi ? 'Pesan Sekarang' : 'Pesan via WhatsApp');
+    text('#checkoutBtn', s.orderApi ? 'Order Sekarang' : 'Order via WhatsApp');
 
     const active = catalog.products;
     $('#statProducts').textContent = active.length;
@@ -475,7 +475,6 @@
 
   /* Keranjang 2 langkah: 1 = daftar pesanan, 2 = data penerima + pembayaran */
   const payList = () => Alawa.payMethods(catalog.settings).filter((m) => m.on);
-  const PAY_BADGE = { qris: 'QRIS', bank: 'BANK', ewallet: 'E-WALLET' };
   function cartStep(n) {
     $('#cartStep1').hidden = n !== 1;
     $('#checkoutForm').hidden = n !== 2;
@@ -498,33 +497,78 @@
           <small>${esc(MODE_LABEL[g.m])}${g.brand ? ` · Brand: ${esc(g.brand)}` : ''}${poOf(g.p, g.m) ? ` · PO ${poOf(g.p, g.m)} hari` : ''}</small>
           <small>${g.colors.length} warna · Jumlah: ${g.qty}</small></div>
         <span>${rupiah(g.sub)}</span></div>`).join('');
-    const min = catalog.settings.freeShipMin || 0;
-    $('#coSummary').innerHTML = `<div class="co-items">${lines}</div>
-      <button type="button" class="link-btn co-edit" id="coEdit">Ubah pesanan</button>
-      <div class="co-row"><span>Subtotal · ${pcs} barang</span><span>${rupiah(total)}</span></div>
-      <div class="co-row"><span>Pengiriman</span><span>${min && pcs >= min ? 'Gratis' : 'dikonfirmasi admin'}</span></div>
-      <div class="co-row co-grand"><span>Total Pembayaran</span><b>${rupiah(total)}</b></div>`;
-    $('#coTotal').textContent = rupiah(total) + (min && pcs >= min ? ' · gratis ongkir' : '');
+    co.lines = lines; co.total = total; co.pcs = pcs;
     const pays = payList(), form = $('#checkoutForm');
-    const keep = form.pay ? (form.querySelector('[name=pay]:checked') || {}).value : '';
+    if (!pays.find((m) => m.key === co.pay)) co.pay = (pays[0] || {}).key || '';
     $('#paySection').hidden = !pays.length;
-    $('#payList').innerHTML = pays.map((m, i) => `<label class="pay-opt ${keep === m.key || (!keep && i === 0) ? 'on' : ''}">
-        <input type="radio" name="pay" value="${esc(m.key)}" required ${keep === m.key || (!keep && i === 0) ? 'checked' : ''} />
-        <span class="pay-badge">${PAY_BADGE[m.kind] || 'BAYAR'}</span>
-        <span><b>${esc(m.name)}</b><small>${esc(m.info || '')}</small></span>
-      </label>`).join('');
-    syncPay();
+    renderShip(); syncPay();
     $('#checkoutForm .drawer-body').scrollTop = 0;
     const mb = member();
     if (mb) { if (!form.name.value && mb.name) form.name.value = mb.name; if (!form.phone.value && mb.phone) form.phone.value = mb.phone; }
     setTimeout(() => (form.name.value ? form.city : form.name).focus(), 60);
   }
 
+  /* ---------- Checkout: pengiriman, pembayaran, ringkasan ---------- */
+  const co = { pay: '', ship: -1, ins: false, pick: '', shipPick: -1, insPick: false, more: true, total: 0, pcs: 0, lines: '' };
+  const QRIS_LOGO = '<svg class="qris-logo" viewBox="0 0 62 24" role="img" aria-label="QRIS"><path d="M1.5 7V1.5H7M60.5 17v5.5H55" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="31" y="18.6" text-anchor="middle" textLength="50" lengthAdjust="spacingAndGlyphs" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="18" fill="currentColor">QRIS</text></svg>';
+  const payLogo = (m) => m.kind === 'qris' ? QRIS_LOGO : `<b class="pay-word">${esc(m.name)}</b>`;
+  const shipOpts = () => (catalog.settings.shipping || []).filter((x) => x && x.name);
+  const freeShip = () => { const min = catalog.settings.freeShipMin || 0; return !!(min && co.pcs >= min); };
+  const shipPrice = (o) => (freeShip() ? 0 : +o.price || 0);
+  const insFee = () => +catalog.settings.shipInsurance || 0;
+  const shipCost = () => { const o = shipOpts()[co.ship]; return o ? shipPrice(o) + (co.ins && insFee() ? insFee() : 0) : 0; };
+  const addrOk = () => { const f = $('#checkoutForm'); return f.area.value.trim().length >= 3 && f.city.value.trim().length >= 5; };
+  const cheapest = () => { const l = shipOpts(); let k = -1; l.forEach((o, i) => { if (k < 0 || shipPrice(o) < shipPrice(l[k])) k = i; }); return k; };
+  function renderShip() {
+    const l = shipOpts(), box = $('#shipBox');
+    if (co.ship >= l.length) co.ship = -1;
+    if (!addrOk()) box.innerHTML = '<div class="co-hint">Lengkapi rincian alamat untuk melihat metode pengiriman yang tersedia.</div>';
+    else if (!l.length) box.innerHTML = `<div class="co-hint">${freeShip() ? 'Pesananmu <b>gratis ongkir</b> 🎉' : 'Ongkir akan dikonfirmasi admin lewat WhatsApp setelah pesanan masuk.'}</div>`;
+    else {
+      if (co.ship < 0) co.ship = cheapest();
+      const o = l[co.ship];
+      box.innerHTML = `<button type="button" class="pay-pick ship-pick" id="shipPick"><span class="ship-ico"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg></span>
+        <span class="ship-txt"><b>${esc(o.name)}</b><small>${esc([o.service, o.eta ? `(${o.eta})` : ''].filter(Boolean).join(' '))}${co.ins && insFee() ? ' · + asuransi' : ''}</small></span>
+        <span class="ship-price">${shipPrice(o) ? rupiah(shipPrice(o)) : 'Gratis'}</span><span class="pay-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span></button>`;
+    }
+    renderSummary();
+  }
+  function renderSummary() {
+    const l = shipOpts(), o = l[co.ship], cost = shipCost();
+    const shipTxt = !l.length ? (freeShip() ? 'Gratis' : 'dikonfirmasi admin') : !addrOk() || !o ? 'Lengkapi alamat' : cost ? rupiah(cost) : 'Gratis';
+    $('#coSummary').innerHTML = `<div class="co-items">${co.lines}</div>
+      <button type="button" class="link-btn co-edit" id="coEdit">Ubah pesanan</button>
+      <div class="co-row"><span>Subtotal · ${co.pcs} barang</span><span>${rupiah(co.total)}</span></div>
+      <div class="co-row"><span>Pengiriman</span><span>${shipTxt}</span></div>
+      <div class="co-row co-grand"><span>Total Pembayaran</span><b>${rupiah(co.total + cost)}</b></div>`;
+  }
+  function shipRow(o, i) {
+    const on = co.shipPick === i, ins = insFee();
+    return `<div class="ship-opt ${on ? 'on' : ''}" data-ship="${i}">
+      <span class="radio"></span>
+      <span class="ship-txt"><b>${esc(o.name)}</b><small>${esc([o.service, o.eta ? `(${o.eta})` : ''].filter(Boolean).join(' '))}</small></span>
+      <span class="ship-price">${shipPrice(o) ? rupiah(shipPrice(o)) : 'Gratis'}</span>
+      ${on && ins ? `<label class="ship-ins" data-ins><input type="checkbox" ${co.insPick ? 'checked' : ''} /><span><b>Pengembalian penuh dengan asuransi</b><small>Lindungi pesanan dengan asuransi pengiriman.</small></span><em>+${rupiah(ins)}</em></label>` : ''}
+    </div>`;
+  }
+  function drawShipPop() {
+    const l = shipOpts(), k = cheapest();
+    const rest = l.map((o, i) => i === k ? '' : shipRow(o, i)).join('');
+    $('#shipList').innerHTML = `<p class="ship-sec">Direkomendasikan untukmu!</p>${shipRow(l[k], k).replace('</span>\n      <span class="ship-price">', '<i class="ship-rec">Rekomendasi</i></span>\n      <span class="ship-price">')}
+      ${rest ? `<button type="button" class="ship-more ${co.more ? 'open' : ''}" data-ship-more>Lainnya <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>${co.more ? `<div class="ship-rest">${rest}</div>` : ''}` : ''}`;
+  }
+  function drawPayPop() {
+    const l = payList(), main = l.filter((m) => m.kind === 'qris'), other = l.filter((m) => m.kind !== 'qris');
+    const tile = (m) => `<button type="button" class="pay-tile ${co.pick === m.key ? 'on' : ''}" data-pay-key="${esc(m.key)}" title="${esc(m.info || m.name)}">${payLogo(m)}</button>`;
+    const first = main.length ? main : other.slice(0, 1), rest = main.length ? other : other.slice(1);
+    $('#payList').innerHTML = `<div class="pay-tiles">${first.map(tile).join('')}</div>
+      ${rest.length ? `<button type="button" class="ship-more ${co.more ? 'open' : ''}" data-pay-more>Metode Lainnya <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>${co.more ? `<div class="pay-tiles">${rest.map(tile).join('')}</div>` : ''}` : ''}`;
+    $('#payPop [data-pay-ok]').disabled = !co.pick;
+  }
   function syncPay() {
-    const r = $('#checkoutForm').querySelector('[name=pay]:checked');
-    const m = r && payList().find((x) => x.key === r.value);
+    const m = payList().find((x) => x.key === co.pay);
+    $('#payPickLogo').innerHTML = m ? payLogo(m) : '';
     $('#payPickName').textContent = m ? m.name : 'Pilih metode';
-    $('#payPickBadge').textContent = m ? (PAY_BADGE[m.kind] || 'BAYAR') : '';
   }
 
   /* Petunjuk bayar di popup setelah pesan */
@@ -576,14 +620,16 @@
     const items = cart.map((it) => { const { p } = findVariant(it); return { productId: p.id, name: itemName(p, modeOf(it), it.brand), color: it.color, qty: it.qty, price: unitPrice(p, modeOf(it)) }; });
     const total = items.reduce((a, i) => a + i.price * i.qty, 0);
     const count = items.reduce((a, i) => a + i.qty, 0);
-    const pay = payList().find((m) => m.key === f.get('pay')) || null;
-    const buyer = { name: f.get('name'), phone: f.get('phone'), city: f.get('city'), note: f.get('note') || '' };
-    const noteOut = [pay ? `Bayar via ${pay.name}` : '', buyer.note].filter(Boolean).join(' · ');
-    const freeShip = !!(s.freeShipMin && count >= s.freeShipMin);
+    const pay = payList().find((m) => m.key === co.pay) || null;
+    const so = shipOpts()[co.ship], ship = so && addrOk() ? shipCost() : 0;
+    const courier = so ? `${so.name}${so.service ? ' ' + so.service : ''}${co.ins && insFee() ? ' + asuransi' : ''}` : '';
+    const buyer = { name: f.get('name'), phone: f.get('phone'), city: [String(f.get('city') || '').trim(), String(f.get('area') || '').trim()].filter(Boolean).join(', '), note: f.get('note') || '' };
+    const noteOut = [pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : '', buyer.note].filter(Boolean).join(' · ');
+    const freeShip = !!(s.freeShipMin && count >= s.freeShipMin) || !!courier;
 
     let res = null;
     if (s.orderApi) {
-      try { res = await sendOnline(s.orderApi, { ...buyer, note: noteOut, payMethod: pay ? pay.name : '', items, total }); }
+      try { res = await sendOnline(s.orderApi, { ...buyer, note: noteOut, payMethod: pay ? pay.name : '', courier, shipping: ship, items, total: total + ship }); }
       catch (err) { console.warn('Pesanan online gagal:', err); }
     }
     const ref = res ? res.code : 'WEB-' + Date.now().toString(36).toUpperCase().slice(-6);
@@ -591,7 +637,8 @@
       `Assalamu'alaikum ${s.storeName}, saya mau pesan:`,
       `No. pesanan: ${ref}`, '',
       ...items.map((i, n) => `${n + 1}. ${i.name} — ${i.color} x${i.qty} = ${rupiah(i.price * i.qty)}`), '',
-      `Total: ${rupiah(total)} (${count} pcs)${s.freeShipMin && count >= s.freeShipMin ? ' — gratis ongkir' : ''}`, '',
+      courier ? `Subtotal: ${rupiah(total)} (${count} pcs)` : `Total: ${rupiah(total)} (${count} pcs)${s.freeShipMin && count >= s.freeShipMin ? ' — gratis ongkir' : ''}`,
+      courier ? `Ongkir (${courier}): ${ship ? rupiah(ship) : 'Gratis'}` : '', courier ? `Total: ${rupiah(total + ship)}` : '', '',
       `Nama: ${buyer.name}`, `WA: ${buyer.phone}`, `Alamat: ${buyer.city}`,
       pay ? `Pembayaran: ${pay.name}` : '',
       buyer.note ? `Catatan: ${buyer.note}` : ''
@@ -613,13 +660,13 @@
         id: Alawa.uid('o'), code: res ? ref : DB.nextOrderCode(), ref, date: Alawa.todayISO(),
         customer: buyer.name, phone: buyer.phone, city: buyer.city, channel: 'Website',
         items: items.map((i) => { const full = DB.product(i.productId); return { ...i, cost: full ? full.cost : 0 }; }),
-        discount: 0, shipping: 0, total, status: 'Pending', payment: 'Belum Bayar', payMethod: pay ? pay.name : '', note: noteOut, stockApplied: false,
+        discount: 0, shipping: ship, total: total + ship, status: 'Pending', payment: 'Belum Bayar', payMethod: pay ? pay.name : '', note: noteOut, stockApplied: false,
         history: [{ status: 'Pending', at: Alawa.todayISO() }]
       });
       DB.save();
     }
     statusCache = null;
-    cart = []; saveCart(); form.reset(); closeCart();
+    cart = []; saveCart(); form.reset(); co.ship = -1; co.ins = false; $('#addrCount').textContent = '0 / 250'; closeCart();
 
     const proof = admin && pay && `https://wa.me/${admin.number}?text=${encodeURIComponent(
       `Assalamu'alaikum ${s.storeName}, saya ${buyer.name} (${buyer.phone}) sudah membayar pesanan sebesar ${rupiah(total)} via ${pay.name}. Berikut bukti pembayarannya:`)}`;
@@ -853,9 +900,17 @@
         return cart.length && cartStep(2);
       }
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
-      if (e.target.closest('#payPick')) { $('#payPop').hidden = false; return; }
-      if (e.target.closest('[data-pay-close]') || e.target.id === 'payPop') { $('#payPop').hidden = true; syncPay(); return; }
-      const po = e.target.closest('.pay-opt'); if (po) document.querySelectorAll('.pay-opt').forEach((x) => x.classList.toggle('on', x === po));
+      if (e.target.closest('#payPick')) { co.pick = co.pay; drawPayPop(); $('#payPop').hidden = false; return; }
+      if (e.target.closest('[data-pay-close]') || e.target.id === 'payPop') { $('#payPop').hidden = true; return; }
+      const pt = e.target.closest('[data-pay-key]'); if (pt) { co.pick = pt.dataset.payKey; drawPayPop(); return; }
+      if (e.target.closest('[data-pay-more]')) { co.more = !co.more; drawPayPop(); return; }
+      if (e.target.closest('[data-pay-ok]')) { if (co.pick) co.pay = co.pick; $('#payPop').hidden = true; syncPay(); return; }
+      if (e.target.closest('#shipPick')) { co.shipPick = co.ship; co.insPick = co.ins; drawShipPop(); $('#shipPop').hidden = false; return; }
+      if (e.target.closest('[data-ship-close]') || e.target.id === 'shipPop') { $('#shipPop').hidden = true; return; }
+      if (e.target.closest('[data-ins]')) { if (e.target.matches('input')) { co.insPick = e.target.checked; } return; }
+      const so = e.target.closest('[data-ship]'); if (so) { const i = +so.dataset.ship; if (i !== co.shipPick) { co.shipPick = i; co.insPick = false; } drawShipPop(); return; }
+      if (e.target.closest('[data-ship-more]')) { co.more = !co.more; drawShipPop(); return; }
+      if (e.target.closest('[data-ship-ok]')) { co.ship = co.shipPick; co.ins = co.insPick; $('#shipPop').hidden = true; renderShip(); return; }
       const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), rm = e.target.closest('[data-remove]');
       if (inc) { const it = cart[inc.dataset.inc]; const { p, c } = findVariant(it); if (it.qty < c.stock || poOf(p, modeOf(it))) it.qty++; saveCart(); }
       if (dec) { const it = cart[dec.dataset.dec]; it.qty--; if (it.qty <= 0) cart.splice(dec.dataset.dec, 1); saveCart(); }
@@ -869,6 +924,10 @@
     });
     $('#trackForm').addEventListener('submit', (e) => { e.preventDefault(); track(e.target.code.value.trim(), e.target.phone.value.trim()); });
     $('#resellerForm').addEventListener('submit', resellerSubmit);
+    $('#checkoutForm').addEventListener('input', (e) => {
+      if (e.target.name === 'city') $('#addrCount').textContent = `${e.target.value.length} / 250`;
+      if (e.target.name === 'city' || e.target.name === 'area') renderShip();
+    });
     $('#pdBrand').addEventListener('input', () => { if (current.product) renderPick(); });
     $('#pdHaveAcc').addEventListener('click', () => {
       const f = $('#pdLogin'); f.hidden = !f.hidden; if (f.hidden) return;

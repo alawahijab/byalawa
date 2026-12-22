@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261222030519" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261222030519" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261222033457" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261222033457" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -318,32 +318,43 @@
       <!-- Langkah 2: data penerima + pembayaran -->
       <form id="checkoutForm" class="cart-step" hidden>
         <div class="drawer-body co-body">
-          <div class="co-summary" id="coSummary"></div>
           <div class="co-main">
           <h4 class="co-title">Detail Penerima</h4>
-          <div class="form compact">
+          <div class="co-fields">
             <input name="name" placeholder="Nama penerima" required autocomplete="off" />
             <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" autocomplete="off" />
-            <textarea name="city" rows="3" placeholder="Alamat lengkap (jalan, no. rumah, kecamatan, kota, kode pos)" required autocomplete="off" maxlength="200"></textarea>
-            <textarea name="note" rows="2" placeholder="Catatan (opsional)"></textarea>
+            <div class="co-search"><input name="area" placeholder="Kota dan Kecamatan" required autocomplete="off" maxlength="80" />
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+            <div class="co-ta"><textarea name="city" rows="4" placeholder="Detail Alamat" required autocomplete="off" maxlength="250"></textarea><small id="addrCount">0 / 250</small></div>
+            <textarea name="note" rows="2" placeholder="Catatan (opsional)" maxlength="250"></textarea>
             <select name="admin" id="adminSelect"></select>
           </div>
+          <h4 class="co-title">Metode Pengiriman</h4>
+          <div id="shipBox"></div>
           <div id="paySection">
             <h4 class="co-title">Metode Pembayaran</h4>
-            <button type="button" class="pay-pick" id="payPick"><span class="pay-badge" id="payPickBadge">QRIS</span><span id="payPickName">Pilih metode</span><span class="pay-chev">›</span></button>
-            <div class="pay-pop" id="payPop" hidden>
-              <div class="pay-pop-card">
-                <div class="pay-pop-head"><b>Metode Pembayaran</b><button type="button" class="pay-pop-x" data-pay-close aria-label="Tutup">×</button></div>
-                <div class="pay-list" id="payList"></div>
-                <button type="button" class="btn btn-primary btn-block" data-pay-close>Konfirmasi</button>
-              </div>
-            </div>
+            <button type="button" class="pay-pick" id="payPick"><span class="pay-logo" id="payPickLogo"></span><span class="pay-pick-name" id="payPickName">Pilih metode</span><span class="pay-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span></button>
           </div>
+          </div>
+          <div class="co-side">
+            <div class="co-summary" id="coSummary"></div>
+            <button class="co-order" type="submit" id="checkoutBtn">Order Sekarang</button>
+            <p class="co-terms">Dengan melakukan pesanan, kamu setuju dengan ketentuan toko kami.</p>
           </div>
         </div>
-        <div class="drawer-foot">
-          <div class="total-row"><span>Total</span><strong id="coTotal">Rp 0</strong></div>
-          <button class="btn btn-primary btn-block" type="submit" id="checkoutBtn">Pesan via WhatsApp</button>
+        <div class="pay-pop" id="payPop" hidden>
+          <div class="pay-pop-card">
+            <div class="pay-pop-head"><span></span><b>Metode Pembayaran</b><button type="button" class="pay-pop-x" data-pay-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+            <div id="payList"></div>
+            <button type="button" class="co-confirm" data-pay-ok>Konfirmasi</button>
+          </div>
+        </div>
+        <div class="pay-pop ship-pop" id="shipPop" hidden>
+          <div class="pay-pop-card">
+            <div class="pay-pop-head left"><button type="button" class="pay-pop-x" data-ship-close aria-label="Kembali"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button><b>Metode Pengiriman</b></div>
+            <div id="shipList"></div>
+            <button type="button" class="co-confirm" data-ship-ok>Konfirmasi</button>
+          </div>
         </div>
       </form>
     </div>
@@ -486,14 +497,14 @@
 
 </div>
 
-  <script src="js/config.js?v=20261222030519"></script>
-  <script src="js/db.js?v=20261222030519"></script>
-  <script src="js/cloud.js?v=20261222030519"></script>
-  <script src="js/xlsx.js?v=20261222030519"></script>
-  <script src="js/colors.js?v=20261222030519"></script>
-  <script src="js/charts.js?v=20261222030519"></script>
-  <script src="js/shop.js?v=20261222030519"></script>
-  <script src="js/admin.js?v=20261222030519"></script>
-  <script src="js/app.js?v=20261222030519"></script>
+  <script src="js/config.js?v=20261222033457"></script>
+  <script src="js/db.js?v=20261222033457"></script>
+  <script src="js/cloud.js?v=20261222033457"></script>
+  <script src="js/xlsx.js?v=20261222033457"></script>
+  <script src="js/colors.js?v=20261222033457"></script>
+  <script src="js/charts.js?v=20261222033457"></script>
+  <script src="js/shop.js?v=20261222033457"></script>
+  <script src="js/admin.js?v=20261222033457"></script>
+  <script src="js/app.js?v=20261222033457"></script>
 </body>
 </html>

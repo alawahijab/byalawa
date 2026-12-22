@@ -589,3 +589,6 @@ select.select option { color: var(--ink); }
 @media (max-width: 1300px) { .inv-var .actions { white-space: normal; min-width: 0; } .inv-var .actions .btn-sm { margin: 2px 0; } }
 .pay-row.off { opacity: .7; }
 .pay-row.off > .input, .pay-row.off .pay-qris { display: none; }
+.ship-rows { display: grid; gap: 8px; }
+.ship-row { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr .9fr auto; gap: 8px; align-items: center; }
+@media (max-width: 700px) { .ship-row { grid-template-columns: 1fr 1fr; } }

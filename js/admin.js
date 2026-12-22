@@ -2618,6 +2618,14 @@
           <div class="set-fields"><div id="payRows" class="pay-rows"></div></div>
         </section>` : ''}
         <section class="set-section">
+          <div class="set-intro"><h3>Metode pengiriman</h3><p>Pilihan kurir yang tampil di checkout. Yang ongkirnya paling murah otomatis jadi <b>Rekomendasi</b>. Kosongkan semua bila ongkir mau dikonfirmasi admin lewat WhatsApp.</p></div>
+          <div class="set-fields">
+            <div id="shipRows" class="ship-rows"></div>
+            <button type="button" class="btn btn-ghost btn-sm" id="addShip" style="justify-self:start">+ Tambah kurir</button>
+            <label class="field" style="max-width:260px">Biaya asuransi (Rp)<input class="input" type="number" min="0" name="shipInsurance" value="${+s.shipInsurance || 0}" /><span class="field-hint">Pembeli bisa centang asuransi. Isi 0 bila tidak ada.</span></label>
+          </div>
+        </section>
+        <section class="set-section">
           <div class="set-intro"><h3>Aturan toko</h3><p>Pengaturan untuk keranjang belanja dan peringatan stok.</p></div>
           <div class="set-fields form-grid">
             <label class="field">Gratis ongkir minimal (pcs)<input class="input" type="number" min="0" name="freeShipMin" value="${s.freeShipMin}" /><span class="field-hint">Isi 0 bila tidak ada promo gratis ongkir.</span></label>
@@ -2708,6 +2716,22 @@
         </div>`).join('');
       };
       drawPay();
+      const ship = (s.shipping || []).map((x) => ({ name: x.name || '', service: x.service || '', eta: x.eta || '', price: x.price || 0 }));
+      const drawShip = () => {
+        const box = $('#shipRows'); if (!box) return;
+        box.innerHTML = ship.map((x, i) => `<div class="ship-row" data-ship="${i}">
+          <input class="input" data-k="name" value="${esc(x.name)}" placeholder="Kurir (mis. Lion Parcel)" />
+          <input class="input" data-k="service" value="${esc(x.service)}" placeholder="Layanan (mis. Reg Pack)" />
+          <input class="input" data-k="eta" value="${esc(x.eta)}" placeholder="Estimasi (mis. 2 - 3 hari)" />
+          <input class="input" data-k="price" type="number" min="0" value="${x.price || ''}" placeholder="Ongkir (Rp)" />
+          <button type="button" class="btn btn-ghost btn-sm" data-delship="${i}" aria-label="Hapus kurir">×</button></div>`).join('') || '<p class="muted" style="margin:0">Belum ada kurir — ongkir dikonfirmasi admin.</p>';
+      };
+      drawShip();
+      if ($('#shipRows')) {
+        $('#shipRows').addEventListener('input', (e) => { const r = e.target.closest('[data-ship]'); if (r && e.target.dataset.k) ship[+r.dataset.ship][e.target.dataset.k] = e.target.value; });
+        $('#shipRows').addEventListener('click', (e) => { const d = e.target.closest('[data-delship]'); if (d) { ship.splice(+d.dataset.delship, 1); drawShip(); } });
+        $('#addShip').onclick = () => { ship.push({ name: '', service: '', eta: '', price: '' }); drawShip(); $('#shipRows .ship-row:last-child input').focus(); };
+      }
       if ($('#payRows')) {
         $('#payRows').addEventListener('input', (e) => {
           const r = e.target.closest('[data-pay]'); if (!r || !e.target.dataset.k) return;
@@ -2740,6 +2764,7 @@
         }
         s.whatsapp = wa.filter((w) => w.number).map((w) => ({ name: w.name || 'Admin', number: w.number.replace(/\D/g, '').replace(/^0/, '62') }));
         s.payments = pay.map((m) => ({ key: m.key, on: !!m.on, number: (m.number || '').trim(), holder: (m.holder || '').trim(), ...(m.kind === 'qris' ? { qris: m.qris || '' } : {}) }));
+        s.shipping = ship.filter((x) => x.name.trim()).map((x) => ({ name: x.name.trim(), service: x.service.trim(), eta: x.eta.trim(), price: +x.price || 0 })); s.shipInsurance = +d.shipInsurance || 0;
         logAct('settings', 'Mengubah profil toko'); save(); toast('Profil toko tersimpan'); render();
       };
     }
