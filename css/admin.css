@@ -587,3 +587,5 @@ select.select option { color: var(--ink); }
 #invTable .prod-cell > div { min-width: 140px; }
 #invTable .actions .btn-sm { padding: 4px 7px; }
 @media (max-width: 1300px) { .inv-var .actions { white-space: normal; min-width: 0; } .inv-var .actions .btn-sm { margin: 2px 0; } }
+.pay-row.off { opacity: .7; }
+.pay-row.off > .input, .pay-row.off .pay-qris { display: none; }

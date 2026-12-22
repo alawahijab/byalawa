@@ -2701,7 +2701,7 @@
         const box = $('#payRows'); if (!box) return;
         box.innerHTML = pay.map((m, i) => `<div class="pay-row ${m.on ? '' : 'off'}" data-pay="${i}">
           <label class="pay-on"><input type="checkbox" data-k="on" ${m.on ? 'checked' : ''} /> <b>${esc(m.name)}</b><small>${esc(m.info)}</small></label>
-          <input class="input" data-k="number" value="${esc(m.number || '')}" placeholder="${m.kind === 'bank' ? 'No. rekening' : m.kind === 'qris' ? 'NMID / no. DANA (opsional)' : 'No. HP ShopeePay'}" />
+          <input class="input" data-k="number" value="${esc(m.number || '')}" placeholder="${m.kind === 'bank' ? 'No. rekening' : m.kind === 'qris' ? 'NMID / no. DANA (opsional)' : 'No. HP ' + m.name}" />
           <input class="input" data-k="holder" value="${esc(m.holder || '')}" placeholder="Atas nama" />
           ${m.kind === 'qris' ? `<div class="pay-qris">${m.qris ? `<img src="${m.qris}" alt="QRIS" /><button type="button" class="btn btn-ghost btn-sm" data-delqris="${i}">Hapus</button>` : ''}
             <label class="btn btn-ghost btn-sm">${m.qris ? 'Ganti' : 'Upload'} gambar QRIS<input type="file" accept="image/*" data-qris="${i}" hidden /></label></div>` : ''}
@@ -2712,7 +2712,7 @@
         $('#payRows').addEventListener('input', (e) => {
           const r = e.target.closest('[data-pay]'); if (!r || !e.target.dataset.k) return;
           const m = pay[+r.dataset.pay];
-          if (e.target.dataset.k === 'on') { m.on = e.target.checked; r.classList.toggle('off', !m.on); } else m[e.target.dataset.k] = e.target.value;
+          if (e.target.dataset.k === 'on') { m.on = e.target.checked; r.classList.toggle('off', !m.on); if (m.on) r.querySelector('[data-k=number]').focus(); } else m[e.target.dataset.k] = e.target.value;
         });
         $('#payRows').addEventListener('change', async (e) => {
           const inp = e.target.closest('[data-qris]'); if (!inp || !inp.files[0]) return;

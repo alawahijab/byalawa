@@ -497,7 +497,11 @@
     { key: 'seabank', name: 'SeaBank', kind: 'bank', info: 'Transfer bank', on: true, number: '', holder: '' },
     { key: 'bca', name: 'BCA', kind: 'bank', info: 'Transfer bank', on: true, number: '', holder: '' },
     { key: 'bsi', name: 'BSI', kind: 'bank', info: 'Transfer bank', on: true, number: '', holder: '' },
-    { key: 'shopeepay', name: 'ShopeePay', kind: 'ewallet', info: 'E-wallet', on: true, number: '', holder: '' }
+    { key: 'shopeepay', name: 'ShopeePay', kind: 'ewallet', info: 'E-wallet', on: true, number: '', holder: '' },
+    { key: 'gopay', name: 'GoPay', kind: 'ewallet', info: 'E-wallet', on: false, number: '', holder: '' },
+    { key: 'ovo', name: 'OVO', kind: 'ewallet', info: 'E-wallet', on: false, number: '', holder: '' },
+    { key: 'dana', name: 'DANA', kind: 'ewallet', info: 'E-wallet', on: false, number: '', holder: '' },
+    { key: 'linkaja', name: 'LinkAja', kind: 'ewallet', info: 'E-wallet', on: false, number: '', holder: '' }
   ];
   const payMethods = (s) => { // gabung pengaturan toko dengan daftar bawaan
     const saved = (s && s.payments) || [];
