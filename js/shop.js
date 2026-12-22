@@ -208,12 +208,13 @@
   const member = () => { try { return JSON.parse(localStorage.getItem('alawa_member') || 'null'); } catch (e) { return null; } };
   const needsMember = (p, m) => m !== 'ecer';
   const locked = (p, m) => needsMember(p, m) && !member();
+  function syncRegBrand() { const f = $('#resellerForm'), pl = f.type.value === 'Private Label'; $('#regBrandBox').hidden = !pl; f.store.required = pl; if (!pl) f.store.value = ''; }
   const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
   function goRegister(m) {
     const p = current.product;
     hideProduct(); if (history.state && history.state.pd) history.back();
     closeCart();
-    $('#resellerForm').type.value = REG_TYPE[m] || 'Reseller';
+    $('#resellerForm').type.value = REG_TYPE[m] || 'Reseller'; syncRegBrand();
     setTimeout(() => { $('#resellerForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('#resellerForm').name.focus({ preventScroll: true }), 700); }, 120);
     toast(`Daftar ${REG_TYPE[m] || 'mitra'} dulu ya untuk membeli ${p ? p.name : 'produk ini'}`);
   }
@@ -225,7 +226,7 @@
   const resOn = (p) => p.sellAlawa !== false && p.resellerPrice > 0;
   const modesOf = (p) => { const m = []; if (retailOn(p)) m.push('ecer'); if (resOn(p)) m.push('alawa'); if (p.privateLabel && p.plPrice > 0) m.push('pl'); if (p.nonLabel && p.nonLabelPrice > 0) m.push('nl'); return m.length ? m : ['ecer']; };
   const modeOf = (it) => it.mode || 'ecer';
-  const needBrand = (m) => m === 'pl' || m === 'nl';
+  const needBrand = (m) => m === 'pl';
   const modeQty = (id, m) => cart.filter((x) => x.id === id && modeOf(x) === m).reduce((s, x) => s + x.qty, 0);
   const modeMin = (p, m) => m === 'pl' ? Math.max(1, p.plMin || 1) : m === 'nl' ? Math.max(1, p.nonLabelMin || 1) : m === 'alawa' ? resellerMin(p) : minOrd(p);
   const unitPrice = (p, m = 'ecer') => m === 'pl' ? p.plPrice : m === 'nl' ? p.nonLabelPrice : m === 'alawa' ? (p.resellerPrice || p.price) : p.price;
@@ -329,8 +330,8 @@
     $('#pdTiers').hidden = true;
     const mb = member();
     $('#pdBrandBox').hidden = !needBrand(m) || !mb;
-    $('#pdBrandLabel').textContent = m === 'pl' ? 'Nama brand kamu (untuk label)' : 'Nama kamu / nama toko';
-    if (needBrand(m) && mb && !$('#pdBrand').value) $('#pdBrand').value = mb.store || (m === 'nl' ? mb.name : '') || '';
+    $('#pdBrandLabel').textContent = 'Nama brand kamu (untuk label)';
+    if (needBrand(m) && mb && !$('#pdBrand').value) $('#pdBrand').value = mb.store || '';
     const mn = modeMin(p, m);
     const po = poOf(p, m);
     $('#pdMinOrder').hidden = mn <= 1 && m === 'ecer' && !po;
@@ -656,15 +657,15 @@
       catch (err) { console.warn('Pendaftaran online gagal, lanjut via WhatsApp:', err); }
     }
     btn.disabled = false;
-    const msg = `Assalamu'alaikum ${s.storeName}, saya ingin mendaftar program ${f.type}.\n\nNama: ${f.name}\nWA: ${f.phone}\nKota: ${f.city}\nToko/Brand: ${f.store || '-'}`;
+    const msg = `Assalamu'alaikum ${s.storeName}, saya ingin mendaftar program ${f.type}.\n\nNama: ${f.name}\nWA: ${f.phone}\nKota: ${f.city}${f.store ? `\nNama brand: ${f.store}` : ''}`;
     if (source === 'local' && DB.data) {
       DB.data.resellers.unshift({ id: Alawa.uid('r'), ...f, status: 'Baru', date: Alawa.todayISO(), note: 'Daftar dari website' });
       DB.save();
     }
     const wa = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
     if (waTab) waTab.location.href = wa; else if (wa) window.open(wa, '_blank');
-    localStorage.setItem('alawa_member', JSON.stringify({ name: f.name, phone: f.phone, type: f.type }));
-    form.reset();
+    localStorage.setItem('alawa_member', JSON.stringify({ name: f.name, phone: f.phone, store: f.store || '', type: f.type }));
+    form.reset(); syncRegBrand();
     renderCart(); if (current.product) renderMode();
     showThanks({ title: 'Pendaftaran terkirim!',
       html: `<p>Terima kasih sudah mendaftar program <b>${esc(f.type)}</b> ${esc(s.storeName)} 🤍</p>
@@ -869,12 +870,18 @@
     $('#trackForm').addEventListener('submit', (e) => { e.preventDefault(); track(e.target.code.value.trim(), e.target.phone.value.trim()); });
     $('#resellerForm').addEventListener('submit', resellerSubmit);
     $('#pdBrand').addEventListener('input', () => { if (current.product) renderPick(); });
-    $('#pdHaveAcc').addEventListener('click', () => { const f = $('#pdLogin'); f.hidden = !f.hidden; if (!f.hidden) { $('#pdLoginBrand').required = needBrand(current.mode); f.brand.focus(); } });
+    $('#pdHaveAcc').addEventListener('click', () => {
+      const f = $('#pdLogin'); f.hidden = !f.hidden; if (f.hidden) return;
+      const m = current.mode, wantName = m === 'pl' || m === 'nl', wantBrand = m === 'pl';
+      f.brand.hidden = !wantBrand; f.brand.required = wantBrand; f.name.hidden = !wantName; f.name.required = wantName;
+      (wantBrand ? f.brand : wantName ? f.name : f.phone).focus();
+    });
+    $('#resellerForm').type.addEventListener('change', syncRegBrand);
     $('#pdLogin').addEventListener('submit', (e) => {
       e.preventDefault();
-      const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, ''), brand = f.brand.value.trim();
+      const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, ''), brand = f.brand.hidden ? '' : f.brand.value.trim(), name = f.name.hidden ? '' : f.name.value.trim();
       if (phone.length < 9) return toast('Nomor WhatsApp belum benar');
-      localStorage.setItem('alawa_member', JSON.stringify({ name: '', phone, store: brand, type: REG_TYPE[current.mode] || '' }));
+      localStorage.setItem('alawa_member', JSON.stringify({ name, phone, store: brand, type: REG_TYPE[current.mode] || '' }));
       f.hidden = true; f.reset();
       $('#pdBrand').value = brand;
       toast('Berhasil masuk. Silakan pilih warna & jumlah');
