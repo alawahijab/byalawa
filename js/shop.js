@@ -205,12 +205,14 @@
       const need = modeMin(p, m) - modeQty(p.id, m); if (need > 0) out.push({ p, m, need }); });
     return out; };
   /* Mitra terdaftar (disimpan di perangkat setelah isi form kemitraan) */
-  const member = () => { try { return JSON.parse(localStorage.getItem('alawa_member') || 'null'); } catch (e) { return null; } };
+  // status mitra hanya selama halaman terbuka: refresh / tutup tab = harus masuk lagi
+  let MEMBER = null; localStorage.removeItem('alawa_member');
+  const member = () => MEMBER;
   const needsMember = (p, m) => m !== 'ecer';
   const memberTypes = (mb) => mb ? (mb.types || (mb.type ? [mb.type] : [])) : [];
   const isMemberOf = (m) => memberTypes(member()).includes(REG_TYPE[m]);
   const saveMember = (data, type) => { const old = member() || {}; const types = [...new Set([...memberTypes(old), type].filter(Boolean))];
-    localStorage.setItem('alawa_member', JSON.stringify({ ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types })); };
+    MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types }; };
   const locked = (p, m) => needsMember(p, m) && !isMemberOf(m);
   function syncRegBrand() { const f = $('#resellerForm'), pl = f.type.value === 'Private Label'; $('#regBrandBox').hidden = !pl; f.store.required = pl; if (!pl) f.store.value = ''; }
   const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
@@ -935,7 +937,7 @@
     document.addEventListener('click', (e) => { if (!e.target.closest('#pdLogout')) return;
       const mb = member(), t = REG_TYPE[current.mode]; if (!mb) return;
       const types = memberTypes(mb).filter((x) => x !== t);
-      if (types.length) localStorage.setItem('alawa_member', JSON.stringify({ ...mb, type: undefined, types })); else localStorage.removeItem('alawa_member');
+      MEMBER = types.length ? { ...mb, types } : null;
       current.sel = {}; $('#pdBrand').value = ''; toast(`Keluar dari ${t}`); renderMode(); renderProductColor(); });
     $('#checkoutForm').addEventListener('input', (e) => {
       if (e.target.name === 'city') $('#addrCount').textContent = `${e.target.value.length} / 250`;
