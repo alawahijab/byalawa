@@ -135,6 +135,7 @@
   const curPalette = () => AlawaColors.PALETTE; // hanya untuk membetulkan salah baca nama
   const usePalette = (pal) => pal.forEach(([n, h]) => { AlawaColors.DICT[n.toLowerCase()] = h; });
   async function paletteFromPhoto(file, onStep) {
+    const T0 = Date.now();
     onStep('Memuat foto…');
     const url = URL.createObjectURL(file), im = new Image();
     await new Promise((ok, no) => { im.onload = ok; im.onerror = () => no(new Error('Foto tidak bisa dibaca')); im.src = url; });
@@ -297,19 +298,26 @@
       if (best && bd <= Math.max(1, Math.floor(best.length / 5))) o.name = best; });
     const rowH = out.length ? out.reduce((s, o) => s + o.h, 0) / out.length * 1.5 : 1;
     out.sort((a, b) => Math.round(a.cy / rowH) - Math.round(b.cy / rowH) || a.cx - b.cx);
-    return out.filter((o) => o.name.length >= 3 || isKnown(o.name));
+    const res = out.filter((o) => o.name.length >= 3 || isKnown(o.name)); res.secs = Math.round((Date.now() - T0) / 1000); return res;
   }
   function paletteReview(list) {
     return new Promise((resolve) => {
       const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
       const row = (o) => `<div class="pr-row"><input type="color" value="${o.hex}" /><input class="input" value="${esc(o.name)}" placeholder="Nama warna" /><button type="button" class="btn btn-ghost btn-sm" data-del aria-label="Hapus">×</button></div>`;
       wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:760px"><div class="modal-head"><h3>Cek hasil dari foto</h3></div>
-        <div class="modal-body"><p class="field-hint" style="margin:0 0 10px">Terbaca <b>${list.length}</b> warna. Periksa nama &amp; warnanya — ketik untuk membetulkan, klik kotak warna untuk mengganti, × untuk membuang yang salah baca.</p>
+        <div class="modal-body"><p class="field-hint" style="margin:0 0 10px">Terbaca <b>${list.length}</b> warna${list.secs ? ` <span class="muted">(pembaca v3 · ${list.secs} detik)</span>` : ''}. Periksa nama &amp; warnanya — ketik nama warna (mis. Navy, Sage) dan kotak warnanya ikut berubah; klik kotak warna untuk memilih manual, × untuk membuang yang salah baca.</p>
           <div class="pr-list">${list.map(row).join('')}</div>
           <button type="button" class="btn btn-ghost btn-sm" data-add style="margin-top:8px">+ Tambah baris</button></div>
         <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Pakai warna ini</button></div></div>`;
       document.body.appendChild(wrap);
       const done = (v) => { wrap.remove(); resolve(v); };
+      // ketik nama warna -> kotak warna ikut berubah (selama warnanya belum dipilih manual)
+      wrap.addEventListener('input', (e) => {
+        const r = e.target.closest('.pr-row'); if (!r) return;
+        if (e.target.type === 'color') { r.dataset.manual = '1'; return; }
+        if (r.dataset.manual) return;
+        const hex = AlawaColors.resolve(e.target.value); if (hex) r.querySelector('[type=color]').value = hex;
+      });
       wrap.onclick = (e) => {
         if (e.target.closest('[data-del]')) e.target.closest('.pr-row').remove();
         if (e.target.closest('[data-add]')) { wrap.querySelector('.pr-list').insertAdjacentHTML('beforeend', row({ name: '', hex: '#cccccc' })); wrap.querySelector('.pr-row:last-child .input').focus(); }
