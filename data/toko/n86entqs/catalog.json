@@ -1,43 +1,43 @@
 {
-  "generatedAt": "2026-12-22T02:07:18.193Z",
+  "generatedAt": "2026-12-22T02:40:15.230Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
-    "hours": "Senin – Sabtu, 09.00 – 17.00 WIB",
+    "hours": "Senin – Jumat, 08.00 – 16.00 WIB",
     "tagline": "Keanggunan Lembut dalam Setiap Helai Kain",
     "heroText": "Hijab premium dengan kain ringan, adem, dan mudah dibentuk — untuk kamu yang ingin tampil rapi sepanjang hari.",
     "orderApi": "https://script.google.com/macros/s/AKfycbyqfzudXWOlwxdyIhA3ig5DWX5GCJ3-z5icnn78jcZV-ecN7Ed71YbB4tc6_xEfnM-_/exec",
     "payments": [
       {
-        "on": true,
         "key": "qris",
-        "qris": "",
+        "on": true,
+        "number": "",
         "holder": "",
-        "number": ""
+        "qris": ""
       },
       {
-        "on": true,
         "key": "seabank",
-        "holder": "",
-        "number": ""
+        "on": true,
+        "number": "",
+        "holder": ""
       },
       {
-        "on": true,
         "key": "bca",
-        "holder": "",
-        "number": ""
+        "on": true,
+        "number": "",
+        "holder": ""
       },
       {
-        "on": true,
         "key": "bsi",
-        "holder": "",
-        "number": ""
+        "on": true,
+        "number": "",
+        "holder": ""
       },
       {
-        "on": true,
         "key": "shopeepay",
-        "holder": "",
-        "number": ""
+        "on": true,
+        "number": "",
+        "holder": ""
       }
     ],
     "subtitle": "Modest Wear",
@@ -47,12 +47,15 @@
         "number": "6281770921422"
       }
     ],
-    "instagram": "alawa.official",
+    "instagram": "alawahijab",
     "shareSlug": "n86entqs",
     "storeName": "ALAWA",
     "freeShipMin": 3,
     "announcement": "Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs",
-    "lowStockDefault": 5
+    "lowStockDefault": 5,
+    "shopee": "https://shopee.co.id/hijabbyalawa",
+    "tiktok": "",
+    "tokopedia": ""
   },
   "categories": [
     "Pashmina",
@@ -466,88 +469,88 @@
       "active": true,
       "colors": [
         {
-          "name": "Burgundy",
           "hex": "#4a1b33",
+          "name": "Burgundy",
           "stock": 5
         },
         {
-          "name": "Mistyrose",
           "hex": "#d4b6b9",
+          "name": "Mistyrose",
           "stock": 5
         },
         {
-          "name": "Salpeach",
           "hex": "#dbcac8",
+          "name": "Salpeach",
           "stock": 5
         },
         {
-          "name": "Almond",
           "hex": "#d3c7c9",
+          "name": "Almond",
           "stock": 5
         },
         {
-          "name": "Wisteria",
           "hex": "#b8acb6",
+          "name": "Wisteria",
           "stock": 5
         },
         {
-          "name": "Taupe",
           "hex": "#a8989c",
+          "name": "Taupe",
           "stock": 5
         },
         {
-          "name": "Sisal",
           "hex": "#f5efdb",
+          "name": "Sisal",
           "stock": 5
         },
         {
-          "name": "Broken White",
           "hex": "#e7e7e9",
+          "name": "Broken White",
           "stock": 5
         },
         {
-          "name": "Oyster",
           "hex": "#c7bcb6",
+          "name": "Oyster",
           "stock": 5
         },
         {
-          "name": "Brown Sugar",
           "hex": "#aa9995",
+          "name": "Brown Sugar",
           "stock": 5
         },
         {
-          "name": "Mountain",
           "hex": "#aa9996",
+          "name": "Mountain",
           "stock": 5
         },
         {
-          "name": "Deepcut",
           "hex": "#85787a",
+          "name": "Deepcut",
           "stock": 5
         },
         {
-          "name": "Merchcoal",
           "hex": "#5b5a67",
+          "name": "Merchcoal",
           "stock": 5
         },
         {
-          "name": "Silver",
           "hex": "#b7b3b4",
+          "name": "Silver",
           "stock": 5
         },
         {
-          "name": "Blue Grey",
           "hex": "#a6acba",
+          "name": "Blue Grey",
           "stock": 5
         },
         {
-          "name": "Navy",
           "hex": "#282738",
+          "name": "Navy",
           "stock": 5
         },
         {
-          "name": "Black",
           "hex": "#000000",
+          "name": "Black",
           "stock": 5
         }
       ],
