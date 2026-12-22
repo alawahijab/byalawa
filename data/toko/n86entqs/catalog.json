@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T02:41:03.693Z",
+  "generatedAt": "2026-12-22T02:43:47.245Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -11,35 +11,35 @@
     "orderApi": "https://script.google.com/macros/s/AKfycbyqfzudXWOlwxdyIhA3ig5DWX5GCJ3-z5icnn78jcZV-ecN7Ed71YbB4tc6_xEfnM-_/exec",
     "payments": [
       {
+        "on": true,
         "key": "qris",
-        "on": true,
-        "number": "",
+        "qris": "",
         "holder": "",
-        "qris": ""
+        "number": ""
       },
       {
+        "on": true,
         "key": "seabank",
-        "on": true,
-        "number": "",
-        "holder": ""
+        "holder": "",
+        "number": ""
       },
       {
+        "on": true,
         "key": "bca",
-        "on": true,
-        "number": "",
-        "holder": ""
+        "holder": "",
+        "number": ""
       },
       {
+        "on": true,
         "key": "bsi",
-        "on": true,
-        "number": "",
-        "holder": ""
+        "holder": "",
+        "number": ""
       },
       {
-        "key": "shopeepay",
         "on": true,
-        "number": "",
-        "holder": ""
+        "key": "shopeepay",
+        "holder": "",
+        "number": ""
       }
     ],
     "subtitle": "Modest Wear",
@@ -469,88 +469,88 @@
       "active": true,
       "colors": [
         {
-          "hex": "#4a1b33",
           "name": "Burgundy",
+          "hex": "#4a1b33",
           "stock": 5
         },
         {
-          "hex": "#d4b6b9",
           "name": "Mistyrose",
+          "hex": "#d4b6b9",
           "stock": 5
         },
         {
-          "hex": "#dbcac8",
           "name": "Salpeach",
+          "hex": "#dbcac8",
           "stock": 5
         },
         {
-          "hex": "#d3c7c9",
           "name": "Almond",
+          "hex": "#d3c7c9",
           "stock": 5
         },
         {
-          "hex": "#b8acb6",
           "name": "Wisteria",
+          "hex": "#b8acb6",
           "stock": 5
         },
         {
-          "hex": "#a8989c",
           "name": "Taupe",
+          "hex": "#a8989c",
           "stock": 5
         },
         {
-          "hex": "#f5efdb",
           "name": "Sisal",
+          "hex": "#f5efdb",
           "stock": 5
         },
         {
-          "hex": "#e7e7e9",
           "name": "Broken White",
+          "hex": "#e7e7e9",
           "stock": 5
         },
         {
-          "hex": "#c7bcb6",
           "name": "Oyster",
+          "hex": "#c7bcb6",
           "stock": 5
         },
         {
-          "hex": "#aa9995",
           "name": "Brown Sugar",
+          "hex": "#aa9995",
           "stock": 5
         },
         {
-          "hex": "#aa9996",
           "name": "Mountain",
+          "hex": "#aa9996",
           "stock": 5
         },
         {
-          "hex": "#85787a",
           "name": "Deepcut",
+          "hex": "#85787a",
           "stock": 5
         },
         {
-          "hex": "#5b5a67",
           "name": "Merchcoal",
+          "hex": "#5b5a67",
           "stock": 5
         },
         {
-          "hex": "#b7b3b4",
           "name": "Silver",
+          "hex": "#b7b3b4",
           "stock": 5
         },
         {
-          "hex": "#a6acba",
           "name": "Blue Grey",
+          "hex": "#a6acba",
           "stock": 5
         },
         {
-          "hex": "#282738",
           "name": "Navy",
+          "hex": "#282738",
           "stock": 5
         },
         {
-          "hex": "#000000",
           "name": "Black",
+          "hex": "#000000",
           "stock": 5
         }
       ],
@@ -568,7 +568,7 @@
       "plPoDays": 0,
       "createdAt": "2026-12-22",
       "sellAlawa": true,
-      "updatedAt": "2026-12-22T02:07:14.183Z",
+      "updatedAt": "2026-12-22T02:43:42.677Z",
       "updatedBy": "Aulia Zahrotunnisa",
       "ecerPoDays": 7,
       "sellRetail": true,
