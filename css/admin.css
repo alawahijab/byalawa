@@ -266,7 +266,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .field .input, .field .select, .field textarea { width: 100%; color: var(--ink); }
 .field-hint { font-size: .75rem; color: var(--ink-3); }
 .check { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font-size: .9rem; }
-.variant-row, .variant-head { display: grid; grid-template-columns: 40px 1fr 104px 86px 36px; gap: 8px; align-items: center; }
+.variant-row, .variant-head { display: grid; grid-template-columns: 46px 40px 1fr 104px 86px 36px; gap: 8px; align-items: center; }
 .variant-row { margin-bottom: 8px; }
 .variant-head { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); margin-top: 4px; }
 .swatch-pick { width: 40px; height: 40px; border-radius: 10px; border: 1px solid rgba(0,0,0,.12); box-shadow: inset 0 0 0 2px #fff; cursor: pointer; position: relative; transition: background .2s; }
@@ -592,3 +592,16 @@ select.select option { color: var(--ink); }
 .ship-rows { display: grid; gap: 8px; }
 .ship-row { display: grid; grid-template-columns: 1.2fr 1.2fr 1fr .9fr auto; gap: 8px; align-items: center; }
 @media (max-width: 700px) { .ship-row { grid-template-columns: 1fr 1fr; } }
+
+/* Foto per warna */
+.vimg { width: 46px; height: 46px; border: 1px dashed var(--line, #d9d2ca); border-radius: 8px; background: #faf8f6; padding: 0; cursor: pointer; overflow: hidden; font-size: .62rem; color: var(--ink-3); line-height: 1.1; }
+.vimg.has { border-style: solid; }
+.vimg img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.variant-row.unknown::after { grid-column: 3 / -1; }
+.vimg-pop { border: 1px solid var(--line, #e5ded6); border-radius: 10px; padding: 10px; margin: -2px 0 10px; background: #fff; box-shadow: 0 6px 20px rgba(0,0,0,.08); }
+.vimg-pop > b { font-size: .85rem; }
+.vimg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin: 8px 0; }
+.vimg-grid button { padding: 0; border: 2px solid transparent; border-radius: 8px; overflow: hidden; aspect-ratio: 1; cursor: pointer; background: none; }
+.vimg-grid button.on { border-color: #b29d8a; }
+.vimg-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vimg-act { display: flex; gap: 6px; justify-content: flex-end; }

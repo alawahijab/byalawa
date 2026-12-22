@@ -1633,6 +1633,7 @@
     if (!isNew) p.colors.forEach((c) => (c._orig = c.name)); // lacak nama asli agar rename warna tidak menghapus stok
     const variantRow = (c, i) => `
       <div class="variant-row${c._unknown ? ' unknown' : ''}" data-v="${i}">
+        <button type="button" class="vimg${c.image ? ' has' : ''}" data-vimg="${i}" title="Pilih foto untuk warna ini">${c.image ? `<img src="${esc(c.image)}" alt="" />` : '<span>+ Foto</span>'}</button>
         <label class="swatch-pick" style="background:${esc(c.hex)}" title="Klik untuk pilih warna manual"><input type="color" data-k="pick" value="${esc(c.hex)}" /></label>
         <input class="input" data-k="name" placeholder="Ketik warna: pink, sage, dusty rose…" value="${esc(c.name)}" required autocomplete="off" />
         <input class="input mono" data-k="hex" value="${esc(c.hex)}" placeholder="#hex" maxlength="7" autocomplete="off" title="Kode warna (otomatis, bisa diubah)" />
@@ -1721,9 +1722,9 @@
               ${canEditCatalog ? `<div class="bulk-stock"><span>Isi stok semua warna sekaligus</span>
                 <input class="input" type="number" min="0" id="bulkStock" placeholder="mis. 10" inputmode="numeric" />
                 <button type="button" class="btn btn-ghost btn-sm" id="bulkApply">Terapkan ke semua</button></div>` : ''}
-              <div class="variant-head"><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
+              <div class="variant-head"><span>Foto</span><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
               <div id="variants"></div>
-              <span class="field-hint">Ketik nama warna (Indonesia / Inggris, mis. <i>pink, coklat susu, dusty rose, sage, navy</i>) atau kode <i>#f4a6b8</i>, kotak warna otomatis menyesuaikan. Klik kotak warna untuk memilih manual.</span>
+              <span class="field-hint">Ketik nama warna (Indonesia / Inggris, mis. <i>pink, coklat susu, dusty rose, sage, navy</i>) atau kode <i>#f4a6b8</i>, kotak warna otomatis menyesuaikan. Klik kotak warna untuk memilih manual. Klik <b>+ Foto</b> untuk memilih foto warna itu: di website, saat pembeli memilih warna, gambar langsung pindah ke foto tersebut.</span>
               <div class="variant-add"><button type="button" class="btn btn-ghost btn-sm" id="addVariant">+ Tambah warna</button><button type="button" class="btn btn-ghost btn-sm" id="addPalette">+ Pilih dari palet warna</button></div>
               ${!isNew ? '<span class="field-hint">Stok warna yang sudah ada diubah lewat menu Inventori agar tercatat di riwayat mutasi.</span>' : ''}
             </div>
@@ -1808,6 +1809,25 @@
       const row = e.target.closest('[data-v]'); e.target.value = p.colors[+row.dataset.v].hex;
     });
     vbox.addEventListener('click', (e) => {
+      const vb = e.target.closest('[data-vimg]');
+      if (vb) {
+        if (!canEditCatalog) return;
+        const c = p.colors[+vb.dataset.vimg];
+        const imgs = media.filter((m) => m.t === 'img' && m.src && !m.busy);
+        $$('.vimg-pop', dlg).forEach((x) => x.remove());
+        const pop = document.createElement('div'); pop.className = 'vimg-pop';
+        pop.innerHTML = `<b>Foto untuk warna ${esc(c.name || 'ini')}</b>
+          ${imgs.length ? `<div class="vimg-grid">${imgs.map((m) => `<button type="button" data-src="${esc(m.src)}" class="${c.image === m.src ? 'on' : ''}"><img src="${esc(m.src)}" alt="" /></button>`).join('')}</div>`
+            : '<p class="muted">Belum ada foto produk. Tambahkan dulu lewat <b>+ Foto</b> di bagian "Foto &amp; video produk".</p>'}
+          <div class="vimg-act">${c.image ? '<button type="button" class="btn btn-ghost btn-sm" data-src="">Tanpa foto</button>' : ''}<button type="button" class="btn btn-ghost btn-sm" data-x>Tutup</button></div>`;
+        vb.closest('.variant-row').after(pop);
+        pop.onclick = (ev) => {
+          const t = ev.target.closest('button'); if (!t) return;
+          if (t.dataset.src != null) { c.image = t.dataset.src; drawVariants(); }
+          else pop.remove();
+        };
+        return;
+      }
       const d = e.target.closest('[data-del]'); if (!d) return;
       if (p.colors.length === 1) return toast('Minimal 1 warna', 'error');
       p.colors.splice(+d.dataset.del, 1); drawVariants();
@@ -1872,7 +1892,7 @@
       if (b.dataset.mcover != null) cover = media[i].src;
       if (b.dataset.mleft != null && i > 0) [media[i - 1], media[i]] = [media[i], media[i - 1]];
       if (b.dataset.mright != null && i < media.length - 1) [media[i + 1], media[i]] = [media[i], media[i + 1]];
-      if (b.dataset.mdel != null) media.splice(i, 1);
+      if (b.dataset.mdel != null) { const gone = media.splice(i, 1)[0]; p.colors.forEach((c) => { if (c.image === gone.src) c.image = ''; }); drawVariants(); }
       drawMedia();
     });
     drawMedia();
