@@ -2594,10 +2594,13 @@
           </div>
         </section>
         <section class="set-section">
-          <div class="set-intro"><h3>Kontak & operasional</h3><p>Tampil di bagian bawah (footer) website.</p></div>
+          <div class="set-intro"><h3>Kontak & sosial media</h3><p>Tampil di bagian bawah (footer) website. Kosongkan yang tidak dipakai.</p></div>
           <div class="set-fields form-grid">
             <label class="field">Kota<input class="input" name="city" value="${esc(s.city)}" /></label>
             <label class="field">Instagram (tanpa @)<input class="input" name="instagram" value="${esc(s.instagram)}" /></label>
+            <label class="field">Link Shopee<input class="input" name="shopee" type="url" placeholder="https://shopee.co.id/namatoko" value="${esc(s.shopee || '')}" /></label>
+            <label class="field">TikTok (tanpa @)<input class="input" name="tiktok" value="${esc(s.tiktok || '')}" /></label>
+            <label class="field">Link Tokopedia<input class="input" name="tokopedia" type="url" placeholder="https://tokopedia.com/namatoko" value="${esc(s.tokopedia || '')}" /></label>
             <label class="field full">Jam operasional<input class="input" name="hours" value="${esc(s.hours)}" /></label>
           </div>
         </section>
@@ -2729,6 +2732,7 @@
       if (isOwner) $('#storeForm').onsubmit = (e) => {
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.target));
+        ['instagram', 'tiktok'].forEach((k) => { if (k in d) d[k] = d[k].trim().replace(/^@/, ''); }); ['shopee', 'tokopedia'].forEach((k) => { if (k in d) d[k] = d[k].trim(); });
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
         if ('orderApi' in d) {
           s.orderApi = d.orderApi.trim(); s.orderKey = d.orderKey.trim();
