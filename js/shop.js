@@ -207,7 +207,11 @@
   /* Mitra terdaftar (disimpan di perangkat setelah isi form kemitraan) */
   const member = () => { try { return JSON.parse(localStorage.getItem('alawa_member') || 'null'); } catch (e) { return null; } };
   const needsMember = (p, m) => m !== 'ecer';
-  const locked = (p, m) => needsMember(p, m) && !member();
+  const memberTypes = (mb) => mb ? (mb.types || (mb.type ? [mb.type] : [])) : [];
+  const isMemberOf = (m) => memberTypes(member()).includes(REG_TYPE[m]);
+  const saveMember = (data, type) => { const old = member() || {}; const types = [...new Set([...memberTypes(old), type].filter(Boolean))];
+    localStorage.setItem('alawa_member', JSON.stringify({ ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types })); };
+  const locked = (p, m) => needsMember(p, m) && !isMemberOf(m);
   function syncRegBrand() { const f = $('#resellerForm'), pl = f.type.value === 'Private Label'; $('#regBrandBox').hidden = !pl; f.store.required = pl; if (!pl) f.store.value = ''; }
   const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
   function goRegister(m) {
@@ -259,7 +263,7 @@
     $('#pdTiers').innerHTML = false ? `
       <div class="row"><span>Harga ecer</span><b>${rupiah(p.price)} / pcs</b></div>
       <div class="row"><span>Harga reseller<br><small>min. ${resellerMin(p)} pcs, boleh campur warna</small></span><b>${rupiah(p.resellerPrice)} / pcs</b></div>
-      <small>${member() ? 'Harga reseller otomatis dipakai di keranjang saat jumlahnya cukup.' : '🔒 Harga reseller khusus mitra terdaftar — daftar reseller dulu (gratis).'}</small>` : '';
+      <small>${isMemberOf('alawa') ? 'Harga reseller otomatis dipakai di keranjang saat jumlahnya cukup.' : '🔒 Harga reseller khusus mitra terdaftar — daftar reseller dulu (gratis).'}</small>` : '';
 
     $('#pdDesc').textContent = p.description || '';
     $('#pdMaterial').textContent = p.material || '-';
@@ -329,7 +333,7 @@
     $('#pdPrice').innerHTML = retail ? rupiah(p.price) : `${rupiah(unitPrice(p, m))} <small>/ pcs</small>`;
     $('#pdTiers').hidden = true;
     const mb = member();
-    $('#pdBrandBox').hidden = !needBrand(m) || !mb;
+    $('#pdBrandBox').hidden = !needBrand(m) || !isMemberOf(m);
     $('#pdBrandLabel').textContent = 'Nama brand kamu (untuk label)';
     if (needBrand(m) && mb && !$('#pdBrand').value) $('#pdBrand').value = mb.store || '';
     const mn = modeMin(p, m);
@@ -339,6 +343,7 @@
       : m === 'nl' ? `📦 <b>Non label</b> (tanpa merek). Minimal <b>${mn} pcs</b> (boleh campur warna).`
       : mn > 1 ? `📦 ${m === 'alawa' ? 'Harga reseller ALAWA, ' : ''}minimal beli <b>${mn} pcs</b> (boleh campur warna).` : '';
     if (po) $('#pdMinOrder').innerHTML += `${$('#pdMinOrder').innerHTML ? '<br>' : ''}⏳ <b>PO ${po} hari</b>: pesanan disiapkan sekitar ${po} hari setelah pembayaran.`;
+    $('#pdMinOrder').hidden = !$('#pdMinOrder').innerHTML.trim();
     if (current.sel) renderPick();
   }
 
@@ -711,7 +716,7 @@
     }
     const wa = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
     if (waTab) waTab.location.href = wa; else if (wa) window.open(wa, '_blank');
-    localStorage.setItem('alawa_member', JSON.stringify({ name: f.name, phone: f.phone, store: f.store || '', type: f.type }));
+    saveMember({ name: f.name, phone: f.phone, store: f.store || '' }, f.type);
     form.reset(); syncRegBrand();
     renderCart(); if (current.product) renderMode();
     showThanks({ title: 'Pendaftaran terkirim!',
@@ -940,7 +945,7 @@
       e.preventDefault();
       const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, ''), brand = f.brand.hidden ? '' : f.brand.value.trim(), name = f.name.hidden ? '' : f.name.value.trim();
       if (phone.length < 9) return toast('Nomor WhatsApp belum benar');
-      localStorage.setItem('alawa_member', JSON.stringify({ name, phone, store: brand, type: REG_TYPE[current.mode] || '' }));
+      saveMember({ name, phone, store: brand }, REG_TYPE[current.mode] || '');
       f.hidden = true; f.reset();
       $('#pdBrand').value = brand;
       toast('Berhasil masuk. Silakan pilih warna & jumlah');
