@@ -609,3 +609,5 @@ select:invalid { color: var(--ink-2); }
 .ship-ins input { accent-color: #b29d8a; }
 .pay-tile.on { border-color: #b29d8a; box-shadow: 0 0 0 1px #b29d8a; }
 .pay-pop-head.left .pay-pop-x { color: #b29d8a; }
+.pd-who { margin: 10px 0 0; font-size: .86rem; color: var(--ink-2); }
+.pd-who .link-btn { margin-left: 6px; text-decoration: underline; }

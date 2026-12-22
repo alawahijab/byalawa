@@ -396,6 +396,9 @@
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
     $('#addToCart').innerHTML = CART_ICO; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
     $('#buyNow').hidden = false; $('#pdHaveAcc').hidden = true; if (!locked(p, m)) $('#pdLogin').hidden = true;
+    { const mb = member(), on = needsMember(p, m) && isMemberOf(m);
+      $('#pdWho').hidden = !on;
+      if (on) $('#pdWho').innerHTML = `✓ Masuk sebagai ${esc(REG_TYPE[m])}${mb.store && m === 'pl' ? ' · ' + esc(mb.store) : ''}${mb.name ? ' · ' + esc(mb.name) : ''} · ${esc(mb.phone || '')} <button type="button" class="link-btn" id="pdLogout">Keluar</button>`; }
     if (needBrand(m) && !locked(p, m) && !$('#pdBrand').value.trim()) {
       $('#addToCart').disabled = $('#buyNow').disabled = true;
       $('#pdPickSum').innerHTML += ` · <span class="short">isi ${m === 'pl' ? 'nama brand' : 'nama kamu / toko'} dulu</span>`;
@@ -929,6 +932,11 @@
     });
     $('#trackForm').addEventListener('submit', (e) => { e.preventDefault(); track(e.target.code.value.trim(), e.target.phone.value.trim()); });
     $('#resellerForm').addEventListener('submit', resellerSubmit);
+    document.addEventListener('click', (e) => { if (!e.target.closest('#pdLogout')) return;
+      const mb = member(), t = REG_TYPE[current.mode]; if (!mb) return;
+      const types = memberTypes(mb).filter((x) => x !== t);
+      if (types.length) localStorage.setItem('alawa_member', JSON.stringify({ ...mb, type: undefined, types })); else localStorage.removeItem('alawa_member');
+      current.sel = {}; $('#pdBrand').value = ''; toast(`Keluar dari ${t}`); renderMode(); renderProductColor(); });
     $('#checkoutForm').addEventListener('input', (e) => {
       if (e.target.name === 'city') $('#addrCount').textContent = `${e.target.value.length} / 250`;
       if (e.target.name === 'city' || e.target.name === 'area') renderShip();
