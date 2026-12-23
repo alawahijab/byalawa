@@ -1768,7 +1768,6 @@
                 <button type="button" class="btn btn-ghost btn-sm" id="bulkApply">Terapkan ke semua</button></div>` : ''}
               <div class="variant-head"><span>Foto</span><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
               <div id="variants"></div>
-              <span class="field-hint">Ketik nama warna (Indonesia / Inggris, mis. <i>pink, coklat susu, dusty rose, sage, navy</i>) atau kode <i>#f4a6b8</i>, kotak warna otomatis menyesuaikan. Klik kotak warna untuk memilih manual. Klik <b>+ Foto</b> untuk memilih foto warna itu: di website, saat pembeli memilih warna, gambar langsung pindah ke foto tersebut.</span>
               <div class="variant-add"><button type="button" class="btn btn-ghost btn-sm" id="addVariant">+ Tambah warna</button><label class="btn btn-ghost btn-sm" title="Pilih banyak foto sekaligus: 1 foto = 1 warna">+ Banyak foto warna<input type="file" accept="image/*" multiple hidden id="addColorPhotos" /></label><button type="button" class="btn btn-ghost btn-sm" id="importColors">+ Import nama &amp; kode warna</button><button type="button" class="btn btn-ghost btn-sm" id="addPalette">+ Pilih dari palet warna</button></div>
               <span class="field-hint" id="colorPhotoHint"></span>
             </div>
