@@ -1926,7 +1926,7 @@
     $('#importColors', dlg).onclick = () => {
       const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
       wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:560px"><div class="modal-head"><h3>Import nama &amp; kode warna</h3></div>
-        <div class="modal-body"><p class="field-hint" style="margin:0 0 8px">Satu warna per baris: <b>nama</b> lalu <b>kode warna</b> (boleh dipisah spasi, koma, titik koma, atau tempel langsung dari Excel). Kode boleh dikosongkan, nanti diisi otomatis dari nama.</p>
+        <div class="modal-body"><p class="field-hint" style="margin:0 0 8px">Satu warna per baris: <b>nama</b> lalu <b>kode warna</b> (boleh dipisah spasi, koma, titik koma, atau tempel langsung dari Excel). Kode boleh dikosongkan, nanti diisi otomatis dari nama. Nama yang <b>sudah ada</b> di daftar warna (mis. dari foto) akan <b>diperbarui kodenya</b>, tidak ditambah dobel.</p>
           <textarea class="input mono" id="impText" rows="10" placeholder="Navy #323a51&#10;Dusty Rose, #c9a0a0&#10;Sage&#9;#9caf88&#10;Mocca"></textarea>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm">Ambil dari file (.csv / .txt)<input type="file" accept=".csv,.txt,text/csv,text/plain" hidden id="impFile" /></label><span class="field-hint" id="impInfo"></span></div></div>
         <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Tambahkan</button></div></div>`;
@@ -1940,7 +1940,7 @@
         name = name.replace(/\b\w/g, (x) => x.toUpperCase());
         let hex = m ? '#' + m[1].toLowerCase() : AlawaColors.resolve(name) || '';
         if (hex.length === 4) hex = '#' + [...hex.slice(1)].map((x) => x + x).join('');
-        return { name, hex: hex || '#cccccc' };
+        return { name, hex: hex || '#cccccc', code: !!m };
       }).filter(Boolean);
       const upd = () => { const n = parse().length; info.textContent = n ? `${n} warna siap ditambahkan` : ''; };
       ta.addEventListener('input', upd);
@@ -1950,11 +1950,21 @@
         if (!e.target.closest('[data-ok]')) return;
         const list = parse(); if (!list.length) return ta.focus();
         p.colors = p.colors.filter((c) => c._orig || c.name.trim() || c.image);
-        let add = 0, skip = 0;
-        list.forEach((x) => { if (p.colors.some((c) => c.name.trim().toLowerCase() === x.name.toLowerCase())) { skip++; return; } p.colors.push({ name: x.name, hex: x.hex, stock: 0, _manual: true }); add++; });
+        let add = 0, upd = 0;
+        const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+          for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+        const key = (t) => t.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const used = new Set();
+        list.forEach((x) => {
+          // cocokkan dengan baris yang sudah ada (mis. hasil baca foto); ejaan sedikit beda tetap dianggap sama
+          const k = key(x.name); let hit = null, bd = 9;
+          p.colors.forEach((c) => { if (used.has(c) || !c.name.trim()) return; const d = lev(key(c.name), k); if (d <= Math.floor(k.length / 5) && d < bd) { bd = d; hit = c; } });
+          if (hit) { used.add(hit); hit.name = x.name; if (x.code) { hit.hex = x.hex; hit._manual = true; hit._unknown = false; } upd++; return; }
+          p.colors.push({ name: x.name, hex: x.hex, stock: 0, _manual: !!x.code }); add++;
+        });
         if (!p.colors.length) p.colors.push({ name: '', hex: '#cccccc', stock: 0 });
         drawVariants(); wrap.remove();
-        toast(`${add} warna ditambahkan${skip ? ` · ${skip} sudah ada, dilewati` : ''}`);
+        toast([upd && `${upd} warna yang sudah ada diperbarui kodenya`, add && `${add} warna baru ditambahkan`].filter(Boolean).join(' · ') || 'Tidak ada perubahan');
       };
       setTimeout(() => ta.focus(), 50);
     };
