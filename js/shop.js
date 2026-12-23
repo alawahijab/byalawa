@@ -142,7 +142,7 @@
     let list = catalog.products.filter((p) => {
       if (state.category !== 'Semua' && p.category !== state.category) return false;
       if (state.color && !p.colors.some((c) => c.name === state.color)) return false;
-      if (state.onlyAvailable && totalStock(p) <= 0) return false;
+      if (state.onlyAvailable && !p.stockOff && totalStock(p) <= 0) return false;
       if (state.best && !p.featured) return false;
       if (q) {
         const hay = [p.name, p.category, p.material, p.sku, ...p.colors.map((c) => c.name)].join(' ').toLowerCase();
@@ -173,7 +173,7 @@
       : 'Koleksi baru segera hadir. Hubungi kami lewat WhatsApp untuk info produk terbaru.';
     $('#productGrid').innerHTML = list.map((p) => {
       const color = state.color && p.colors.some((c) => c.name === state.color) ? state.color : p.colors[0]?.name;
-      const st = status(totalStock(p), p.minStock);
+      const st = p.stockOff ? { key: 'ok', label: 'Cek stok via WA' } : status(totalStock(p), p.minStock);
       return `
       <article class="card-product" data-id="${p.id}" data-color="${esc(color)}" tabindex="0">
         <div class="card-media">
@@ -189,7 +189,7 @@
           <span class="badge ${st.key} card-status">${st.label}</span>
           ${cardPrice(p)}
           <div class="card-foot">
-            <div class="swatches">${p.colors.slice(0, 6).map((c) => `<span class="swatch ${c.stock <= 0 ? 'soldout' : ''}" style="background:${esc(c.hex)}" title="${esc(c.name)}${c.stock <= 0 ? ' (habis)' : ''}"></span>`).join('')}${p.colors.length > 6 ? `<span class="swatch-more">+${p.colors.length - 6} warna</span>` : ''}</div>
+            <div class="swatches">${p.colors.slice(0, 6).map((c) => `<span class="swatch ${c.stock <= 0 && !p.stockOff ? 'soldout' : ''}" style="background:${esc(c.hex)}" title="${esc(c.name)}${c.stock <= 0 && !p.stockOff ? ' (habis)' : ''}"></span>`).join('')}${p.colors.length > 6 ? `<span class="swatch-more">+${p.colors.length - 6} warna</span>` : ''}</div>
           </div>
         </div>
       </article>`;
@@ -236,6 +236,7 @@
   const modeQty = (id, m) => cart.filter((x) => x.id === id && modeOf(x) === m).reduce((s, x) => s + x.qty, 0);
   const modeMin = (p, m) => m === 'pl' ? Math.max(1, p.plMin || 1) : m === 'nl' ? Math.max(1, p.nonLabelMin || 1) : m === 'alawa' ? resellerMin(p) : minOrd(p);
   const unitPrice = (p, m = 'ecer') => m === 'pl' ? p.plPrice : m === 'nl' ? p.nonLabelPrice : m === 'alawa' ? (p.resellerPrice || p.price) : p.price;
+  const free = (p, m) => poOf(p, m) || !!p.stockOff; // PO / stok dikonfirmasi via WA: boleh dipesan tanpa batas stok
   const poOf = (p, m) => { const k = { ecer: 'ecerPo', alawa: 'alawaPo', pl: 'plPo', nl: 'nlPo' }[m] || 'ecerPo'; return p[k] ? Math.max(1, p[k + 'Days'] || 1) : 0; };
   const itemName = (p, m, brand) => p.name + (m !== 'ecer' ? ` (${MODE_LABEL[m]})` : '') + (brand ? ` · Brand: ${brand}` : '') + (poOf(p, m) ? ` · PO ${poOf(p, m)} hari` : '');
   function cardPrice(p) {
@@ -273,7 +274,7 @@
     $('#pdSku').textContent = p.sku || '-';
     // Shopee-style: spesifikasi & deskripsi lengkap di bawah foto
     const spec = [['Kategori', p.category], ['Bahan', p.material], ['Ukuran', p.size], ['SKU', p.sku], ['Pilihan warna', `${p.colors.length} warna`],
-      ['Stok', `${p.colors.reduce((a, c) => a + Math.max(0, c.stock), 0)} pcs`]].filter(([, v]) => v);
+      ['Stok', p.stockOff ? 'Konfirmasi lewat WhatsApp' : `${p.colors.reduce((a, c) => a + Math.max(0, c.stock), 0)} pcs`]].filter(([, v]) => v);
     $('#pdSpec').innerHTML = spec.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
     $('#pdLongDesc').textContent = p.description || 'Belum ada deskripsi.';
     renderMode();
@@ -357,10 +358,11 @@
     $('#pdColorName').textContent = c ? color : '';
     $('#pdStock').hidden = !c && !po;
     if (c) { const st = status(c.stock, p.minStock); $('#pdStock').className = 'badge ' + st.key; $('#pdStock').textContent = st.key === 'out' ? 'Habis' : st.key === 'low' ? `Sisa ${c.stock} pcs` : `Stok ${c.stock} pcs`; }
+    if (c && p.stockOff) { $('#pdStock').className = 'badge ok'; $('#pdStock').textContent = 'Stok dikonfirmasi via WA'; }
     if (po) { $('#pdStock').className = 'badge low'; $('#pdStock').textContent = `PO ${po} hari`; }
     $('#pdStockQty').textContent = c && po ? `Stok ${Math.max(0, c.stock)} pcs` : '';
     $('#pdSwatches').innerHTML = p.colors.map((x) =>
-      `<button type="button" class="vchip ${current.sel[x.name] ? 'picked' : ''} ${x.name === color ? 'active' : ''} ${x.stock <= 0 && !po ? 'soldout' : ''}" title="${esc(x.name)}${x.stock <= 0 && !po ? ' (habis)' : ''}" aria-pressed="${!!current.sel[x.name]}" data-pick="${esc(x.name)}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" />` : `<i style="background:${esc(x.hex)}"></i>`}<span>${esc(x.name)}</span></button>`
+      `<button type="button" class="vchip ${current.sel[x.name] ? 'picked' : ''} ${x.name === color ? 'active' : ''} ${x.stock <= 0 && !free(p, current.mode || 'ecer') ? 'soldout' : ''}" title="${esc(x.name)}${x.stock <= 0 && !free(p, current.mode || 'ecer') ? ' (habis)' : ''}" aria-pressed="${!!current.sel[x.name]}" data-pick="${esc(x.name)}">${x.image ? `<img src="${esc(x.image)}" alt="" loading="lazy" />` : `<i style="background:${esc(x.hex)}"></i>`}<span>${esc(x.name)}</span></button>`
     ).join('');
     renderPick();
     // Non label (tanpa merek): harga khusus & minimal beli -> tanya lewat WhatsApp admin
@@ -383,12 +385,12 @@
 
   /* Warna yang dipilih pembeli: boleh banyak warna, jumlah per warna bebas; total harus memenuhi minimal */
   const pickTotal = () => Object.values(current.sel).reduce((a, b) => a + b, 0);
-  const pickMax = (p, c) => (poOf(p, current.mode || 'ecer') ? 9999 : c.stock);
+  const pickMax = (p, c) => (free(p, current.mode || 'ecer') ? 9999 : c.stock);
   const CART_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M13 9v4M11 11h4"/></svg>';
   function renderPick() {
     const p = current.product, m = current.mode || 'ecer', names = Object.keys(current.sel);
     $('#pdPick').innerHTML = names.map((n) => { const c = p.colors.find((x) => x.name === n) || {}; return `<div class="pick-row">
-        <i style="background:${esc(c.hex)}"></i><span>${esc(n)}<small>${poOf(p, m) ? 'PO' : `stok ${c.stock}`}</small></span>
+        <i style="background:${esc(c.hex)}"></i><span>${esc(n)}<small>${poOf(p, m) ? 'PO' : p.stockOff ? 'cek stok WA' : `stok ${c.stock}`}</small></span>
         <div class="qty"><button type="button" data-pdec="${esc(n)}" aria-label="Kurangi">−</button><input type="number" min="1" inputmode="numeric" data-pq="${esc(n)}" value="${current.sel[n]}" aria-label="Jumlah ${esc(n)}" /><button type="button" data-pinc="${esc(n)}" aria-label="Tambah" ${current.sel[n] >= pickMax(p, c) ? 'disabled' : ''}>+</button></div>
         <button type="button" class="link-btn" data-prm="${esc(n)}" aria-label="Hapus ${esc(n)}">×</button></div>`; }).join('');
     const total = pickTotal(), mn = modeMin(p, m), already = modeQty(p.id, m), need = Math.max(0, mn - already);
@@ -430,7 +432,7 @@
       const c = p.colors.find((x) => x.name === color); let qty = current.sel[color];
       const existing = cart.find((x) => x.id === p.id && x.color === color && modeOf(x) === mode && (x.brand || '') === brand);
       const already = existing ? existing.qty : 0;
-      if (!poOf(p, mode) && already + qty > c.stock) { qty = c.stock - already; cut = true; }
+      if (!free(p, mode) && already + qty > c.stock) { qty = c.stock - already; cut = true; }
       if (qty <= 0) return;
       added += qty;
       if (existing) existing.qty += qty; else cart.push({ id: p.id, color, qty, mode, ...(brand ? { brand } : {}) });
@@ -463,7 +465,7 @@
           <div class="qty">
             <button data-dec="${i}">−</button>
             <input value="${it.qty}" readonly />
-            <button data-inc="${i}" ${it.qty >= c.stock && !poOf(p, m) ? 'disabled' : ''}>+</button>
+            <button data-inc="${i}" ${it.qty >= c.stock && !free(p, m) ? 'disabled' : ''}>+</button>
           </div>
         </div>
         <div style="text-align:right">
@@ -870,7 +872,7 @@
         const n = sw.dataset.pick, p = current.product, c = p.colors.find((x) => x.name === n);
         if (locked(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return; }
         if (current.sel[n] && current.color === n) delete current.sel[n];
-        else if (!current.sel[n]) { if (c.stock <= 0 && !poOf(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return toast(`Warna ${n} sedang habis`); } current.sel[n] = 1; }
+        else if (!current.sel[n]) { if (c.stock <= 0 && !free(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return toast(`Warna ${n} sedang habis`); } current.sel[n] = 1; }
         current.color = n; renderProductColor(); return;
       }
       const inc = e.target.closest('[data-pinc]'), dec = e.target.closest('[data-pdec]'), rm = e.target.closest('[data-prm]');
@@ -922,7 +924,7 @@
       if (e.target.closest('[data-ship-more]')) { co.more = !co.more; drawShipPop(); return; }
       if (e.target.closest('[data-ship-ok]')) { co.ship = co.shipPick; co.ins = co.insPick; $('#shipPop').hidden = true; renderShip(); return; }
       const inc = e.target.closest('[data-inc]'), dec = e.target.closest('[data-dec]'), rm = e.target.closest('[data-remove]');
-      if (inc) { const it = cart[inc.dataset.inc]; const { p, c } = findVariant(it); if (it.qty < c.stock || poOf(p, modeOf(it))) it.qty++; saveCart(); }
+      if (inc) { const it = cart[inc.dataset.inc]; const { p, c } = findVariant(it); if (it.qty < c.stock || free(p, modeOf(it))) it.qty++; saveCart(); }
       if (dec) { const it = cart[dec.dataset.dec]; it.qty--; if (it.qty <= 0) cart.splice(dec.dataset.dec, 1); saveCart(); }
       if (rm) { cart.splice(rm.dataset.remove, 1); saveCart(); }
     });

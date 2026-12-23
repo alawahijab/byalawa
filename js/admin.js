@@ -79,7 +79,7 @@
   const isSale = (o) => o.status !== 'Batal' && o.status !== 'Pending';
   const isPaid = (o) => o.payment === 'Lunas' && o.status !== 'Batal';
   const stockCats = () => new Set(D().expenseCategories.filter((c) => c.stock).map((c) => c.name));
-  const lowMin = (p) => (p.minStock ?? D().settings.lowStockDefault ?? 5);
+  const lowMin = (p) => (p.stockOff ? -1e9 : p.minStock ?? D().settings.lowStockDefault ?? 5); // stok dimatikan: tidak masuk peringatan stok menipis
   const monthKey = (iso) => iso.slice(0, 7);
   const monthLabel = (key, full) => { const [y, m] = key.split('-'); return (full ? MONTHS_FULL : MONTHS)[+m - 1] + (full ? ' ' + y : ''); };
 
@@ -134,6 +134,49 @@
   /* ---------- Palet dari foto: baca tulisan nama warna (OCR) + ambil warna kain di sekitarnya ---------- */
   const curPalette = () => AlawaColors.PALETTE; // hanya untuk membetulkan salah baca nama
   const usePalette = (pal) => pal.forEach(([n, h]) => { AlawaColors.DICT[n.toLowerCase()] = h; });
+  /* Foto 1 warna: baca tulisan nama warna di foto (kalau ada) + ambil warna kain di tengah foto */
+  async function nameFromPhoto(file, getWorker) {
+    const url = URL.createObjectURL(file), im = new Image();
+    try { await new Promise((ok, no) => { im.onload = ok; im.onerror = no; im.src = url; }); } catch { URL.revokeObjectURL(url); return {}; }
+    const sc = Math.min(2, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+    const W = Math.round(im.naturalWidth * sc), H = Math.round(im.naturalHeight * sc);
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const g = cv.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, W, H); URL.revokeObjectURL(url);
+    // warna kain: warna paling sering di tengah foto (kotak 50%)
+    const px = g.getImageData(Math.round(W * .25), Math.round(H * .25), Math.round(W * .5), Math.round(H * .5)).data;
+    const bk = new Map();
+    for (let i = 0; i < px.length; i += 16) { const k = (px[i] >> 4) << 8 | (px[i + 1] >> 4) << 4 | (px[i + 2] >> 4); const b = bk.get(k) || [0, 0, 0, 0]; b[0]++; b[1] += px[i]; b[2] += px[i + 1]; b[3] += px[i + 2]; bk.set(k, b); }
+    let top = [0, 128, 128, 128]; bk.forEach((b) => { if (b[0] > top[0]) top = b; });
+    const hx = (v) => Math.round(v / top[0]).toString(16).padStart(2, '0');
+    const fabric = '#' + hx(top[1]) + hx(top[2]) + hx(top[3]);
+    // tulisan: baca semua kata, cocokkan dengan nama warna yang dikenal
+    let name = '';
+    try {
+      const worker = await getWorker();
+      const known = [...new Set(AlawaColors.PALETTE.map(([n]) => n))];
+      const lev = (a, b) => { const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+        for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return d[a.length][b.length]; };
+      const JUNK = /^(alawa|hijab|modest|wear|premium|voal|voile|pashmina|segiempat|segitiga|bergo|instan|ceruty|katun|cotton|jersey|size|color|colour|warna|new|sale|ready|stock|stok|by|the|and)$/i;
+      let words = [];
+      for (const inv of [false, true]) {
+        if (inv) { const d = g.getImageData(0, 0, W, H); for (let i = 0; i < d.data.length; i += 4) { d.data[i] = 255 - d.data[i]; d.data[i + 1] = 255 - d.data[i + 1]; d.data[i + 2] = 255 - d.data[i + 2]; } g.putImageData(d, 0, 0); }
+        const { data } = await worker.recognize(cv);
+        const ws = (data.words || []).map((w) => ({ t: (w.text || '').replace(/[^A-Za-z]/g, ''), c: w.confidence, h: w.bbox.y1 - w.bbox.y0, line: w.line }))
+          .filter((w) => w.t.length >= 3 && w.c >= 50 && !JUNK.test(w.t));
+        words = words.concat(ws);
+        // 1) kata / 2 kata berurutan yang mirip nama warna di kamus
+        let best = null, bd = 9;
+        const tryName = (t) => known.forEach((k) => { const d = lev(t.toLowerCase(), k.toLowerCase()); if (d <= Math.max(0, Math.floor(k.length / 5)) && d < bd) { bd = d; best = k; } });
+        ws.forEach((w, i) => { if (ws[i + 1] && ws[i + 1].line === w.line) tryName(w.t + ' ' + ws[i + 1].t); });
+        if (!best) ws.forEach((w) => tryName(w.t));
+        if (best) { name = best; break; }
+      }
+      // 2) tidak ada di kamus: ambil tulisan paling besar yang terbaca yakin (nama buatan supplier)
+      if (!name) { const w = words.filter((x) => x.c >= 75 && x.t.length >= 4).sort((a, b) => b.h - a.h)[0]; if (w) name = w.t[0].toUpperCase() + w.t.slice(1).toLowerCase(); }
+    } catch (err) { console.warn('baca nama warna gagal', err); }
+    return { name, hex: (name && AlawaColors.resolve(name)) || fabric };
+  }
+
   async function paletteFromPhoto(file, onStep) {
     const T0 = Date.now();
     onStep('Memuat foto…');
@@ -1532,7 +1575,7 @@
             <td class="num">${p.sellAlawa !== false && p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1}</small>` : '<span class="muted">-</span>'}</td>
             <td><div class="dots" title="${esc(p.colors.map((c) => `${c.name}: ${c.stock}`).join(', '))}">${p.colors.slice(0, 5).map((c) => `<span class="dot" style="background:${esc(c.hex)}"></span>`).join('')}${p.colors.length > 5 ? `<span class="dot-more">+${p.colors.length - 5}</span>` : ''}</div><small class="muted">${p.colors.length} warna</small></td>
             <td class="num">${t}</td>
-            <td>${stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
+            <td>${p.stockOff ? '<span class="badge ok">Cek stok via WA</span>' : stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
             <td class="actions num"><div class="row-actions">
               <button class="row-ico" data-action="editProduct" data-id="${p.id}" title="${canEditCatalog ? 'Edit' : 'Lihat'}" aria-label="${canEditCatalog ? 'Edit' : 'Lihat'} ${esc(p.name)}">${canEditCatalog ? ICO_EDIT : ICO_VIEW}</button>
               ${canDelete ? `<button class="row-ico danger" data-action="deleteProduct" data-id="${p.id}" title="Hapus" aria-label="Hapus ${esc(p.name)}">${ICO_DEL}</button>` : ''}
@@ -1633,7 +1676,7 @@
     if (!isNew) p.colors.forEach((c) => (c._orig = c.name)); // lacak nama asli agar rename warna tidak menghapus stok
     const variantRow = (c, i) => `
       <div class="variant-row${c._unknown ? ' unknown' : ''}" data-v="${i}">
-        <button type="button" class="vimg${c.image ? ' has' : ''}" data-vimg="${i}" title="Pilih foto untuk warna ini">${c.image ? `<img src="${esc(c.image)}" alt="" />` : '<span>+ Foto</span>'}</button>
+        <button type="button" class="vimg${c.image ? ' has' : ''}" data-vimg="${i}" title="Pilih foto untuk warna ini">${c._busy ? '<span>Membaca…</span>' : c.image ? `<img src="${esc(c.image)}" alt="" />` : '<span>+ Foto</span>'}</button>
         <label class="swatch-pick" style="background:${esc(c.hex)}" title="Klik untuk pilih warna manual"><input type="color" data-k="pick" value="${esc(c.hex)}" /></label>
         <input class="input" data-k="name" placeholder="Ketik warna: pink, sage, dusty rose…" value="${esc(c.name)}" required autocomplete="off" />
         <input class="input mono" data-k="hex" value="${esc(c.hex)}" placeholder="#hex" maxlength="7" autocomplete="off" title="Kode warna (otomatis, bisa diubah)" />
@@ -1718,14 +1761,16 @@
               </div>
               <span class="field-hint">Boleh banyak foto &amp; video. Klik <b>☆</b> untuk memilih <b>foto sampul</b> yang tampil di katalog; foto &amp; video lain muncul saat produk diklik. Urutan bisa digeser dengan ‹ ›. Video maks. 25 MB.</span>
             </div>
-            <div class="field full">Varian warna & stok awal
+            <div class="field full${p.stockOff ? ' no-stock' : ''}" id="varBox">Varian warna & stok awal
+              <label class="check stock-tgl"><input type="checkbox" id="stockOn" ${p.stockOff ? '' : 'checked'} ${canEditCatalog ? '' : 'disabled'} /> <span><b>Isi stok</b> <small class="muted">· matikan bila stok tiap warna dikonfirmasi dulu lewat WhatsApp</small></span></label>
               ${canEditCatalog ? `<div class="bulk-stock"><span>Isi stok semua warna sekaligus</span>
                 <input class="input" type="number" min="0" id="bulkStock" placeholder="mis. 10" inputmode="numeric" />
                 <button type="button" class="btn btn-ghost btn-sm" id="bulkApply">Terapkan ke semua</button></div>` : ''}
               <div class="variant-head"><span>Foto</span><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
               <div id="variants"></div>
               <span class="field-hint">Ketik nama warna (Indonesia / Inggris, mis. <i>pink, coklat susu, dusty rose, sage, navy</i>) atau kode <i>#f4a6b8</i>, kotak warna otomatis menyesuaikan. Klik kotak warna untuk memilih manual. Klik <b>+ Foto</b> untuk memilih foto warna itu: di website, saat pembeli memilih warna, gambar langsung pindah ke foto tersebut.</span>
-              <div class="variant-add"><button type="button" class="btn btn-ghost btn-sm" id="addVariant">+ Tambah warna</button><button type="button" class="btn btn-ghost btn-sm" id="addPalette">+ Pilih dari palet warna</button></div>
+              <div class="variant-add"><button type="button" class="btn btn-ghost btn-sm" id="addVariant">+ Tambah warna</button><label class="btn btn-ghost btn-sm" title="Pilih banyak foto sekaligus: 1 foto = 1 warna">+ Banyak foto warna<input type="file" accept="image/*" multiple hidden id="addColorPhotos" /></label><button type="button" class="btn btn-ghost btn-sm" id="addPalette">+ Pilih dari palet warna</button></div>
+              <span class="field-hint" id="colorPhotoHint">Punya foto per warna? Klik <b>+ Banyak foto warna</b>, pilih semua fotonya sekaligus: tiap foto jadi 1 baris warna dengan fotonya, dan nama warna dibaca otomatis dari tulisan di foto (cek lagi ya).</span>
               ${!isNew ? '<span class="field-hint">Stok warna yang sudah ada diubah lewat menu Inventori agar tercatat di riwayat mutasi.</span>' : ''}
             </div>
             <div class="full toolbar">
@@ -1875,8 +1920,40 @@
           mediaLocal[item.src] = URL.createObjectURL(file);
         }
         delete item.busy;
-      } catch (err) { media.splice(media.indexOf(item), 1); toast(err.message || 'Gagal mengunggah', 'error'); }
+      } catch (err) { media.splice(media.indexOf(item), 1); toast(err.message || 'Gagal mengunggah', 'error'); item.src = ''; }
       drawMedia();
+      return item;
+    };
+    $('#stockOn', dlg).onchange = (e) => { p.stockOff = !e.target.checked; $('#varBox', dlg).classList.toggle('no-stock', p.stockOff); };
+    $('#addColorPhotos', dlg).onchange = async (e) => {
+      const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+      p.colors = p.colors.filter((c) => c._orig || c.name.trim() || c.image); // buang baris kosong
+      const rows = files.map(() => { const c = { name: '', hex: '#cccccc', stock: 0, _busy: true }; p.colors.push(c); return c; });
+      drawVariants();
+      const hint = $('#colorPhotoHint', dlg);
+      let worker = null;
+      const getWorker = async () => {
+        if (worker) return worker;
+        await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
+        worker = await Tesseract.createWorker('eng', 1);
+        await worker.setParameters({ tessedit_pageseg_mode: '11' });
+        return worker;
+      };
+      let named = 0;
+      for (let i = 0; i < files.length; i++) {
+        hint.textContent = `Mengunggah & membaca foto ${i + 1} dari ${files.length}…`;
+        const c = rows[i];
+        const [item, got] = await Promise.all([addMedia('img', files[i]), nameFromPhoto(files[i], getWorker)]);
+        c._busy = false;
+        if (!item.src) { p.colors.splice(p.colors.indexOf(c), 1); drawVariants(); continue; }
+        c.image = item.src;
+        if (got.hex) c.hex = got.hex;
+        if (got.name && !p.colors.some((x) => x !== c && x.name.trim().toLowerCase() === got.name.toLowerCase())) { c.name = got.name; named++; }
+        drawVariants();
+      }
+      if (worker) worker.terminate();
+      hint.innerHTML = `${files.length} foto masuk jadi baris warna. ${named ? `<b>${named}</b> nama warna terbaca dari foto, <b>cek lagi</b> ejaannya.` : ''} ${files.length - named ? `${files.length - named} baris belum ada namanya: <b>ketik nama warnanya</b>.` : ''}`;
+      const empty = $('#variants [data-k=name]:placeholder-shown', dlg); if (empty) empty.focus();
     };
     $('#addPhotos', dlg).onchange = async (e) => { const files = [...e.target.files]; e.target.value = ''; for (const f of files) await addMedia('img', f); };
     $('#addVideo', dlg).onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) addMedia('video', f); };
@@ -1943,11 +2020,11 @@
           ...Object.fromEntries(['ecerPo', 'alawaPo', 'plPo', 'nlPo'].flatMap((n) => [[n, !!fd.get(n)], [n + 'Days', fd.get(n) ? Math.max(1, +fd.get(n + 'Days') || 1) : 0]])),
           privateLabel: !!fd.get('privateLabel'), plPrice: +fd.get('plPrice') || p.plPrice || 0, plMin: +fd.get('plMin') || p.plMin || 0,
           nonLabel: !!fd.get('nonLabel'), nonLabelMin: +fd.get('nonLabelMin') || p.nonLabelMin || 0, nonLabelPrice: +fd.get('nonLabelPrice') || p.nonLabelPrice || 0 } : {}),
-        cost: canSupplier ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost || 0, description: fd.get('description').trim(),
+        cost: canSupplier ? (+fd.get('buyPrice') || 0) + (+fd.get('extraCost') || 0) : p.cost || 0, description: fd.get('description').trim(), stockOff: !!p.stockOff,
         updatedBy: session.name, updatedRole: session.role, updatedAt: new Date().toISOString(),
         image: cover, media: media.map(({ t, src }) => ({ t, src })), active: !!fd.get('active'), featured: !!fd.get('featured'), isNew: !!fd.get('isNew')
       };
-      const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
+      const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: p.stockOff ? 0 : +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
       const clean = ({ _orig, ...c }) => c;
 
       if (isNew) logAct('product', `Menambah produk ${data.name} · ${rupiah(data.price)} · ${colors.length} warna`);

@@ -605,3 +605,9 @@ select.select option { color: var(--ink); }
 .vimg-grid button.on { border-color: #b29d8a; }
 .vimg-grid img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .vimg-act { display: flex; gap: 6px; justify-content: flex-end; }
+
+/* Stok bisa dimatikan (konfirmasi lewat WA) */
+.stock-tgl { margin: 6px 0 10px; }
+#varBox.no-stock .bulk-stock, #varBox.no-stock [data-k=stock], #varBox.no-stock .variant-head span:nth-child(5) { display: none; }
+#varBox.no-stock .variant-row, #varBox.no-stock .variant-head { grid-template-columns: 46px 40px 1fr 104px 36px; }
+.vimg span { display: block; padding: 2px; }
