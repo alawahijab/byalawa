@@ -668,6 +668,10 @@
     $('#logoutBtn').onclick = () => { DB.logout(); location.hash = 'login'; location.reload(); };
     $('.side-store').href = DB.isTrial() ? `./?toko=${DB.shareSlug()}` : './';
     if (!isOwner) $('#shareBtn').remove(); else $('#shareBtn').onclick = () => { closeSidebar(); ACTIONS.shareCatalog(); };
+    const fold = (on) => { document.body.classList.toggle('side-mini', on); localStorage.setItem('alawa_side_mini', on ? '1' : ''); $('#sideFold').setAttribute('aria-label', on ? 'Buka menu' : 'Kecilkan menu'); $('#sideFold').title = on ? 'Buka menu' : 'Kecilkan menu'; };
+    $$('#sideNav a').forEach((a) => { a.title = a.textContent.trim(); });
+    $('#sideFold').onclick = () => fold(!document.body.classList.contains('side-mini'));
+    fold(!!localStorage.getItem('alawa_side_mini'));
     $('#menuToggle').onclick = () => { $('#sidebar').classList.add('open'); $('#sideOverlay').classList.add('open'); };
     $('#sideOverlay').onclick = closeSidebar;
     // tutup sidebar (HP) setiap kali menu ditekan, termasuk menu halaman yang sedang dibuka
@@ -1563,24 +1567,21 @@
     const list = filteredProducts();
     $('#productTable').innerHTML = `
       <table class="table">
-        <thead><tr><th>Produk</th><th>Kategori</th>${canSupplier ? '<th>Supplier</th>' : ''}<th class="num">Harga jual</th><th class="num">Reseller</th><th>Warna</th><th class="num">Stok</th><th>Status</th><th class="num">Aksi</th></tr></thead>
+        <thead><tr><th>Produk</th><th>Kategori${canSupplier ? ' · Supplier' : ''}</th><th class="num">Harga</th><th>Warna</th><th>Stok</th><th class="num">Aksi</th></tr></thead>
         <tbody>${list.map((p) => {
           const t = DB.totalStock(p);
-          const worst = p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
+          const worst = !p.stockOff && p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
           return `<tr>
             <td>${prodCell(p)}</td>
-            <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small></td>
-            ${canSupplier ? `<td>${p.supplier ? esc(p.supplier) : '<span class="muted">-</span>'}</td>` : ''}
-            <td class="num">${(p.sellRetail !== undefined ? p.sellRetail : p.sellAlawa !== false && !p.noRetail) ? rupiah(p.price) + (p.minOrder > 1 ? `<br><small class="muted">min ${p.minOrder}</small>` : '') : '<span class="muted">-</span>'}${p.privateLabel ? `<br><small class="muted nw">Label ${rupiah(p.plPrice)} · min ${p.plMin}</small>` : ''}${p.nonLabel && p.nonLabelPrice ? `<br><small class="muted nw">Non label ${rupiah(p.nonLabelPrice)} · min ${p.nonLabelMin || 1}</small>` : ''}</td>
-            <td class="num">${p.sellAlawa !== false && p.resellerPrice ? `${rupiah(p.resellerPrice)}<br><small class="muted">min ${p.resellerMin || 1}</small>` : '<span class="muted">-</span>'}</td>
+            <td>${esc(p.category)}<br><small class="muted">${esc(p.material)}</small>${canSupplier && p.supplier ? `<br><small class="muted">🏭 ${esc(p.supplier)}</small>` : ''}</td>
+            <td class="num">${(p.sellRetail !== undefined ? p.sellRetail : p.sellAlawa !== false && !p.noRetail) ? rupiah(p.price) + (p.minOrder > 1 ? `<br><small class="muted">min ${p.minOrder}</small>` : '') : '<span class="muted">-</span>'}${p.privateLabel ? `<br><small class="muted nw">Label ${rupiah(p.plPrice)} · min ${p.plMin}</small>` : ''}${p.nonLabel && p.nonLabelPrice ? `<br><small class="muted nw">Non label ${rupiah(p.nonLabelPrice)} · min ${p.nonLabelMin || 1}</small>` : ''}${p.sellAlawa !== false && p.resellerPrice ? `<br><small class="muted">Reseller ${rupiah(p.resellerPrice)} · min ${p.resellerMin || 1}</small>` : ''}</td>
             <td><div class="dots" title="${esc(p.colors.map((c) => `${c.name}: ${c.stock}`).join(', '))}">${p.colors.slice(0, 5).map((c) => `<span class="dot" style="background:${esc(c.hex)}"></span>`).join('')}${p.colors.length > 5 ? `<span class="dot-more">+${p.colors.length - 5}</span>` : ''}</div><small class="muted">${p.colors.length} warna</small></td>
-            <td class="num">${t}</td>
-            <td>${p.stockOff ? '<span class="badge ok">Cek stok via WA</span>' : stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
+            <td><b class="num">${p.stockOff ? '' : t + ' pcs'}</b>${p.stockOff ? '' : '<br>'}${p.stockOff ? '<span class="badge ok">Cek stok via WA</span>' : stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
             <td class="actions num"><div class="row-actions">
               <button class="row-ico" data-action="editProduct" data-id="${p.id}" title="${canEditCatalog ? 'Edit' : 'Lihat'}" aria-label="${canEditCatalog ? 'Edit' : 'Lihat'} ${esc(p.name)}">${canEditCatalog ? ICO_EDIT : ICO_VIEW}</button>
               ${canDelete ? `<button class="row-ico danger" data-action="deleteProduct" data-id="${p.id}" title="Hapus" aria-label="Hapus ${esc(p.name)}">${ICO_DEL}</button>` : ''}
             </div></td></tr>`;
-        }).join('') || '<tr><td colspan="9" class="empty-row">Belum ada produk.</td></tr>'}
+        }).join('') || '<tr><td colspan="6" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>
       </table>`;
   };

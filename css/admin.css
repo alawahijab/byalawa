@@ -611,3 +611,43 @@ select.select option { color: var(--ink); }
 #varBox.no-stock .bulk-stock, #varBox.no-stock [data-k=stock], #varBox.no-stock .variant-head span:nth-child(5) { display: none; }
 #varBox.no-stock .variant-row, #varBox.no-stock .variant-head { grid-template-columns: 46px 40px 1fr 104px 36px; }
 .vimg span { display: block; padding: 2px; }
+
+/* Tabel produk muat tanpa geser */
+#productTable .table td, #productTable .table th { padding-left: 9px; padding-right: 9px; }
+#productTable .prod-cell > div { min-width: 0; }
+#productTable .prod-cell > div { min-width: 110px; }
+@media (max-width: 1300px) {
+  #productTable .row-actions { flex-direction: column; gap: 6px; }
+  #productTable .dots .dot:nth-child(n+4) { display: none; }
+  #productTable .table td, #productTable .table th { padding-left: 7px; padding-right: 7px; }
+  #productTable .prod-cell { gap: 8px; }
+  #productTable .prod-cell img { width: 36px; height: 46px; }
+  #productTable .table td { font-size: .85rem; }
+  #productTable .table th { letter-spacing: .03em; }
+}
+
+/* Sidebar bisa dikecilkan jadi deretan ikon */
+.side-fold { display: none; }
+@media (min-width: 861px) {
+  .sidebar, .main { transition: width .25s, margin-left .25s; }
+  .side-fold { display: grid; place-items: center; position: fixed; top: 34px; left: 234px; z-index: 60; width: 28px; height: 28px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); cursor: pointer; box-shadow: 0 2px 8px rgba(60,40,30,.15); transition: left .25s, transform .2s, background .15s; }
+  .side-fold:hover { background: #f4ede7; transform: scale(1.08); }
+  .side-fold svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .25s; }
+  body.side-mini .side-fold { left: 62px; }
+  body.side-mini .side-fold svg { transform: rotate(180deg); }
+  body.side-mini .sidebar { width: 76px; }
+  body.side-mini .main { margin-left: 76px; }
+  body.side-mini .side-brand { padding: 24px 0 18px; text-align: center; }
+  body.side-mini .side-brand span { font-size: 0; letter-spacing: 0; }
+  body.side-mini .side-brand span::after { content: 'A'; font-size: 1.9rem; }
+  body.side-mini .side-brand small { display: none; }
+  body.side-mini .side-label { font-size: 0; margin: 10px 18px; border-top: 1px solid rgba(255,255,255,.1); }
+  body.side-mini .side-nav a { font-size: 0; justify-content: center; padding: 12px 0; position: relative; }
+  body.side-mini .side-nav a svg { width: 21px; height: 21px; }
+  body.side-mini .nav-badge { position: absolute; top: 4px; right: 8px; font-size: .62rem; padding: 0 5px; }
+  body.side-mini .side-share { font-size: 0; gap: 0; margin-left: 12px; margin-right: 12px; }
+  body.side-mini .side-share svg { width: 18px; height: 18px; }
+  body.side-mini .side-store { font-size: 0; }
+  body.side-mini .side-store::before { content: '↗'; font-size: 1rem; }
+}
