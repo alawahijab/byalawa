@@ -556,7 +556,7 @@
   const payBadge = (p) => `<span class="badge plain ${p === 'Lunas' ? 'ok' : p === 'Batal' ? 'out' : 'low'}">${esc(p)}</span>`;
   const stockBadge = (qty, min) => { const s = DB.stockStatus(qty, min); return `<span class="badge ${s.key}">${s.label}</span>`; };
   const prodCell = (p, color, extra = '') => `
-    <div class="prod-cell"><img src="${DB.imageFor(p, color)}" alt="" loading="lazy" />
+    <div class="prod-cell"><img src="${esc(mediaSrc(DB.imageFor(p, color)))}" alt="" loading="lazy" />
     <div><strong>${esc(p.name)}</strong><small>${esc(extra || p.sku || '')}</small></div></div>`;
   const kpi = (label, value, delta = '') => `
     <div class="kpi"><div class="kpi-label">${label}</div><div class="kpi-value">${value}</div>${delta ? `<div class="kpi-delta">${delta}</div>` : ''}</div>`;

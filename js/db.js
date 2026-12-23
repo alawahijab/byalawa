@@ -306,9 +306,11 @@
       return { key: 'ok', label: 'Tersedia' };
     },
     imageFor(p, colorName) {
-      const c = p.colors.find((x) => x.name === colorName) || p.colors[0];
+      const pick = p.colors.find((x) => x.name === colorName);
+      if (pick && pick.image) return pick.image; // warna dipilih: foto warna itu
+      if (p.image) return p.image; // selain itu: foto sampul
+      const c = pick || p.colors[0];
       if (c && c.image) return c.image;
-      if (p.image) return p.image;
       return fabricArt(c ? c.hex : '#d8c3b5', '');
     },
 
