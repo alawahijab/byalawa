@@ -1676,7 +1676,7 @@
     if (!isNew) p.colors.forEach((c) => (c._orig = c.name)); // lacak nama asli agar rename warna tidak menghapus stok
     const variantRow = (c, i) => `
       <div class="variant-row${c._unknown ? ' unknown' : ''}" data-v="${i}">
-        <button type="button" class="vimg${c.image ? ' has' : ''}" data-vimg="${i}" title="Pilih foto untuk warna ini">${c._busy ? '<span>Membaca…</span>' : c.image ? `<img src="${esc(c.image)}" alt="" />` : '<span>+ Foto</span>'}</button>
+        <button type="button" class="vimg${c.image ? ' has' : ''}" data-vimg="${i}" title="Pilih foto untuk warna ini">${c._busy ? '<span>Membaca…</span>' : c.image ? `<img src="${esc(mediaSrc(c.image))}" alt="" />` : '<span>+ Foto</span>'}</button>
         <label class="swatch-pick" style="background:${esc(c.hex)}" title="Klik untuk pilih warna manual"><input type="color" data-k="pick" value="${esc(c.hex)}" /></label>
         <input class="input" data-k="name" placeholder="Ketik warna: pink, sage, dusty rose…" value="${esc(c.name)}" required autocomplete="off" />
         <input class="input mono" data-k="hex" value="${esc(c.hex)}" placeholder="#hex" maxlength="7" autocomplete="off" title="Kode warna (otomatis, bisa diubah)" />
@@ -1862,7 +1862,7 @@
         $$('.vimg-pop', dlg).forEach((x) => x.remove());
         const pop = document.createElement('div'); pop.className = 'vimg-pop';
         pop.innerHTML = `<b>Foto untuk warna ${esc(c.name || 'ini')}</b>
-          ${imgs.length ? `<div class="vimg-grid">${imgs.map((m) => `<button type="button" data-src="${esc(m.src)}" class="${c.image === m.src ? 'on' : ''}"><img src="${esc(m.src)}" alt="" /></button>`).join('')}</div>`
+          ${imgs.length ? `<div class="vimg-grid">${imgs.map((m) => `<button type="button" data-src="${esc(m.src)}" class="${c.image === m.src ? 'on' : ''}"><img src="${esc(mediaSrc(m.src))}" alt="" /></button>`).join('')}</div>`
             : '<p class="muted">Belum ada foto produk. Tambahkan dulu lewat <b>+ Foto</b> di bagian "Foto &amp; video produk".</p>'}
           <div class="vimg-act">${c.image ? '<button type="button" class="btn btn-ghost btn-sm" data-src="">Tanpa foto</button>' : ''}<button type="button" class="btn btn-ghost btn-sm" data-x>Tutup</button></div>`;
         vb.closest('.variant-row').after(pop);
