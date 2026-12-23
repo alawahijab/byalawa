@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T08:08:02.429Z",
+  "generatedAt": "2026-12-23T08:25:56.749Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -1330,13 +1330,13 @@
       "stockOff": true,
       "createdAt": "2026-12-23",
       "sellAlawa": true,
-      "updatedAt": "2026-12-23T08:07:58.426Z",
+      "updatedAt": "2026-12-23T08:25:52.743Z",
       "updatedBy": "Aulia Zahrotunnisa",
       "ecerPoDays": 0,
       "sellRetail": false,
       "alawaPoDays": 7,
       "description": "Hijab segi empat dengan bahan polycotton adem & ringan, gampang diatur, dan nyaman dipakai seharian~\n\nPilihan warnanya juga banyak dan super cantik!\nDijamin bikin outfit kamu makin on point~\n\nFinishing: Jahit tepi rapi\n\nUntuk stok warna bisa konfirmasi terlebih dahulu melalui chat admin!",
-      "nonLabelMin": 4,
+      "nonLabelMin": 5,
       "resellerMin": 6,
       "updatedRole": "owner",
       "privateLabel": true,
