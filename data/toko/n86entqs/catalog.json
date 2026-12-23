@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T08:25:56.749Z",
+  "generatedAt": "2026-12-23T13:54:15.046Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -63,7 +63,8 @@
     "Segitiga / Square",
     "Bergo",
     "Inner",
-    "Scrunchie"
+    "Scrunchie",
+    "Square Syar'i"
   ],
   "products": [
     {
@@ -889,430 +890,430 @@
       "active": true,
       "colors": [
         {
-          "name": "Aiscream",
           "hex": "#f3f2d9",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9ovin6o.webp"
+          "name": "Aiscream",
+          "image": "media/pmxzr94xr4ivt-mxzr9ovin6o.webp",
+          "stock": 0
         },
         {
-          "name": "Alabaster",
           "hex": "#ded9d6",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9qp7glj.webp"
+          "name": "Alabaster",
+          "image": "media/pmxzr94xr4ivt-mxzr9qp7glj.webp",
+          "stock": 0
         },
         {
-          "name": "Army",
           "hex": "#5b5e45",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9sa2o9h.webp"
+          "name": "Army",
+          "image": "media/pmxzr94xr4ivt-mxzr9sa2o9h.webp",
+          "stock": 0
         },
         {
-          "name": "Ashblue",
           "hex": "#a6b7c3",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9tqfiv0.webp"
+          "name": "Ashblue",
+          "image": "media/pmxzr94xr4ivt-mxzr9tqfiv0.webp",
+          "stock": 0
         },
         {
-          "name": "Aubrown",
           "hex": "#674448",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9v6ikgi.webp"
+          "name": "Aubrown",
+          "image": "media/pmxzr94xr4ivt-mxzr9v6ikgi.webp",
+          "stock": 0
         },
         {
-          "name": "Avocado",
           "hex": "#988b6d",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9ws4h0b.webp"
+          "name": "Avocado",
+          "image": "media/pmxzr94xr4ivt-mxzr9ws4h0b.webp",
+          "stock": 0
         },
         {
-          "name": "Backwood",
           "hex": "#756c5a",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9ybx91i.webp"
+          "name": "Backwood",
+          "image": "media/pmxzr94xr4ivt-mxzr9ybx91i.webp",
+          "stock": 0
         },
         {
-          "name": "Biscoff",
           "hex": "#bdb5af",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzr9zt5enz.webp"
+          "name": "Biscoff",
+          "image": "media/pmxzr94xr4ivt-mxzr9zt5enz.webp",
+          "stock": 0
         },
         {
-          "name": "Biscuit",
           "hex": "#beb5b6",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzra1ar7jg.webp"
+          "name": "Biscuit",
+          "image": "media/pmxzr94xr4ivt-mxzra1ar7jg.webp",
+          "stock": 0
         },
         {
+          "hex": "#a7b39a",
           "name": "Bittersage",
-          "hex": "#a7b39a",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzra2t6cqg.webp"
+          "image": "media/pmxzr94xr4ivt-mxzra2t6cqg.webp",
+          "stock": 0
         },
         {
-          "name": "Black",
           "hex": "#1f1d1d",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzra4arkp6.webp"
+          "name": "Black",
+          "image": "media/pmxzr94xr4ivt-mxzra4arkp6.webp",
+          "stock": 0
         },
         {
-          "name": "Blueberry",
           "hex": "#859ab0",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzra60eyb2.webp"
+          "name": "Blueberry",
+          "image": "media/pmxzr94xr4ivt-mxzra60eyb2.webp",
+          "stock": 0
         },
         {
-          "name": "Blueglint",
           "hex": "#788198",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzra7i6rju.webp"
+          "name": "Blueglint",
+          "image": "media/pmxzr94xr4ivt-mxzra7i6rju.webp",
+          "stock": 0
         },
         {
-          "name": "Blue Grey",
           "hex": "#a7b4bf",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzra8zn0q9.webp"
+          "name": "Blue Grey",
+          "image": "media/pmxzr94xr4ivt-mxzra8zn0q9.webp",
+          "stock": 0
         },
         {
-          "name": "Bluewash",
           "hex": "#455468",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzraahjy6b.webp"
+          "name": "Bluewash",
+          "image": "media/pmxzr94xr4ivt-mxzraahjy6b.webp",
+          "stock": 0
         },
         {
-          "name": "Blush",
           "hex": "#d2bcc4",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrabz6nuv.webp"
+          "name": "Blush",
+          "image": "media/pmxzr94xr4ivt-mxzrabz6nuv.webp",
+          "stock": 0
         },
         {
-          "name": "Brindbeige",
           "hex": "#dcc9b0",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzradbybuj.webp"
+          "name": "Brindbeige",
+          "image": "media/pmxzr94xr4ivt-mxzradbybuj.webp",
+          "stock": 0
         },
         {
-          "name": "Brownerd",
           "hex": "#746d69",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzraeuadya.webp"
+          "name": "Brownerd",
+          "image": "media/pmxzr94xr4ivt-mxzraeuadya.webp",
+          "stock": 0
         },
         {
-          "name": "Burgundy",
           "hex": "#6e314a",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzragonq3a.webp"
+          "name": "Burgundy",
+          "image": "media/pmxzr94xr4ivt-mxzragonq3a.webp",
+          "stock": 0
         },
         {
-          "name": "Butter",
           "hex": "#d9d3d2",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrai1h9qn.webp"
+          "name": "Butter",
+          "image": "media/pmxzr94xr4ivt-mxzrai1h9qn.webp",
+          "stock": 0
         },
         {
-          "name": "Broken White",
           "hex": "#f8f9ef",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrajni4sz.webp"
+          "name": "Broken White",
+          "image": "media/pmxzr94xr4ivt-mxzrajni4sz.webp",
+          "stock": 0
         },
         {
-          "name": "Calmond",
           "hex": "#c0b0aa",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzralglwsx.webp"
+          "name": "Calmond",
+          "image": "media/pmxzr94xr4ivt-mxzralglwsx.webp",
+          "stock": 0
         },
         {
-          "name": "Cassava",
           "hex": "#c2bec8",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrandw4c9.webp"
+          "name": "Cassava",
+          "image": "media/pmxzr94xr4ivt-mxzrandw4c9.webp",
+          "stock": 0
         },
         {
-          "name": "Cherry",
           "hex": "#b10223",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzraoxg1ie.webp"
+          "name": "Cherry",
+          "image": "media/pmxzr94xr4ivt-mxzraoxg1ie.webp",
+          "stock": 0
         },
         {
-          "name": "Cocoa",
           "hex": "#573b3d",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrar07caq.webp"
+          "name": "Cocoa",
+          "image": "media/pmxzr94xr4ivt-mxzrar07caq.webp",
+          "stock": 0
         },
         {
-          "name": "Coffee",
           "hex": "#6f4e37",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrasxe2sb.webp"
+          "name": "Coffee",
+          "image": "media/pmxzr94xr4ivt-mxzrasxe2sb.webp",
+          "stock": 0
         },
         {
-          "name": "Dark Grey",
           "hex": "#424448",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrauz7cb2.webp"
+          "name": "Dark Grey",
+          "image": "media/pmxzr94xr4ivt-mxzrauz7cb2.webp",
+          "stock": 0
         },
         {
-          "name": "Deepberry",
           "hex": "#7d5f6a",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrawhizcs.webp"
+          "name": "Deepberry",
+          "image": "media/pmxzr94xr4ivt-mxzrawhizcs.webp",
+          "stock": 0
         },
         {
-          "name": "Dove",
           "hex": "#b48190",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzray3d3o8.webp"
+          "name": "Dove",
+          "image": "media/pmxzr94xr4ivt-mxzray3d3o8.webp",
+          "stock": 0
         },
         {
-          "name": "Dryrose",
           "hex": "#9f8791",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrazmj3qo.webp"
+          "name": "Dryrose",
+          "image": "media/pmxzr94xr4ivt-mxzrazmj3qo.webp",
+          "stock": 0
         },
         {
-          "name": "Dusty",
           "hex": "#d0a0aa",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrb113yp1.webp"
+          "name": "Dusty",
+          "image": "media/pmxzr94xr4ivt-mxzrb113yp1.webp",
+          "stock": 0
         },
         {
-          "name": "Emerald",
           "hex": "#01434b",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrb2nanvx.webp"
+          "name": "Emerald",
+          "image": "media/pmxzr94xr4ivt-mxzrb2nanvx.webp",
+          "stock": 0
         },
         {
-          "name": "Flint",
           "hex": "#949687",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrb48gvtj.webp"
+          "name": "Flint",
+          "image": "media/pmxzr94xr4ivt-mxzrb48gvtj.webp",
+          "stock": 0
         },
         {
-          "name": "Frapucino",
           "hex": "#7f6c59",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrb5r4yhx.webp"
+          "name": "Frapucino",
+          "image": "media/pmxzr94xr4ivt-mxzrb5r4yhx.webp",
+          "stock": 0
         },
         {
-          "name": "Grazelnut",
           "hex": "#bcb5af",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrb7evvls.webp"
+          "name": "Grazelnut",
+          "image": "media/pmxzr94xr4ivt-mxzrb7evvls.webp",
+          "stock": 0
         },
         {
-          "name": "Grey",
           "hex": "#9b9a99",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrb90vuv0.webp"
+          "name": "Grey",
+          "image": "media/pmxzr94xr4ivt-mxzrb90vuv0.webp",
+          "stock": 0
         },
         {
-          "name": "Ivory",
           "hex": "#d6d0d0",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbajtnyr.webp"
+          "name": "Ivory",
+          "image": "media/pmxzr94xr4ivt-mxzrbajtnyr.webp",
+          "stock": 0
         },
         {
-          "name": "Lacqua",
           "hex": "#9cb1be",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbc4wvqb.webp"
+          "name": "Lacqua",
+          "image": "media/pmxzr94xr4ivt-mxzrbc4wvqb.webp",
+          "stock": 0
         },
         {
-          "name": "Lilac",
           "hex": "#b9a6c4",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbdr86kg.webp"
+          "name": "Lilac",
+          "image": "media/pmxzr94xr4ivt-mxzrbdr86kg.webp",
+          "stock": 0
         },
         {
-          "name": "Mahogany",
           "hex": "#402b29",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbfr9n0w.webp"
+          "name": "Mahogany",
+          "image": "media/pmxzr94xr4ivt-mxzrbfr9n0w.webp",
+          "stock": 0
         },
         {
-          "name": "Maroon",
           "hex": "#732b36",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbhboogo.webp"
+          "name": "Maroon",
+          "image": "media/pmxzr94xr4ivt-mxzrbhboogo.webp",
+          "stock": 0
         },
         {
-          "name": "Matcha",
           "hex": "#a4b07a",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbiwlot4.webp"
+          "name": "Matcha",
+          "image": "media/pmxzr94xr4ivt-mxzrbiwlot4.webp",
+          "stock": 0
         },
         {
-          "name": "Mauve",
           "hex": "#99797e",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbkf4r12.webp"
+          "name": "Mauve",
+          "image": "media/pmxzr94xr4ivt-mxzrbkf4r12.webp",
+          "stock": 0
         },
         {
-          "name": "Mercymel",
           "hex": "#cb8c82",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrblyoxt7.webp"
+          "name": "Mercymel",
+          "image": "media/pmxzr94xr4ivt-mxzrblyoxt7.webp",
+          "stock": 0
         },
         {
-          "name": "Milo",
           "hex": "#b08e6f",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbnhd09r.webp"
+          "name": "Milo",
+          "image": "media/pmxzr94xr4ivt-mxzrbnhd09r.webp",
+          "stock": 0
         },
         {
+          "hex": "#efe6da",
           "name": "Milkymind",
-          "hex": "#efe6da",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbp2sb7g.webp"
+          "image": "media/pmxzr94xr4ivt-mxzrbp2sb7g.webp",
+          "stock": 0
         },
         {
-          "name": "Moodcha",
           "hex": "#534337",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbqlv8xr.webp"
+          "name": "Moodcha",
+          "image": "media/pmxzr94xr4ivt-mxzrbqlv8xr.webp",
+          "stock": 0
         },
         {
-          "name": "Mosslive",
           "hex": "#9a8a81",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbrwgmld.webp"
+          "name": "Mosslive",
+          "image": "media/pmxzr94xr4ivt-mxzrbrwgmld.webp",
+          "stock": 0
         },
         {
-          "name": "Navy",
           "hex": "#323a51",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbtk9msh.webp"
+          "name": "Navy",
+          "image": "media/pmxzr94xr4ivt-mxzrbtk9msh.webp",
+          "stock": 0
         },
         {
-          "name": "Northsea",
           "hex": "#9aadb5",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbv97o5g.webp"
+          "name": "Northsea",
+          "image": "media/pmxzr94xr4ivt-mxzrbv97o5g.webp",
+          "stock": 0
         },
         {
-          "name": "Nude",
           "hex": "#cdaaac",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbwwsebw.webp"
+          "name": "Nude",
+          "image": "media/pmxzr94xr4ivt-mxzrbwwsebw.webp",
+          "stock": 0
         },
         {
-          "name": "Oatley",
           "hex": "#beb2b2",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrbyjmvxx.webp"
+          "name": "Oatley",
+          "image": "media/pmxzr94xr4ivt-mxzrbyjmvxx.webp",
+          "stock": 0
         },
         {
-          "name": "Ocean",
           "hex": "#a7bbbd",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrc073e2j.webp"
+          "name": "Ocean",
+          "image": "media/pmxzr94xr4ivt-mxzrc073e2j.webp",
+          "stock": 0
         },
         {
-          "name": "Pasific",
           "hex": "#5a6564",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrc1qvnfi.webp"
+          "name": "Pasific",
+          "image": "media/pmxzr94xr4ivt-mxzrc1qvnfi.webp",
+          "stock": 0
         },
         {
-          "name": "Peanut",
           "hex": "#c7a493",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrc3c1zaj.webp"
+          "name": "Peanut",
+          "image": "media/pmxzr94xr4ivt-mxzrc3c1zaj.webp",
+          "stock": 0
         },
         {
-          "name": "Pistachio",
           "hex": "#c4c8c0",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrc4y37aq.webp"
+          "name": "Pistachio",
+          "image": "media/pmxzr94xr4ivt-mxzrc4y37aq.webp",
+          "stock": 0
         },
         {
-          "name": "Rockwood",
           "hex": "#9d8274",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrc6jjiqj.webp"
+          "name": "Rockwood",
+          "image": "media/pmxzr94xr4ivt-mxzrc6jjiqj.webp",
+          "stock": 0
         },
         {
-          "name": "Ruinlac",
           "hex": "#c7aabd",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrc82hutn.webp"
+          "name": "Ruinlac",
+          "image": "media/pmxzr94xr4ivt-mxzrc82hutn.webp",
+          "stock": 0
         },
         {
-          "name": "Saltgrey",
           "hex": "#727888",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrc9os737.webp"
+          "name": "Saltgrey",
+          "image": "media/pmxzr94xr4ivt-mxzrc9os737.webp",
+          "stock": 0
         },
         {
-          "name": "Silversage",
           "hex": "#d5d0c6",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcb8as78.webp"
+          "name": "Silversage",
+          "image": "media/pmxzr94xr4ivt-mxzrcb8as78.webp",
+          "stock": 0
         },
         {
-          "name": "Soymilk",
           "hex": "#efe6da",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrccrim9x.webp"
+          "name": "Soymilk",
+          "image": "media/pmxzr94xr4ivt-mxzrccrim9x.webp",
+          "stock": 0
         },
         {
-          "name": "Stone",
           "hex": "#8a8b9e",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcei0g8y.webp"
+          "name": "Stone",
+          "image": "media/pmxzr94xr4ivt-mxzrcei0g8y.webp",
+          "stock": 0
         },
         {
-          "name": "Sweetrose",
           "hex": "#a38295",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcg2q3sy.webp"
+          "name": "Sweetrose",
+          "image": "media/pmxzr94xr4ivt-mxzrcg2q3sy.webp",
+          "stock": 0
         },
         {
-          "name": "Tapioca",
           "hex": "#afa6a7",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrchmkjkl.webp"
+          "name": "Tapioca",
+          "image": "media/pmxzr94xr4ivt-mxzrchmkjkl.webp",
+          "stock": 0
         },
         {
-          "name": "Taupestry",
           "hex": "#93888e",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcjbwfh3.webp"
+          "name": "Taupestry",
+          "image": "media/pmxzr94xr4ivt-mxzrcjbwfh3.webp",
+          "stock": 0
         },
         {
-          "name": "Tearose",
           "hex": "#b99295",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrckvnnks.webp"
+          "name": "Tearose",
+          "image": "media/pmxzr94xr4ivt-mxzrckvnnks.webp",
+          "stock": 0
         },
         {
-          "name": "Teracotta",
           "hex": "#8e2d30",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcmeafv1.webp"
+          "name": "Teracotta",
+          "image": "media/pmxzr94xr4ivt-mxzrcmeafv1.webp",
+          "stock": 0
         },
         {
-          "name": "Trulatte",
           "hex": "#a18e87",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcnzenmr.webp"
+          "name": "Trulatte",
+          "image": "media/pmxzr94xr4ivt-mxzrcnzenmr.webp",
+          "stock": 0
         },
         {
-          "name": "Vanilla",
           "hex": "#e7dfd4",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcpoj56m.webp"
+          "name": "Vanilla",
+          "image": "media/pmxzr94xr4ivt-mxzrcpoj56m.webp",
+          "stock": 0
         },
         {
-          "name": "Vinsage",
           "hex": "#a7b39a",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcrc5q5y.webp"
+          "name": "Vinsage",
+          "image": "media/pmxzr94xr4ivt-mxzrcrc5q5y.webp",
+          "stock": 0
         },
         {
-          "name": "White",
           "hex": "#f7f5f2",
-          "stock": 0,
-          "image": "media/pmxzr94xr4ivt-mxzrcsw0yfw.webp"
+          "name": "White",
+          "image": "media/pmxzr94xr4ivt-mxzrcsw0yfw.webp",
+          "stock": 0
         }
       ],
       "ecerPo": false,
@@ -1342,6 +1343,286 @@
       "privateLabel": true,
       "nonLabelPrice": 17500,
       "resellerPrice": 18000
+    },
+    {
+      "id": "pmy066t3regac",
+      "sku": "ALW-PAS-TPV",
+      "name": "Terra Pashmina Viscose",
+      "nlPo": true,
+      "plPo": true,
+      "size": "175 x 70 cm",
+      "image": "media/pmy066t3regac-my0676xixru.webp",
+      "isNew": true,
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my0676xixru.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my0678t7lgo.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067amsdjc.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067c78wfv.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067ebhjv2.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067fuedz7.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067hmpbq2.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067j94uq0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067kw907a.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067mmeas2.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067oftlpr.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067qai93p.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067rxqccg.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067t7zvl0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067v0u5sk.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067x0nuh2.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my067yr8iog.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my0680igl5a.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my0682mxivb.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my0684d4jg0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my0686ayes6.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my06889xwe5.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my068ame5ai.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my068czh2gk.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my068febpdg.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy066t3regac-my068htr6uw.webp"
+        }
+      ],
+      "plMin": 3,
+      "price": 43500,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#4c3222",
+          "name": "Browntan",
+          "image": "media/pmy066t3regac-my0678t7lgo.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#44192a",
+          "name": "Burgundy",
+          "image": "media/pmy066t3regac-my067amsdjc.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#dacbb7",
+          "name": "Buttermilk",
+          "image": "media/pmy066t3regac-my067c78wfv.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#b19f90",
+          "name": "Cereal",
+          "image": "media/pmy066t3regac-my067hmpbq2.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#6b4a3a",
+          "name": "Coklat",
+          "image": "media/pmy066t3regac-my067j94uq0.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#78747a",
+          "name": "Darkstone",
+          "image": "media/pmy066t3regac-my067kw907a.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#847774",
+          "name": "Fossil",
+          "image": "media/pmy066t3regac-my067oftlpr.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#776558",
+          "name": "Hazelwood",
+          "image": "media/pmy066t3regac-my067qai93p.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#14131a",
+          "name": "Black",
+          "image": "media/pmy066t3regac-my067rxqccg.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#919bae",
+          "name": "Iceland",
+          "image": "media/pmy066t3regac-my067t7zvl0.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#bcbab9",
+          "name": "Linen",
+          "image": "media/pmy066t3regac-my067v0u5sk.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#221a18",
+          "name": "Mahogany",
+          "image": "media/pmy066t3regac-my067x0nuh2.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#1a1c2d",
+          "name": "Navy",
+          "image": "media/pmy066t3regac-my067yr8iog.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#9e8c7e",
+          "name": "Pale",
+          "image": "media/pmy066t3regac-my0680igl5a.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#cdb3b2",
+          "name": "Peachy",
+          "image": "media/pmy066t3regac-my0682mxivb.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#bcbab9",
+          "name": "Silver",
+          "image": "media/pmy066t3regac-my0684d4jg0.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#c3aeb0",
+          "name": "Softhude",
+          "image": "media/pmy066t3regac-my0686ayes6.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#af99a7",
+          "name": "Starlac",
+          "image": "media/pmy066t3regac-my06889xwe5.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#967575",
+          "name": "Sweetdust",
+          "image": "media/pmy066t3regac-my068ame5ai.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#91725b",
+          "name": "Tawny",
+          "image": "media/pmy066t3regac-my068czh2gk.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#584940",
+          "name": "Wallwood",
+          "image": "media/pmy066t3regac-my068febpdg.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#9d8c98",
+          "name": "Wisteria",
+          "image": "media/pmy066t3regac-my068htr6uw.webp",
+          "stock": 0
+        }
+      ],
+      "ecerPo": true,
+      "alawaPo": true,
+      "plPrice": 40000,
+      "category": "Pashmina",
+      "featured": false,
+      "material": "Viscose Modal",
+      "minOrder": 1,
+      "minStock": 5,
+      "nlPoDays": 5,
+      "noRetail": false,
+      "nonLabel": true,
+      "plPoDays": 5,
+      "stockOff": true,
+      "createdAt": "2026-12-23",
+      "sellAlawa": true,
+      "updatedAt": "2026-12-23T13:44:05.225Z",
+      "updatedBy": "Aulia Zahrotunnisa",
+      "ecerPoDays": 3,
+      "sellRetail": true,
+      "alawaPoDays": 5,
+      "description": "Material viscose modal yang nyaman dipakai seharian, ringan, halus, dan flowy. Dipakai untuk daily outfit sampai acara semi-formal tetap looks effortlessly chic!\n\nFinishing: Double Stitch\n\nKetersediaan warna tolong di konfirmasi terlebih dahulu!",
+      "nonLabelMin": 3,
+      "resellerMin": 3,
+      "updatedRole": "owner",
+      "privateLabel": true,
+      "nonLabelPrice": 38500,
+      "resellerPrice": 38500
     }
   ]
 }
