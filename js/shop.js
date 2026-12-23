@@ -177,7 +177,7 @@
       return `
       <article class="card-product" data-id="${p.id}" data-color="${esc(color)}" tabindex="0">
         <div class="card-media">
-          <img src="${img(p, color)}" alt="${esc(p.name)}" loading="lazy" />
+          <img src="${state.color === color || !p.image ? img(p, color) : esc(p.image)}" alt="${esc(p.name)}" loading="lazy" />
           <div class="card-tags">
             ${p.isNew ? '<span class="tag dark">New</span>' : ''}
             ${p.featured ? '<span class="tag">Best Seller</span>' : ''}
