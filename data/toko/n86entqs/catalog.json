@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T02:49:25.238Z",
+  "generatedAt": "2026-12-23T08:05:52.532Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -469,88 +469,88 @@
       "active": true,
       "colors": [
         {
-          "name": "Burgundy",
           "hex": "#4a1b33",
+          "name": "Burgundy",
           "stock": 5
         },
         {
-          "name": "Mistyrose",
           "hex": "#d4b6b9",
+          "name": "Mistyrose",
           "stock": 5
         },
         {
-          "name": "Salpeach",
           "hex": "#dbcac8",
+          "name": "Salpeach",
           "stock": 5
         },
         {
-          "name": "Almond",
           "hex": "#d3c7c9",
+          "name": "Almond",
           "stock": 5
         },
         {
-          "name": "Wisteria",
           "hex": "#b8acb6",
+          "name": "Wisteria",
           "stock": 5
         },
         {
-          "name": "Taupe",
           "hex": "#a8989c",
+          "name": "Taupe",
           "stock": 5
         },
         {
-          "name": "Sisal",
           "hex": "#f5efdb",
+          "name": "Sisal",
           "stock": 5
         },
         {
-          "name": "Broken White",
           "hex": "#e7e7e9",
+          "name": "Broken White",
           "stock": 5
         },
         {
-          "name": "Oyster",
           "hex": "#c7bcb6",
+          "name": "Oyster",
           "stock": 5
         },
         {
-          "name": "Brown Sugar",
           "hex": "#aa9995",
+          "name": "Brown Sugar",
           "stock": 5
         },
         {
-          "name": "Mountain",
           "hex": "#aa9996",
+          "name": "Mountain",
           "stock": 5
         },
         {
-          "name": "Deepcut",
           "hex": "#85787a",
+          "name": "Deepcut",
           "stock": 5
         },
         {
-          "name": "Merchcoal",
           "hex": "#5b5a67",
+          "name": "Merchcoal",
           "stock": 5
         },
         {
-          "name": "Silver",
           "hex": "#b7b3b4",
+          "name": "Silver",
           "stock": 5
         },
         {
-          "name": "Blue Grey",
           "hex": "#a6acba",
+          "name": "Blue Grey",
           "stock": 5
         },
         {
-          "name": "Navy",
           "hex": "#282738",
+          "name": "Navy",
           "stock": 5
         },
         {
-          "name": "Black",
           "hex": "#000000",
+          "name": "Black",
           "stock": 5
         }
       ],
@@ -580,6 +580,760 @@
       "privateLabel": false,
       "nonLabelPrice": 24500,
       "resellerPrice": 25000
+    },
+    {
+      "id": "pmxzr94xr4ivt",
+      "sku": "ALW-SS-PSP",
+      "name": "Plain Square Polycotton",
+      "category": "Segitiga / Square",
+      "material": "Polycotton Premium",
+      "size": "115 x 115 cm",
+      "price": 17500,
+      "description": "",
+      "image": "media/pmxzr94xr4ivt-mxzr9ovin6o.webp",
+      "colors": [
+        {
+          "name": "Aiscream",
+          "hex": "#f3f2d9",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9ovin6o.webp"
+        },
+        {
+          "name": "Alabaster",
+          "hex": "#ded9d6",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9qp7glj.webp"
+        },
+        {
+          "name": "Army",
+          "hex": "#5b5e45",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9sa2o9h.webp"
+        },
+        {
+          "name": "Ashblue",
+          "hex": "#a6b7c3",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9tqfiv0.webp"
+        },
+        {
+          "name": "Aubrown",
+          "hex": "#674448",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9v6ikgi.webp"
+        },
+        {
+          "name": "Avocado",
+          "hex": "#988b6d",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9ws4h0b.webp"
+        },
+        {
+          "name": "Backwood",
+          "hex": "#756c5a",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9ybx91i.webp"
+        },
+        {
+          "name": "Biscoff",
+          "hex": "#bdb5af",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzr9zt5enz.webp"
+        },
+        {
+          "name": "Biscuit",
+          "hex": "#beb5b6",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzra1ar7jg.webp"
+        },
+        {
+          "name": "Bittersage",
+          "hex": "#a7b39a",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzra2t6cqg.webp"
+        },
+        {
+          "name": "Black",
+          "hex": "#1f1d1d",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzra4arkp6.webp"
+        },
+        {
+          "name": "Blueberry",
+          "hex": "#859ab0",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzra60eyb2.webp"
+        },
+        {
+          "name": "Blueglint",
+          "hex": "#788198",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzra7i6rju.webp"
+        },
+        {
+          "name": "Blue Grey",
+          "hex": "#a7b4bf",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzra8zn0q9.webp"
+        },
+        {
+          "name": "Bluewash",
+          "hex": "#455468",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzraahjy6b.webp"
+        },
+        {
+          "name": "Blush",
+          "hex": "#d2bcc4",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrabz6nuv.webp"
+        },
+        {
+          "name": "Brindbeige",
+          "hex": "#dcc9b0",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzradbybuj.webp"
+        },
+        {
+          "name": "Brownerd",
+          "hex": "#746d69",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzraeuadya.webp"
+        },
+        {
+          "name": "Burgundy",
+          "hex": "#6e314a",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzragonq3a.webp"
+        },
+        {
+          "name": "Butter",
+          "hex": "#d9d3d2",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrai1h9qn.webp"
+        },
+        {
+          "name": "Broken White",
+          "hex": "#f8f9ef",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrajni4sz.webp"
+        },
+        {
+          "name": "Calmond",
+          "hex": "#c0b0aa",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzralglwsx.webp"
+        },
+        {
+          "name": "Cassava",
+          "hex": "#c2bec8",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrandw4c9.webp"
+        },
+        {
+          "name": "Cherry",
+          "hex": "#b10223",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzraoxg1ie.webp"
+        },
+        {
+          "name": "Cocoa",
+          "hex": "#573b3d",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrar07caq.webp"
+        },
+        {
+          "name": "Coffee",
+          "hex": "#6f4e37",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrasxe2sb.webp"
+        },
+        {
+          "name": "Dark Grey",
+          "hex": "#424448",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrauz7cb2.webp"
+        },
+        {
+          "name": "Deepberry",
+          "hex": "#7d5f6a",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrawhizcs.webp"
+        },
+        {
+          "name": "Dove",
+          "hex": "#b48190",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzray3d3o8.webp"
+        },
+        {
+          "name": "Dryrose",
+          "hex": "#9f8791",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrazmj3qo.webp"
+        },
+        {
+          "name": "Dusty",
+          "hex": "#d0a0aa",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrb113yp1.webp"
+        },
+        {
+          "name": "Emerald",
+          "hex": "#01434b",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrb2nanvx.webp"
+        },
+        {
+          "name": "Flint",
+          "hex": "#949687",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrb48gvtj.webp"
+        },
+        {
+          "name": "Frapucino",
+          "hex": "#7f6c59",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrb5r4yhx.webp"
+        },
+        {
+          "name": "Grazelnut",
+          "hex": "#bcb5af",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrb7evvls.webp"
+        },
+        {
+          "name": "Grey",
+          "hex": "#9b9a99",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrb90vuv0.webp"
+        },
+        {
+          "name": "Ivory",
+          "hex": "#d6d0d0",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbajtnyr.webp"
+        },
+        {
+          "name": "Lacqua",
+          "hex": "#9cb1be",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbc4wvqb.webp"
+        },
+        {
+          "name": "Lilac",
+          "hex": "#b9a6c4",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbdr86kg.webp"
+        },
+        {
+          "name": "Mahogany",
+          "hex": "#402b29",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbfr9n0w.webp"
+        },
+        {
+          "name": "Maroon",
+          "hex": "#732b36",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbhboogo.webp"
+        },
+        {
+          "name": "Matcha",
+          "hex": "#a4b07a",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbiwlot4.webp"
+        },
+        {
+          "name": "Mauve",
+          "hex": "#99797e",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbkf4r12.webp"
+        },
+        {
+          "name": "Mercymel",
+          "hex": "#cb8c82",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrblyoxt7.webp"
+        },
+        {
+          "name": "Milo",
+          "hex": "#b08e6f",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbnhd09r.webp"
+        },
+        {
+          "name": "Milkymind",
+          "hex": "#efe6da",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbp2sb7g.webp"
+        },
+        {
+          "name": "Moodcha",
+          "hex": "#534337",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbqlv8xr.webp"
+        },
+        {
+          "name": "Mosslive",
+          "hex": "#9a8a81",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbrwgmld.webp"
+        },
+        {
+          "name": "Navy",
+          "hex": "#323a51",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbtk9msh.webp"
+        },
+        {
+          "name": "Northsea",
+          "hex": "#9aadb5",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbv97o5g.webp"
+        },
+        {
+          "name": "Nude",
+          "hex": "#cdaaac",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbwwsebw.webp"
+        },
+        {
+          "name": "Oatley",
+          "hex": "#beb2b2",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrbyjmvxx.webp"
+        },
+        {
+          "name": "Ocean",
+          "hex": "#a7bbbd",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrc073e2j.webp"
+        },
+        {
+          "name": "Pasific",
+          "hex": "#5a6564",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrc1qvnfi.webp"
+        },
+        {
+          "name": "Peanut",
+          "hex": "#c7a493",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrc3c1zaj.webp"
+        },
+        {
+          "name": "Pistachio",
+          "hex": "#c4c8c0",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrc4y37aq.webp"
+        },
+        {
+          "name": "Rockwood",
+          "hex": "#9d8274",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrc6jjiqj.webp"
+        },
+        {
+          "name": "Ruinlac",
+          "hex": "#c7aabd",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrc82hutn.webp"
+        },
+        {
+          "name": "Saltgrey",
+          "hex": "#727888",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrc9os737.webp"
+        },
+        {
+          "name": "Silversage",
+          "hex": "#d5d0c6",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcb8as78.webp"
+        },
+        {
+          "name": "Soymilk",
+          "hex": "#efe6da",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrccrim9x.webp"
+        },
+        {
+          "name": "Stone",
+          "hex": "#8a8b9e",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcei0g8y.webp"
+        },
+        {
+          "name": "Sweetrose",
+          "hex": "#a38295",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcg2q3sy.webp"
+        },
+        {
+          "name": "Tapioca",
+          "hex": "#afa6a7",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrchmkjkl.webp"
+        },
+        {
+          "name": "Taupestry",
+          "hex": "#93888e",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcjbwfh3.webp"
+        },
+        {
+          "name": "Tearose",
+          "hex": "#b99295",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrckvnnks.webp"
+        },
+        {
+          "name": "Teracotta",
+          "hex": "#8e2d30",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcmeafv1.webp"
+        },
+        {
+          "name": "Trulatte",
+          "hex": "#a18e87",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcnzenmr.webp"
+        },
+        {
+          "name": "Vanilla",
+          "hex": "#e7dfd4",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcpoj56m.webp"
+        },
+        {
+          "name": "Vinsage",
+          "hex": "#a7b39a",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcrc5q5y.webp"
+        },
+        {
+          "name": "White",
+          "hex": "#f7f5f2",
+          "stock": 0,
+          "image": "media/pmxzr94xr4ivt-mxzrcsw0yfw.webp"
+        }
+      ],
+      "minStock": 5,
+      "active": true,
+      "featured": false,
+      "isNew": true,
+      "createdAt": "2026-12-23",
+      "stockOff": true,
+      "sellRetail": false,
+      "sellAlawa": true,
+      "noRetail": true,
+      "resellerPrice": 18000,
+      "resellerMin": 6,
+      "minOrder": 1,
+      "ecerPo": false,
+      "ecerPoDays": 0,
+      "alawaPo": true,
+      "alawaPoDays": 7,
+      "plPo": true,
+      "plPoDays": 777,
+      "nlPo": true,
+      "nlPoDays": 6,
+      "privateLabel": true,
+      "plPrice": 20000,
+      "plMin": 5,
+      "nonLabel": true,
+      "nonLabelMin": 4,
+      "nonLabelPrice": 17500,
+      "updatedBy": "Aulia Zahrotunnisa",
+      "updatedRole": "owner",
+      "updatedAt": "2026-12-23T08:05:48.500Z",
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9ovin6o.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9qp7glj.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9sa2o9h.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9tqfiv0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9v6ikgi.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9ws4h0b.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9ybx91i.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzr9zt5enz.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzra1ar7jg.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzra2t6cqg.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzra4arkp6.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzra60eyb2.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzra7i6rju.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzra8zn0q9.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzraahjy6b.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrabz6nuv.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzradbybuj.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzraeuadya.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzragonq3a.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrai1h9qn.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrajni4sz.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzralglwsx.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrandw4c9.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzraoxg1ie.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrar07caq.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrasxe2sb.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrauz7cb2.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrawhizcs.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzray3d3o8.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrazmj3qo.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrb113yp1.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrb2nanvx.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrb48gvtj.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrb5r4yhx.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrb7evvls.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrb90vuv0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbajtnyr.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbc4wvqb.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbdr86kg.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbfr9n0w.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbhboogo.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbiwlot4.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbkf4r12.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrblyoxt7.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbnhd09r.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbp2sb7g.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbqlv8xr.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbrwgmld.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbtk9msh.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbv97o5g.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbwwsebw.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrbyjmvxx.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrc073e2j.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrc1qvnfi.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrc3c1zaj.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrc4y37aq.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrc6jjiqj.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrc82hutn.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrc9os737.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcb8as78.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrccrim9x.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcei0g8y.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcg2q3sy.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrchmkjkl.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcjbwfh3.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrckvnnks.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcmeafv1.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcnzenmr.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcpoj56m.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcrc5q5y.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmxzr94xr4ivt-mxzrcsw0yfw.webp"
+        }
+      ]
     }
   ]
 }
