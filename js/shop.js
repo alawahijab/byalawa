@@ -93,7 +93,7 @@
 
   /* ---------- Render: filters ---------- */
   function renderFilters() {
-    const cats = ['Semua', ...catalog.categories];
+    const cats = ['Semua', ...[...catalog.categories].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }))];
     $('#categoryChips').innerHTML = cats.map((c) => {
       const n = c === 'Semua' ? catalog.products.length : catalog.products.filter((p) => p.category === c).length;
       return `<button class="chip ${state.category === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}<span class="count">${n}</span></button>`;

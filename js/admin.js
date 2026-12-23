@@ -555,6 +555,7 @@
   const statusBadge = (s) => `<span class="badge ${STATUS_BADGE[s] || ''}">${esc(s)}</span>`;
   const payBadge = (p) => `<span class="badge plain ${p === 'Lunas' ? 'ok' : p === 'Batal' ? 'out' : 'low'}">${esc(p)}</span>`;
   const stockBadge = (qty, min) => { const s = DB.stockStatus(qty, min); return `<span class="badge ${s.key}">${s.label}</span>`; };
+  const sortCats = () => (D().categories || []).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' })); // kategori selalu urut abjad
   const prodCell = (p, color, extra = '') => `
     <div class="prod-cell"><img src="${esc(mediaSrc(DB.imageFor(p, color)))}" alt="" loading="lazy" />
     <div><strong>${esc(p.name)}</strong><small>${esc(extra || p.sku || '')}</small></div></div>`;
@@ -1590,7 +1591,7 @@
   const prodCatHTML = () => `
     <div class="cat-panel">
       <p class="muted" style="margin:0 0 12px;font-size:.88rem">Pengelompokan produk di katalog dan di menu "Kategori" website.</p>
-      <ul class="cat-list">${D().categories.map((c, i) => {
+      <ul class="cat-list">${sortCats().map((c, i) => {
         const n = D().products.filter((p) => p.category === c).length;
         return `<li><span class="cat-name">${esc(c)}</span><span class="cat-count">${n} produk</span>
           <span class="cat-actions"><button class="mini-btn" data-action="renameCat" data-i="${i}">Ubah</button>${canDelete ? `<button class="mini-btn danger" data-action="deleteCat" data-i="${i}">Hapus</button>` : ''}</span></li>`;
@@ -1601,7 +1602,7 @@
     $('#catForm').onsubmit = (e) => {
       e.preventDefault(); const v = e.target.cat.value.trim();
       if (D().categories.includes(v)) return toast('Kategori sudah ada', 'error');
-      D().categories.push(v); logAct('product', `Menambah kategori ${v}`); save(); toast('Kategori ditambahkan'); render();
+      D().categories.push(v); sortCats(); logAct('product', `Menambah kategori ${v}`); save(); toast('Kategori ditambahkan'); render();
     };
   }
   /* ---------- Kategori biaya (tab di halaman Keuangan) ---------- */
@@ -3133,7 +3134,7 @@
     });
     $('#rnOk', dlg).onclick = () => {
       const v = $('#rnForm', dlg).v.value.trim(); if (!v) return;
-      D().categories[i] = v; D().products.forEach((p) => { if (p.category === old) p.category = v; });
+      D().categories[i] = v; sortCats(); D().products.forEach((p) => { if (p.category === old) p.category = v; });
       save(); closeModal(); render();
     };
   };
