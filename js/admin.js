@@ -1769,9 +1769,8 @@
               <div class="variant-head"><span>Foto</span><span></span><span>Nama warna</span><span>Kode warna</span><span>Stok</span><span></span></div>
               <div id="variants"></div>
               <span class="field-hint">Ketik nama warna (Indonesia / Inggris, mis. <i>pink, coklat susu, dusty rose, sage, navy</i>) atau kode <i>#f4a6b8</i>, kotak warna otomatis menyesuaikan. Klik kotak warna untuk memilih manual. Klik <b>+ Foto</b> untuk memilih foto warna itu: di website, saat pembeli memilih warna, gambar langsung pindah ke foto tersebut.</span>
-              <div class="variant-add"><button type="button" class="btn btn-ghost btn-sm" id="addVariant">+ Tambah warna</button><label class="btn btn-ghost btn-sm" title="Pilih banyak foto sekaligus: 1 foto = 1 warna">+ Banyak foto warna<input type="file" accept="image/*" multiple hidden id="addColorPhotos" /></label><button type="button" class="btn btn-ghost btn-sm" id="addPalette">+ Pilih dari palet warna</button></div>
-              <span class="field-hint" id="colorPhotoHint">Punya foto per warna? Klik <b>+ Banyak foto warna</b>, pilih semua fotonya sekaligus: tiap foto jadi 1 baris warna dengan fotonya, dan nama warna dibaca otomatis dari tulisan di foto (cek lagi ya).</span>
-              ${!isNew ? '<span class="field-hint">Stok warna yang sudah ada diubah lewat menu Inventori agar tercatat di riwayat mutasi.</span>' : ''}
+              <div class="variant-add"><button type="button" class="btn btn-ghost btn-sm" id="addVariant">+ Tambah warna</button><label class="btn btn-ghost btn-sm" title="Pilih banyak foto sekaligus: 1 foto = 1 warna">+ Banyak foto warna<input type="file" accept="image/*" multiple hidden id="addColorPhotos" /></label><button type="button" class="btn btn-ghost btn-sm" id="importColors">+ Import nama &amp; kode warna</button><button type="button" class="btn btn-ghost btn-sm" id="addPalette">+ Pilih dari palet warna</button></div>
+              <span class="field-hint" id="colorPhotoHint"></span>
             </div>
             <div class="full toolbar">
               <label class="check"><input type="checkbox" name="active" ${p.active ? 'checked' : ''}/> Tampilkan di website</label>
@@ -1923,6 +1922,41 @@
       } catch (err) { media.splice(media.indexOf(item), 1); toast(err.message || 'Gagal mengunggah', 'error'); item.src = ''; }
       drawMedia();
       return item;
+    };
+    $('#importColors', dlg).onclick = () => {
+      const wrap = document.createElement('div'); wrap.className = 'modal mini-modal';
+      wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog" style="max-width:560px"><div class="modal-head"><h3>Import nama &amp; kode warna</h3></div>
+        <div class="modal-body"><p class="field-hint" style="margin:0 0 8px">Satu warna per baris: <b>nama</b> lalu <b>kode warna</b> (boleh dipisah spasi, koma, titik koma, atau tempel langsung dari Excel). Kode boleh dikosongkan, nanti diisi otomatis dari nama.</p>
+          <textarea class="input mono" id="impText" rows="10" placeholder="Navy #323a51&#10;Dusty Rose, #c9a0a0&#10;Sage&#9;#9caf88&#10;Mocca"></textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;flex-wrap:wrap"><label class="btn btn-ghost btn-sm">Ambil dari file (.csv / .txt)<input type="file" accept=".csv,.txt,text/csv,text/plain" hidden id="impFile" /></label><span class="field-hint" id="impInfo"></span></div></div>
+        <div class="modal-foot"><button class="btn btn-ghost" data-x>Batal</button><button class="btn btn-primary" data-ok>Tambahkan</button></div></div>`;
+      document.body.appendChild(wrap);
+      const ta = wrap.querySelector('#impText'), info = wrap.querySelector('#impInfo');
+      const parse = () => ta.value.split(/\r?\n/).map((l) => {
+        const m = l.match(/#?\b([0-9a-f]{6}|[0-9a-f]{3})\b/i);
+        let name = (m ? l.replace(m[0], ' ') : l).replace(/[,;\t|]+/g, ' ').replace(/^\s*\d+[.)]\s+/, '').replace(/\s+/g, ' ').trim();
+        if (!m && name.split(' ').every((w) => /^(nama|name|warna|kode|code|hex|color|colour|no)$/i.test(w))) return null; // judul kolom
+        if (!name) return null;
+        name = name.replace(/\b\w/g, (x) => x.toUpperCase());
+        let hex = m ? '#' + m[1].toLowerCase() : AlawaColors.resolve(name) || '';
+        if (hex.length === 4) hex = '#' + [...hex.slice(1)].map((x) => x + x).join('');
+        return { name, hex: hex || '#cccccc' };
+      }).filter(Boolean);
+      const upd = () => { const n = parse().length; info.textContent = n ? `${n} warna siap ditambahkan` : ''; };
+      ta.addEventListener('input', upd);
+      wrap.querySelector('#impFile').onchange = (e) => { const f = e.target.files[0]; if (!f) return; const fr = new FileReader(); fr.onload = () => { ta.value = String(fr.result); upd(); }; fr.readAsText(f); };
+      wrap.onclick = (e) => {
+        if (e.target.closest('[data-x]') || e.target.classList.contains('modal-backdrop')) return wrap.remove();
+        if (!e.target.closest('[data-ok]')) return;
+        const list = parse(); if (!list.length) return ta.focus();
+        p.colors = p.colors.filter((c) => c._orig || c.name.trim() || c.image);
+        let add = 0, skip = 0;
+        list.forEach((x) => { if (p.colors.some((c) => c.name.trim().toLowerCase() === x.name.toLowerCase())) { skip++; return; } p.colors.push({ name: x.name, hex: x.hex, stock: 0, _manual: true }); add++; });
+        if (!p.colors.length) p.colors.push({ name: '', hex: '#cccccc', stock: 0 });
+        drawVariants(); wrap.remove();
+        toast(`${add} warna ditambahkan${skip ? ` · ${skip} sudah ada, dilewati` : ''}`);
+      };
+      setTimeout(() => ta.focus(), 50);
     };
     $('#stockOn', dlg).onchange = (e) => { p.stockOff = !e.target.checked; $('#varBox', dlg).classList.toggle('no-stock', p.stockOff); };
     $('#addColorPhotos', dlg).onchange = async (e) => {
