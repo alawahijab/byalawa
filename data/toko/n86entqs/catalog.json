@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-23T13:54:21.951Z",
+  "generatedAt": "2026-12-23T15:45:59.760Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -1624,6 +1624,156 @@
       "privateLabel": true,
       "nonLabelPrice": 38500,
       "resellerPrice": 38500
+    },
+    {
+      "id": "pmy07736jjugk",
+      "sku": "ALW-BER-PTTI",
+      "name": "Pavlova Two Tone Instant",
+      "category": "Bergo",
+      "material": "Airy Rayon Tencel",
+      "size": "",
+      "price": 49500,
+      "description": "Material: Airy Rayon Tencel\nUkuran:\nPanjang Depan ± 70 cm\nPanjang Belakang ± 68 cm\nNote: Size actual dapat berbeda ±1-2 cm karena proses produksi massal\n\nDibuat dari bahan yang soft, lightweight, dan adem, jadi nyaman banget dipakai untuk daily activity. Cutting-nya yang clean & natural look, plus desain non-pad yang bikin hijab terasa lebih ringan saat dipakai seharian Simple, comfy, and ready in seconds—perfect for your everyday go-to hijab🍓",
+      "image": "media/pmy07736jjugk-my0avvf52hx.webp",
+      "colors": [
+        {
+          "name": "Bluevelvet",
+          "hex": "#280e12",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my077z8bipz.webp"
+        },
+        {
+          "name": "Blueberry",
+          "hex": "#ece7e4",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my0782gg21a.webp"
+        },
+        {
+          "name": "Choco Cream",
+          "hex": "#f3f2d9",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my07843vc37.webp"
+        },
+        {
+          "name": "Choco Pistachio",
+          "hex": "#aa7566",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my0786arp0f.webp"
+        },
+        {
+          "name": "Cinamon Cream",
+          "hex": "#f3f2d9",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my07882qucn.webp"
+        },
+        {
+          "name": "Matcha Vanilla",
+          "hex": "#e7dfd4",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my0789t7ih3.webp"
+        },
+        {
+          "name": "Strawberry Ice",
+          "hex": "#ece7e4",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my078bgorsl.webp"
+        },
+        {
+          "name": "Strawberry Matcha",
+          "hex": "#a4b07a",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my078dj6yab.webp"
+        },
+        {
+          "name": "Vanilla Cream",
+          "hex": "#e7dfd4",
+          "stock": 0,
+          "image": "media/pmy07736jjugk-my078faowm0.webp"
+        }
+      ],
+      "minStock": 5,
+      "active": true,
+      "featured": false,
+      "isNew": true,
+      "createdAt": "2026-12-23",
+      "stockOff": true,
+      "sellRetail": true,
+      "sellAlawa": true,
+      "noRetail": false,
+      "resellerPrice": 45000,
+      "resellerMin": 2,
+      "minOrder": 1,
+      "ecerPo": true,
+      "ecerPoDays": 3,
+      "alawaPo": true,
+      "alawaPoDays": 7,
+      "plPo": true,
+      "plPoDays": 7,
+      "nlPo": true,
+      "nlPoDays": 7,
+      "privateLabel": true,
+      "plPrice": 46500,
+      "plMin": 2,
+      "nonLabel": true,
+      "nonLabelMin": 4,
+      "nonLabelPrice": 43900,
+      "updatedBy": "Aulia Zahrotunnisa",
+      "updatedRole": "owner",
+      "updatedAt": "2026-12-23T15:45:55.748Z",
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my077z8bipz.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my0782gg21a.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my07843vc37.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my0786arp0f.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my07882qucn.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my0789t7ih3.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my078bgorsl.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my078dj6yab.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my078faowm0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my0avvf52hx.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my0avyarth0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy07736jjugk-my0aw0kq3i7.webp"
+        },
+        {
+          "t": "video",
+          "src": "media/pmy07736jjugk-my0aw2mk.mov"
+        }
+      ]
     }
   ]
 }
