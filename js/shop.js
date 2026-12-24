@@ -240,12 +240,19 @@
   const locked = (p, m) => needsMember(p, m) && !isMemberOf(m);
   function syncRegBrand() { const f = $('#resellerForm'), pl = f.type.value === 'Private Label'; $('#regBrandBox').hidden = !pl; f.store.required = pl; if (!pl) f.store.value = ''; }
   const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
+  // ke formulir pendaftaran: pastikan benar-benar berhenti di bagian formulir (browser kadang mengembalikan posisi scroll lama)
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  function scrollToReg() {
+    const go = (smooth) => $('#reseller').scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'start' });
+    setTimeout(() => go(true), 150);
+    setTimeout(() => { const t = $('#reseller').getBoundingClientRect().top; if (Math.abs(t) > 120) go(false); $('#resellerForm').name.focus({ preventScroll: true }); }, 1100);
+  }
   function goRegister(m) {
     const p = current.product;
     hideProduct(); if (history.state && history.state.pd) history.back();
     closeCart();
     $('#resellerForm').type.value = REG_TYPE[m] || 'Reseller'; syncRegBrand();
-    setTimeout(() => { $('#resellerForm').scrollIntoView({ behavior: 'smooth', block: 'center' }); setTimeout(() => $('#resellerForm').name.focus({ preventScroll: true }), 700); }, 120);
+    scrollToReg();
     toast(`Daftar ${REG_TYPE[m] || 'mitra'} dulu ya untuk membeli ${p ? p.name : 'produk ini'}`);
   }
 
@@ -872,8 +879,7 @@
       if (t.dataset.partner) {
         $('#resellerForm').type.value = t.dataset.partner;
         closeMobileNav(); closeMenus();
-        $('#reseller').scrollIntoView({ behavior: 'smooth' });
-        setTimeout(() => $('#resellerForm').name.focus({ preventScroll: true }), 600);
+        scrollToReg();
       }
     });
     document.addEventListener('click', (e) => { if (!e.target.closest('.nav-dd')) closeMenus(); });
@@ -993,7 +999,7 @@
       const t = REG_TYPE[current.mode] || 'Reseller', sel = $('#resellerForm').type;
       const opt = [...sel.options].find((o) => o.value.toLowerCase() === t.toLowerCase() || o.text.toLowerCase().includes(t.toLowerCase())); if (opt) sel.value = opt.value;
       sel.dispatchEvent(new Event('change'));
-      closeModal(); setTimeout(() => { $('#reseller').scrollIntoView({ behavior: 'smooth' }); $('#resellerForm').name.focus({ preventScroll: true }); }, 350);
+      closeModal(); scrollToReg();
     });
     $('#pdLogin').addEventListener('submit', async (e) => {
       e.preventDefault();
