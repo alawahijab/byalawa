@@ -1001,12 +1001,12 @@
       if (phone.length < 9) return toast('Nomor WhatsApp belum benar');
       // cocokkan dengan daftar mitra di dashboard owner (termasuk pendaftar dari spreadsheet)
       const btn = f.querySelector('button[type=submit], button:not([type])'); if (btn) btn.disabled = true;
-      let ok = true;
+      let ok = false;
       try {
         statusCache = null;
         const st = await statusData();
-        if (st && st.partners) ok = !!st.partners[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)];
-      } catch (err) { /* offline: jangan kunci pembeli */ }
+        ok = !!((st && st.partners) || {})[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)]; // ketat: tidak ada di daftar mitra owner = belum terdaftar
+      } catch (err) { ok = false; }
       if (btn) btn.disabled = false;
       $('#pdLoginNote') && $('#pdLoginNote').remove();
       if (!ok) {
