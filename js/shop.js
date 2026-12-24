@@ -400,7 +400,7 @@
         <button type="button" class="link-btn" data-prm="${esc(n)}" aria-label="Hapus ${esc(n)}">×</button></div>`; }).join('');
     const total = pickTotal(), mn = modeMin(p, m), already = modeQty(p.id, m), need = Math.max(0, mn - already);
     const ok = total > 0; // minimal pesanan dicek di keranjang, bukan di pilihan warna
-    $('#pdPickSum').innerHTML = !names.length ? `Pilih warna dulu${p.colors.length > 1 ? ' (boleh lebih dari satu)' : ''}.`
+    $('#pdPickSum').innerHTML = !names.length ? `Pilih warna dulu${p.colors.length > 1 && m !== 'ecer' ? ' (boleh lebih dari satu)' : ''}.`
       : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}`;
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
     $('#addToCart').innerHTML = CART_ICO; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
@@ -443,8 +443,9 @@
       if (existing) existing.qty += qty; else cart.push({ id: p.id, color, qty, mode, ...(brand ? { brand } : {}) });
     });
     if (!added) return toast('Stok warna yang dipilih sudah habis di keranjang');
-    toast(cut ? 'Sebagian jumlah disesuaikan dengan stok tersedia' : `${added} pcs ${p.name} (${names.length} warna) ditambahkan`);
+    toast(cut ? 'Sebagian jumlah disesuaikan dengan stok tersedia' : `${added} pcs ${p.name}${names.length === 1 ? ' · ' + names[0] : ` (${names.length} warna)`} masuk keranjang`);
     saveCart();
+    if (mode === 'ecer' && buy !== true) { current.sel = {}; renderProductColor(); return; } // Alawa: tetap di halaman produk, bisa pilih warna lain
     hideProduct();
     if (history.state && history.state.pd) history.back();
     if (buy === true) { openCart(); if (!shortOf().length) cartStep(2); }
@@ -876,6 +877,10 @@
       if (sw) {
         const n = sw.dataset.pick, p = current.product, c = p.colors.find((x) => x.name === n);
         if (locked(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return; }
+        if ((current.mode || 'ecer') === 'ecer') { // Alawa (satuan): ala marketplace, pilih 1 warna -> atur jumlah -> keranjang
+          if (c.stock <= 0 && !free(p, 'ecer')) { current.color = n; renderProductColor(); return toast(`Warna ${n} sedang habis`); }
+          current.sel = { [n]: current.sel[n] || 1 }; current.color = n; renderProductColor(); return;
+        }
         if (current.sel[n] && current.color === n) delete current.sel[n];
         else if (!current.sel[n]) { if (c.stock <= 0 && !free(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return toast(`Warna ${n} sedang habis`); } current.sel[n] = 1; }
         current.color = n; renderProductColor(); return;
