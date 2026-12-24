@@ -611,3 +611,11 @@ select:invalid { color: var(--ink-2); }
 .pay-pop-head.left .pay-pop-x { color: #b29d8a; }
 .pd-who { margin: 10px 0 0; font-size: .86rem; color: var(--ink-2); }
 .pd-who .link-btn { margin-left: 6px; text-decoration: underline; }
+
+/* Halaman produk (desktop): foto + deretan foto kecil selalu muat di layar & ikut saat scroll */
+@media (min-width: 861px) {
+  #productModal .pd-media { height: calc(100vh - 57px); max-height: calc(100vh - 57px); }
+  #productModal .pd-stage { min-height: 0; flex: 1 1 auto; }
+  #productModal .pd-slide img { max-height: none; height: 100%; object-fit: contain; }
+  #productModal .pd-thumbs { flex: 0 0 auto; }
+}

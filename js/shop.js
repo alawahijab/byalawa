@@ -394,9 +394,9 @@
         <div class="qty"><button type="button" data-pdec="${esc(n)}" aria-label="Kurangi">−</button><input type="number" min="1" inputmode="numeric" data-pq="${esc(n)}" value="${current.sel[n]}" aria-label="Jumlah ${esc(n)}" /><button type="button" data-pinc="${esc(n)}" aria-label="Tambah" ${current.sel[n] >= pickMax(p, c) ? 'disabled' : ''}>+</button></div>
         <button type="button" class="link-btn" data-prm="${esc(n)}" aria-label="Hapus ${esc(n)}">×</button></div>`; }).join('');
     const total = pickTotal(), mn = modeMin(p, m), already = modeQty(p.id, m), need = Math.max(0, mn - already);
-    const ok = total > 0 && total >= need;
-    $('#pdPickSum').innerHTML = !names.length ? `Pilih warna dulu${p.colors.length > 1 ? ' (boleh lebih dari satu)' : ''}${mn > 1 ? ` · minimal ${mn} pcs, boleh campur warna` : ''}.`
-      : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}${mn > 1 ? ` · minimal ${mn} pcs${already ? ` (sudah ${already} di keranjang)` : ''}` : ''}${!ok ? ` · <span class="short">kurang ${need - total} pcs lagi</span>` : ''}`;
+    const ok = total > 0; // minimal pesanan dicek di keranjang, bukan di pilihan warna
+    $('#pdPickSum').innerHTML = !names.length ? `Pilih warna dulu${p.colors.length > 1 ? ' (boleh lebih dari satu)' : ''}.`
+      : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}`;
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
     $('#addToCart').innerHTML = CART_ICO; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
     $('#buyNow').hidden = false; $('#pdHaveAcc').hidden = true; if (!locked(p, m)) $('#pdLogin').hidden = true;
