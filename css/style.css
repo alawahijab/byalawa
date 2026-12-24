@@ -630,3 +630,9 @@ select:invalid { color: var(--ink-2); }
 #addToCart:disabled { opacity: .6; }
 #addToCart:disabled:hover { background: transparent; color: var(--ink, #2f2622); }
 #addToCart:not(:disabled):hover { background: var(--ink, #2f2622); color: #fff; }
+
+/* Ikon keranjang di halaman produk (kanan atas) */
+.pd-topcart { position: relative; display: inline-grid; place-items: center; width: 44px; height: 40px; padding: 0; }
+.pd-topcart svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pd-topcart span { position: absolute; top: 0; right: 2px; margin: 0; min-width: 19px; height: 19px; border-radius: 10px; font-size: .68rem; border: 2px solid #fff; }
+.pd-topcart:hover { color: var(--brand, #8a6a55); }
