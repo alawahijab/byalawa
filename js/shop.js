@@ -291,16 +291,20 @@
   function gallery(p, color) {
     const c = p.colors.find((x) => x.name === color);
     const list = (p.media || []).filter((m) => m && m.src && (m.t !== 'yt' || ytId(m.src)));
-    if (c && c.image && !list.some((m) => m.src === c.image)) list.unshift({ t: 'img', src: c.image });
-    else if (c && c.image) list.unshift(...list.splice(list.findIndex((m) => m.src === c.image), 1));
+    p.colors.forEach((x) => { if (x.image && !list.some((m) => m.src === x.image)) list.push({ t: 'img', src: x.image }); });
     if (!list.length) list.push({ t: 'img', src: img(p, color) });
-    else if (!c?.image && p.image) { const k = list.findIndex((m) => m.src === p.image); if (k > 0) list.unshift(...list.splice(k, 1)); }
+    else if (p.image) { const k = list.findIndex((m) => m.src === p.image); if (k > 0) list.unshift(...list.splice(k, 1)); }
     return list;
   }
   let gal = [], galKey = '';
   function renderGallery(p, color) {
-    const key = p.id + '|' + ((p.colors.find((x) => x.name === color) || {}).image || '');
-    if (key === galKey) return; galKey = key;
+    const key = p.id;
+    if (key === galKey) { // galeri sama: cukup geser ke foto warna yang dipilih
+      const im = (p.colors.find((x) => x.name === color) || {}).image, k = im ? gal.findIndex((m) => m.src === im) : -1;
+      if (k >= 0) galGo(k);
+      return;
+    }
+    galKey = key;
     gal = gallery(p, color);
     $('#pdStage').innerHTML = gal.map((m, i) => `<div class="pd-slide" data-i="${i}">${
       m.t === 'video' ? `<video src="${esc(m.src)}" controls playsinline preload="metadata"></video>`
@@ -312,6 +316,7 @@
       : m.t === 'video' ? `<video src="${esc(m.src)}#t=0.5" muted playsinline preload="metadata"></video><span class="play">▶</span>`
       : `<img src="${esc(m.src)}" alt="" loading="lazy" />`}</button>`).join('');
     $('#pdStage').scrollLeft = 0; galIdx = 0; galNav();
+    { const im = (p.colors.find((x) => x.name === color) || {}).image, k = im ? gal.findIndex((m) => m.src === im) : -1; if (k > 0) requestAnimationFrame(() => galGo(k)); }
   }
   let galIdx = 0;
   const galNav = () => {
@@ -321,7 +326,7 @@
   };
   const galGo = (i) => {
     i = Math.max(0, Math.min(gal.length - 1, i));
-    const st = $('#pdStage'); st.scrollTo({ left: st.clientWidth * i, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const st = $('#pdStage'); st.scrollTo({ left: st.clientWidth * i, behavior: Math.abs(i - galIdx) > 1 || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // lompat jauh (pilih warna): langsung
     galIdx = i; galNav();
     st.querySelectorAll('video').forEach((v, k) => { if (+v.closest('.pd-slide').dataset.i !== i) v.pause(); });
     const th = document.querySelector(`.pd-thumb[data-g="${i}"]`); if (th) th.scrollIntoView({ block: 'nearest', inline: 'nearest' });
