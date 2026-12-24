@@ -470,7 +470,7 @@
     if (!added) return toast('Stok warna yang dipilih sudah habis di keranjang');
     toast(cut ? 'Sebagian jumlah disesuaikan dengan stok tersedia' : `${added} pcs ${p.name}${names.length === 1 ? ' · ' + names[0] : ` (${names.length} warna)`} masuk keranjang`);
     saveCart();
-    if (mode === 'ecer' && buy !== true) { current.sel = {}; renderProductColor(); return; } // Alawa: tetap di halaman produk, bisa pilih warna lain
+    if (mode === 'ecer' && buy !== true) { current.sel = current.color ? { [current.color]: 1 } : {}; renderProductColor(); return; } // Alawa: tetap di halaman produk, bisa pilih warna lain
     hideProduct();
     if (history.state && history.state.pd) history.back();
     if (buy === true) { openCart(); if (!shortOf().length) cartStep(2); }
