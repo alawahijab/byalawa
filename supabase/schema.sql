@@ -186,12 +186,14 @@ declare v_store uuid := my_store(); v_user uuid; s stores%rowtype;
 begin
   if my_role() is distinct from 'owner' then raise exception 'Hanya owner yang bisa menambah akun'; end if;
   if p_role not in ('owner', 'admin', 'staff') then raise exception 'Peran tidak dikenal'; end if;
+  -- toko mitra: hanya 1 owner (tidak bisa membuat owner / toko baru)
+  if p_role = 'owner' and coalesce((select settings ->> 'partnerStore' from stores where id = v_store), '') = 'true' then raise exception 'Akun mitra hanya boleh punya 1 owner'; end if;
   if length(coalesce(p_password, '')) < 6 then raise exception 'Password minimal 6 karakter'; end if;
   perform _check_username(p_username);
   if p_new_store and p_role = 'owner' then
     select * into s from stores where id = v_store;
     insert into stores (kind, settings, meta)
-    values ('extra', s.settings - 'shareSlug' - 'orderApi' - 'orderApiOwn', jsonb_build_object('categories', coalesce(s.meta -> 'categories', '[]'::jsonb), 'expenseCategories', coalesce(s.meta -> 'expenseCategories', '[]'::jsonb), 'orderSeq', 1))
+    values ('extra', (s.settings - 'shareSlug' - 'orderApi' - 'orderApiOwn' - 'partnerNext') || case when s.settings ? 'partnerNext' then '{"partnerStore": true}'::jsonb else '{}'::jsonb end, jsonb_build_object('categories', coalesce(s.meta -> 'categories', '[]'::jsonb), 'expenseCategories', coalesce(s.meta -> 'expenseCategories', '[]'::jsonb), 'orderSeq', 1))
     returning id into v_store;
   end if;
   v_user := _new_auth_user(p_password);
@@ -209,6 +211,7 @@ begin
   if not (_can_manage(m.store_id) or (p_user = auth.uid() and p_username is null and p_role is null)) then raise exception 'Tidak punya akses'; end if;
   if p_username is not null then perform _check_username(p_username, p_user); end if;
   if p_role is not null and p_role not in ('owner', 'admin', 'staff') then raise exception 'Peran tidak dikenal'; end if;
+  if p_role = 'owner' and m.role <> 'owner' and coalesce((select settings ->> 'partnerStore' from stores where id = m.store_id), '') = 'true' then raise exception 'Akun mitra hanya boleh punya 1 owner'; end if;
   update members set name = coalesce(trim(p_name), name), username = coalesce(trim(p_username), username), role = coalesce(p_role, role) where user_id = p_user;
   if p_password is not null then
     if length(p_password) < 6 then raise exception 'Password minimal 6 karakter'; end if;

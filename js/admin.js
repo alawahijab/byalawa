@@ -1038,6 +1038,8 @@
 
 
   /* ---------- Aktivasi mitra: order pertama >= minimal & dikonfirmasi -> status Aktif + akun jualan ---------- */
+  // toko mitra (dibuat dari aktivasi mitra): hanya 1 owner, tidak bisa membuat owner / toko baru
+  const PARTNER_STORE = () => !!(D().settings.partnerStore || D().settings.partnerNext);
   const PARTNER_ITEM = { 'Reseller': 'Reseller ALAWA', 'Private Label': 'Private label', 'Non Label': 'Non label' };
   function partnerFirstOrder(o) {
     if (!['Diproses', 'Dikirim', 'Selesai'].includes(o.status)) return null;
@@ -1053,6 +1055,7 @@
     return u;
   }
   function offerPartnerActivation(o) {
+    if (PARTNER_STORE()) return;
     const r = partnerFirstOrder(o); if (!r) return;
     if (session.role !== 'owner') {
       r.status = 'Aktif'; r.activatedAt = todayISO(); r.activatedBy = o.code; save();
@@ -1078,10 +1081,11 @@
           if (!/^[a-zA-Z0-9._-]{3,}$/.test(u)) return toast('Username minimal 3 huruf/angka, tanpa spasi', 'error');
           if (p.length < 6) return toast('Password minimal 6 karakter', 'error');
           e.target.disabled = true; e.target.textContent = 'Membuat akun…';
-          try { D().settings.partnerSourceSlug = DB.isTrial() ? DB.shareSlug() : ''; save(); if (DB.flush) await DB.flush();
+          const st = D().settings;
+          try { st.partnerSourceSlug = DB.isTrial() ? DB.shareSlug() : ''; st.partnerNext = true; save(); if (DB.flush) await DB.flush(); // tanda ikut tersalin ke toko mitra
             await DB.addUser({ name: r.store || r.name, username: u, password: p, role: 'owner' }); }
-          catch (err) { e.target.disabled = false; e.target.textContent = 'Aktifkan & Buat Akun'; return toast('Gagal membuat akun: ' + err.message, 'error'); }
-          r.status = 'Aktif'; r.activatedAt = todayISO(); if (o) r.activatedBy = o.code; r.account = u; save();
+          catch (err) { delete st.partnerNext; save(); e.target.disabled = false; e.target.textContent = 'Aktifkan & Buat Akun'; return toast('Gagal membuat akun: ' + err.message, 'error'); }
+          delete st.partnerNext; r.status = 'Aktif'; r.activatedAt = todayISO(); if (o) r.activatedBy = o.code; r.account = u; save(); if (DB.flush) DB.flush();
           logAct('reseller', `Mengaktifkan mitra ${r.name} (${r.type}) & membuat akun ${u}`);
           const link = location.origin + location.pathname;
           const msg = `Assalamu'alaikum ${r.name} 🤍\n\nSelamat! Kamu sekarang resmi menjadi mitra *${r.type}* ${D().settings.storeName || 'ALAWA'}.\n\nAkun dashboard untuk jualan:\n${link}\nUsername: ${u}\nPassword: ${p}\n\nCara mulai:\n1. Masuk ke dashboard dengan akun di atas, lalu ganti password di Pengaturan.\n2. Buka menu Produk → klik "Ambil produk ALAWA", atur harga jualmu.\n3. Klik "Bagikan Katalog" untuk mendapatkan link katalogmu sendiri.\n\nUntuk belanja stok, buka katalog ${D().settings.storeName || 'ALAWA'} → "Sudah pernah daftar" → masukkan nomor WA ini.`;
@@ -2854,7 +2858,7 @@
             <td class="num">${salesBy[r.name] ? rupiah(salesBy[r.name]) : '<span class="muted">-</span>'}</td>
             <td class="actions">
               <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${String(r.phone).replace(/\D/g, '').replace(/^0/, '62')}">WA</a>
-              ${session.role === 'owner' && !r.account && !/non ?aktif/i.test(r.status || '') ? `<button class="btn btn-ghost btn-sm" data-action="partnerAccount" data-id="${r.id}" title="Aktifkan & buat akun jualan">Buat akun</button>` : ''}
+              ${session.role === 'owner' && !PARTNER_STORE() && !r.account && !/non ?aktif/i.test(r.status || '') ? `<button class="btn btn-ghost btn-sm" data-action="partnerAccount" data-id="${r.id}" title="Aktifkan & buat akun jualan">Buat akun</button>` : ''}
               ${r.account ? `<small class="muted" title="Akun jualan mitra">👤 ${esc(r.account)}</small>` : ''}
               ${canReseller ? `<button class="btn btn-ghost btn-sm" data-action="editReseller" data-id="${r.id}">Edit</button>` : ''}
               ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteReseller" data-id="${r.id}">Hapus</button>` : ''}
@@ -2864,7 +2868,7 @@
       </div>`;
   };
   ACTIONS.newReseller = () => canReseller && resellerForm();
-  ACTIONS.partnerAccount = ({ id }) => { const r = D().resellers.find((x) => x.id === id); if (r && session.role === 'owner') partnerAccountDialog(r, null); };
+  ACTIONS.partnerAccount = ({ id }) => { const r = D().resellers.find((x) => x.id === id); if (r && session.role === 'owner' && !PARTNER_STORE()) partnerAccountDialog(r, null); };
   ACTIONS.editReseller = ({ id }) => canReseller && resellerForm(D().resellers.find((r) => r.id === id));
   ACTIONS.deleteReseller = async ({ id }) => {
     if (!canDelete) return;
@@ -3302,7 +3306,7 @@
       body: `<form class="form" id="userForm"><div class="form-grid">
         <label class="field">Nama<input class="input" name="name" required value="${esc(u ? u.name : '')}" /></label>
         <label class="field">Username<input class="input" name="username" required pattern="[a-zA-Z0-9_.]+" value="${esc(u ? u.username : '')}" /></label>
-        <label class="field">Peran<select class="select" name="role" ${self ? 'disabled' : ''}>${opt('admin', 'Admin')}${opt('staff', 'Staff Gudang')}${opt('owner', u ? 'Owner' : 'Owner (toko baru, data kosong)')}</select>
+        <label class="field">Peran<select class="select" name="role" ${self ? 'disabled' : ''}>${opt('admin', 'Admin')}${opt('staff', 'Staff Gudang')}${PARTNER_STORE() && !(u && u.role === 'owner') ? '' : opt('owner', u ? 'Owner' : 'Owner (toko baru, data kosong)')}</select>${PARTNER_STORE() ? '<small class="muted">Akun mitra hanya punya 1 owner. Tambah Admin / Staff Gudang bila perlu.</small>' : ''}
           ${self ? '<span class="field-hint">Peran akun sendiri tidak bisa diubah.</span>' : ''}
 </label>
         ${self || (u && u.role === 'owner') ? '' : storeSelect('', u ? u.role : 'admin')}
@@ -3317,6 +3321,7 @@
       const f = $('#userForm', dlg); if (!f.reportValidity()) return;
       const d = Object.fromEntries(new FormData(f));
       if (DB.usernameTaken(d.username, u && u.id)) return toast('Username sudah dipakai', 'error');
+      if (PARTNER_STORE() && d.role === 'owner' && !(u && u.role === 'owner')) return toast('Akun mitra hanya boleh punya 1 owner', 'error');
       const btn = $('#saveUser', dlg); btn.disabled = true;
       try {
         if (!u && d.role === 'owner') {

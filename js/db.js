@@ -405,10 +405,12 @@
     /* Owner baru = toko baru yang kosong. Profil toko, WhatsApp & kategori disalin,
        produk/pesanan/keuangan/stok/reseller kosong. Tidak terhubung ke website & pesanan online. */
     async createStoreOwner(name, username, password) {
+      if (this.data.settings && this.data.settings.partnerStore) throw new Error('Akun mitra hanya boleh punya 1 owner');
       if (this.usernameTaken(username)) throw new Error('Username sudah dipakai');
       const d = seed();
       const settings = JSON.parse(JSON.stringify(this.data.settings || {}));
       ['github', 'orderApi', 'orderApiOwn', 'orderKey', 'orderSyncRow', 'partnerSyncRow', 'orderSyncAt', 'importedOrders', 'importedPartners'].forEach((k) => delete settings[k]);
+      if (settings.partnerNext) { settings.partnerStore = true; delete settings.partnerNext; }
       Object.assign(d, {
         settings: Object.assign(d.settings, settings),
         categories: [...(this.data.categories || d.categories)],
