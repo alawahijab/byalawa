@@ -655,3 +655,4 @@ select:invalid { color: var(--ink-2); }
   #pdSwatches .vchip img, #pdSwatches .vchip i { width: 36px; height: 36px; }
   #pdSwatches .vchip span, #pdSwatches .vchip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+#cartDrawer { z-index: 120; }

@@ -738,7 +738,7 @@
     cartStep(1);
     $('#cartDrawer').hidden = false; document.body.style.overflow = 'hidden';
   };
-  const closeCart = () => { $('#cartDrawer').hidden = true; document.body.style.overflow = ''; };
+  const closeCart = () => { $('#cartDrawer').hidden = true; if ($('#productModal').hidden) document.body.style.overflow = ''; };
 
   /* ---------- Reseller form ---------- */
   async function resellerSubmit(e) {
@@ -924,7 +924,7 @@
         if (rm) delete current.sel[n];
         return renderProductColor();
       }
-      if (e.target.closest('#pdTopCart')) { closeModal(); return openCart(); }
+      if (e.target.closest('#pdTopCart')) return openCart();
       const md = e.target.closest('[data-mode]');
       if (md) { current.mode = md.dataset.mode; renderMode(); renderProductColor(); }
     });
