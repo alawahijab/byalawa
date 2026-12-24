@@ -636,3 +636,6 @@ select:invalid { color: var(--ink-2); }
 .pd-topcart svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .pd-topcart span { position: absolute; top: 0; right: 2px; margin: 0; min-width: 19px; height: 19px; border-radius: 10px; font-size: .68rem; border: 2px solid #fff; }
 .pd-topcart:hover { color: var(--brand, #8a6a55); }
+
+.pd-login-note { flex-basis: 100%; margin: 8px 0 0; padding: 10px 12px; border-radius: 10px; background: #fdf1ee; color: #8a2f22; font-size: .86rem; line-height: 1.5; }
+.pd-login-note .link-btn { color: inherit; font-weight: 600; text-decoration: underline; padding: 0; }

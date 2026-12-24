@@ -988,10 +988,32 @@
       (wantBrand ? f.brand : wantName ? f.name : f.phone).focus();
     });
     $('#resellerForm').type.addEventListener('change', syncRegBrand);
-    $('#pdLogin').addEventListener('submit', (e) => {
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#pdGoReg')) return;
+      const t = REG_TYPE[current.mode] || 'Reseller', sel = $('#resellerForm').type;
+      const opt = [...sel.options].find((o) => o.value.toLowerCase() === t.toLowerCase() || o.text.toLowerCase().includes(t.toLowerCase())); if (opt) sel.value = opt.value;
+      sel.dispatchEvent(new Event('change'));
+      closeModal(); setTimeout(() => { $('#reseller').scrollIntoView({ behavior: 'smooth' }); $('#resellerForm').name.focus({ preventScroll: true }); }, 350);
+    });
+    $('#pdLogin').addEventListener('submit', async (e) => {
       e.preventDefault();
       const f = e.target, phone = f.phone.value.replace(/[^\d+]/g, ''), brand = f.brand.hidden ? '' : f.brand.value.trim(), name = f.name.hidden ? '' : f.name.value.trim();
       if (phone.length < 9) return toast('Nomor WhatsApp belum benar');
+      // cocokkan dengan daftar mitra di dashboard owner (termasuk pendaftar dari spreadsheet)
+      const btn = f.querySelector('button[type=submit], button:not([type])'); if (btn) btn.disabled = true;
+      let ok = true;
+      try {
+        statusCache = null;
+        const st = await statusData();
+        if (st && st.partners) ok = !!st.partners[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)];
+      } catch (err) { /* offline: jangan kunci pembeli */ }
+      if (btn) btn.disabled = false;
+      $('#pdLoginNote') && $('#pdLoginNote').remove();
+      if (!ok) {
+        const t = REG_TYPE[current.mode] || 'mitra';
+        f.insertAdjacentHTML('beforeend', `<p class="pd-login-note" id="pdLoginNote">⚠️ Nomor <b>${esc(phone)}</b> <b>belum terdaftar</b> sebagai ${esc(t)}. Pastikan nomornya sama dengan saat mendaftar, atau <button type="button" class="link-btn" id="pdGoReg">daftar ${esc(t)} dulu (gratis)</button>. Baru daftar? Tunggu sebentar sampai datamu masuk ke admin.</p>`);
+        return;
+      }
       saveMember({ name, phone, store: brand }, REG_TYPE[current.mode] || '');
       f.hidden = true; f.reset();
       $('#pdBrand').value = brand;

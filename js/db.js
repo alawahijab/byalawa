@@ -243,6 +243,9 @@
     else if (d.startsWith('8')) d = '62' + d;
     return d;
   }
+  // mitra terdaftar: kunci acak dari jenis + nomor HP (nomor & nama tidak ikut dipublikasikan)
+  const partnerType = (t) => (/private/i.test(t) ? 'pl' : /non/i.test(t) ? 'nl' : 'alawa');
+  async function partnerKey(type, phone) { return hash('partner::' + partnerType(type) + '::' + normPhone(phone)); }
   async function trackKey(code, phone) {
     return hash('track::' + String(code).trim().toUpperCase() + '::' + normPhone(phone));
   }
@@ -367,6 +370,7 @@
        Tidak berisi nama / no. HP / alamat. Setiap pesanan hanya bisa dibuka
        dengan kunci = hash(kode pesanan + no. WA), jadi file publik ini tidak
        bisa dipakai untuk mencari pesanan orang lain. */
+    partnerKey(type, phone) { return partnerKey(type, phone); },
     async publicStatus() {
       const out = {};
       for (const o of this.data.orders) {
@@ -381,7 +385,12 @@
         out[await trackKey(o.code, phone)] = rec;
         if (o.ref) out[await trackKey(o.ref, phone)] = rec;
       }
-      return { generatedAt: new Date().toISOString(), orders: out };
+      const partners = {};
+      for (const x of this.data.resellers || []) {
+        if (!normPhone(x.phone) || /non ?aktif/i.test(x.status || '')) continue;
+        partners[await partnerKey(x.type, x.phone)] = 1;
+      }
+      return { generatedAt: new Date().toISOString(), orders: out, partners };
     },
 
     /* ---------- Auth ---------- */
