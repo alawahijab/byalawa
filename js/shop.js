@@ -428,7 +428,7 @@
     $('#pdPickSum').innerHTML = !names.length ? `Pilih warna dulu${p.colors.length > 1 && m !== 'ecer' ? ' (boleh lebih dari satu)' : ''}.`
       : `Total <b>${total} pcs</b> · ${rupiah(unitPrice(p, m) * total)}`;
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
-    $('#addToCart').innerHTML = CART_ICO; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
+    $('#addToCart').innerHTML = CART_ICO + '<span>Keranjang</span>'; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
     $('#buyNow').hidden = false; $('#pdHaveAcc').hidden = true; if (!locked(p, m)) $('#pdLogin').hidden = true;
     { const mb = member(), on = needsMember(p, m) && isMemberOf(m);
       $('#pdWho').hidden = !on;

@@ -623,3 +623,10 @@ select:invalid { color: var(--ink-2); }
 .vchip.active { border-color: var(--ink, #2f2622); box-shadow: inset 0 0 0 1px var(--ink, #2f2622); background: #faf6f2; font-weight: 600; }
 .vchip.picked { background: #fbf3ee; font-weight: 600; box-shadow: inset 0 0 0 2px var(--brand); }
 .vchip.picked::after { font-size: .72rem; padding: 4px 4px 3px 8px; }
+
+/* Tombol keranjang: ikon + tulisan, tetap terlihat walau belum bisa diklik */
+#addToCart { gap: 8px; color: var(--ink, #2f2622); }
+#addToCart svg { flex: none; }
+#addToCart:disabled { opacity: .6; }
+#addToCart:disabled:hover { background: transparent; color: var(--ink, #2f2622); }
+#addToCart:not(:disabled):hover { background: var(--ink, #2f2622); color: #fff; }
