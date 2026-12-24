@@ -233,6 +233,7 @@
   const shortOf = () => { const seen = new Set(), out = [];
     cart.forEach((it) => { const m = modeOf(it), k = it.id + '|' + m, { p } = findVariant(it); if (!p || seen.has(k)) return; seen.add(k);
       const need = modeMin(p, m) - modeQty(p.id, m); if (need > 0) out.push({ p, m, need }); });
+    firstShort().forEach((x) => out.push({ p: null, m: x.m, need: x.need, first: true }));
     return out; };
   /* Mitra terdaftar (disimpan di perangkat setelah isi form kemitraan) */
   // status mitra hanya selama halaman terbuka: refresh / tutup tab = harus masuk lagi
@@ -241,8 +242,14 @@
   const needsMember = (p, m) => m !== 'ecer';
   const memberTypes = (mb) => mb ? (mb.types || (mb.type ? [mb.type] : [])) : [];
   const isMemberOf = (m) => memberTypes(member()).includes(REG_TYPE[m]);
-  const saveMember = (data, type) => { const old = member() || {}; const types = [...new Set([...memberTypes(old), type].filter(Boolean))];
-    MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types }; };
+  const saveMember = (data, type, first) => { const old = member() || {}; const types = [...new Set([...memberTypes(old), type].filter(Boolean))];
+    const firsts = new Set(old.first || []); if (first) firsts.add(type); else firsts.delete(type);
+    MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types, first: [...firsts] }; };
+  /* Mitra baru (belum aktif): order pertama wajib minimal sekian pcs per jenis (boleh campur produk & warna) */
+  const FIRST_MIN = () => +(catalog.settings && catalog.settings.partnerFirstMin) || 6;
+  const isFirst = (m) => m !== 'ecer' && ((member() || {}).first || []).includes(REG_TYPE[m]);
+  const firstShort = () => { const tot = {}; cart.forEach((it) => { const m = modeOf(it); if (isFirst(m)) tot[m] = (tot[m] || 0) + it.qty; });
+    return Object.entries(tot).filter(([, q]) => q < FIRST_MIN()).map(([m, q]) => ({ m, need: FIRST_MIN() - q })); };
   const locked = (p, m) => needsMember(p, m) && !isMemberOf(m);
   function syncRegBrand() { const f = $('#resellerForm'), pl = f.type.value === 'Private Label'; $('#regBrandBox').hidden = !pl; f.store.required = pl; if (!pl) f.store.value = ''; }
   const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
@@ -526,6 +533,9 @@
     $('#shipNote').hidden = !min || !cart.length;
     $('#cartNext').hidden = !cart.length;
     $('#cartNext').classList.toggle('is-blocked', shortOf().length > 0);
+    { const box = $('#cartFirstNote') || (() => { const d = document.createElement('div'); d.id = 'cartFirstNote'; d.className = 'cart-first'; $('#shipNote').before(d); return d; })();
+      const fs = firstShort(); box.hidden = !fs.length;
+      box.innerHTML = fs.map((x) => `🎉 <b>Order pertama ${esc(REG_TYPE[x.m])}</b> minimal ${FIRST_MIN()} pcs (boleh campur produk &amp; warna) — kurang <b>${x.need} pcs</b> lagi. Setelah pesanan ini dikonfirmasi, kamu dapat akun mitra untuk jualan.`).join('<br>'); }
     if (!cart.length) cartStep(1);
   }
 
@@ -769,12 +779,12 @@
     }
     const wa = admin && `https://wa.me/${admin.number}?text=${encodeURIComponent(msg)}`;
     if (waTab) waTab.location.href = wa; else if (wa) window.open(wa, '_blank');
-    saveMember({ name: f.name, phone: f.phone, store: f.store || '' }, f.type);
+    saveMember({ name: f.name, phone: f.phone, store: f.store || '' }, f.type, true);
     form.reset(); syncRegBrand();
     renderCart(); if (current.product) renderMode();
     showThanks({ title: 'Pendaftaran terkirim!',
       html: `<p>Terima kasih sudah mendaftar program <b>${esc(f.type)}</b> ${esc(s.storeName)} 🤍</p>
-        <p class="muted">Admin akan segera menghubungi kamu lewat WhatsApp <b>${esc(f.phone)}</b>.</p>` });
+        <p class="muted">Langkah berikutnya: lakukan <b>order pertama minimal ${FIRST_MIN()} pcs</b> (boleh campur produk &amp; warna). Setelah pesanan dikonfirmasi admin, kamu mendapat <b>akun mitra + link katalog sendiri</b> untuk jualan.</p>` });
   }
 
   /* ---------- Pesanan Saya / Lacak pesanan ---------- */
@@ -957,7 +967,7 @@
     $('#cartDrawer').addEventListener('click', (e) => {
       if (e.target.closest('[data-close-cart]')) return closeCart();
       if (e.target.closest('#cartNext')) {
-        const s = shortOf(); if (s.length) return toast(`${itemName(s[0].p, s[0].m)}: minimal beli ${modeMin(s[0].p, s[0].m)} pcs, kurang ${s[0].need} pcs lagi`);
+        const s = shortOf(); if (s.length) return toast(s[0].first ? `Order pertama sebagai ${REG_TYPE[s[0].m]} minimal ${FIRST_MIN()} pcs, kurang ${s[0].need} pcs lagi` : `${itemName(s[0].p, s[0].m)}: minimal beli ${modeMin(s[0].p, s[0].m)} pcs, kurang ${s[0].need} pcs lagi`);
         return cart.length && cartStep(2);
       }
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
@@ -1129,11 +1139,11 @@
       if (phone.length < 9) return toast('Nomor WhatsApp belum benar');
       // cocokkan dengan daftar mitra di dashboard owner (termasuk pendaftar dari spreadsheet)
       const btn = f.querySelector('button[type=submit], button:not([type])'); if (btn) btn.disabled = true;
-      let ok = false;
+      let ok = false, lvl = 0;
       try {
         statusCache = null;
         const st = await statusData();
-        ok = !!((st && st.partners) || {})[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)]; // ketat: tidak ada di daftar mitra owner = belum terdaftar
+        lvl = +((st && st.partners) || {})[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)] || 0; ok = lvl > 0; // ketat: tidak ada di daftar mitra owner = belum terdaftar
       } catch (err) { ok = false; }
       if (btn) btn.disabled = false;
       $('#pdLoginNote') && $('#pdLoginNote').remove();
@@ -1142,10 +1152,10 @@
         f.insertAdjacentHTML('beforeend', `<p class="pd-login-note" id="pdLoginNote">⚠️ Nomor <b>${esc(phone)}</b> <b>belum terdaftar</b> sebagai ${esc(t)}. Pastikan nomornya sama dengan saat mendaftar, atau <button type="button" class="link-btn" id="pdGoReg">daftar ${esc(t)} dulu (gratis)</button>. Baru daftar? Tunggu sebentar sampai datamu masuk ke admin.</p>`);
         return;
       }
-      saveMember({ name, phone, store: brand }, REG_TYPE[current.mode] || '');
+      saveMember({ name, phone, store: brand }, REG_TYPE[current.mode] || '', lvl === 1);
       f.hidden = true; f.reset();
       $('#pdBrand').value = brand;
-      toast('Berhasil masuk. Silakan pilih warna & jumlah');
+      toast(lvl === 1 ? `Berhasil masuk. Order pertama minimal ${FIRST_MIN()} pcs ya` : 'Berhasil masuk. Silakan pilih warna & jumlah');
       renderMode(); renderProductColor();
     });
     $('#thanksModal').addEventListener('click', (e) => {

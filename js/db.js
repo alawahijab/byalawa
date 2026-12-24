@@ -388,7 +388,7 @@
       const partners = {};
       for (const x of this.data.resellers || []) {
         if (!normPhone(x.phone) || /non ?aktif/i.test(x.status || '')) continue;
-        partners[await partnerKey(x.type, x.phone)] = 1;
+        partners[await partnerKey(x.type, x.phone)] = /^aktif/i.test(x.status || '') ? 2 : 1; // 1 = baru: order pertama wajib minimal
       }
       return { generatedAt: new Date().toISOString(), orders: out, partners };
     },

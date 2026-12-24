@@ -1028,12 +1028,94 @@
       const apply = () => {
         if (setOrderStatus(o, next)) {
           logAct('order', `Mengubah status ${o.code} (${o.customer}): ${prev} → ${o.status}${o.status === 'Dikirim' && o.resi ? ` · ${o.courier || ''} resi ${o.resi}` : ''}`);
-          save(); toast(`${o.code}: ${prev} → ${o.status}`); REFRESH.pesanan();
+          save(); toast(`${o.code}: ${prev} → ${o.status}`); REFRESH.pesanan(); offerPartnerActivation(o);
         }
         else sel.value = prev;
       };
       if (next === 'Dikirim' && !o.resi) { sel.value = prev; askShipping(o, apply); } else apply();
     }));
+  };
+
+
+  /* ---------- Aktivasi mitra: order pertama >= minimal & dikonfirmasi -> status Aktif + akun jualan ---------- */
+  const PARTNER_ITEM = { 'Reseller': 'Reseller ALAWA', 'Private Label': 'Private label', 'Non Label': 'Non label' };
+  function partnerFirstOrder(o) {
+    if (!['Diproses', 'Dikirim', 'Selesai'].includes(o.status)) return null;
+    const ph = Alawa.normPhone(o.phone); if (!ph) return null;
+    const min = +D().settings.partnerFirstMin || 6;
+    return (D().resellers || []).find((r) => /^baru/i.test(r.status || '') && Alawa.normPhone(r.phone) === ph &&
+      o.items.filter((i) => String(i.name || '').includes(`(${PARTNER_ITEM[r.type] || r.type})`)).reduce((a, i) => a + (+i.qty || 0), 0) >= min) || null;
+  }
+  function partnerUsername(r) {
+    const base = String(r.store || r.name || 'mitra').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 12) || 'mitra';
+    const tail = Alawa.normPhone(r.phone).slice(-4);
+    let u = base + tail, n = 2; while (DB.usernameTaken && DB.usernameTaken(u)) u = base + tail + n++;
+    return u;
+  }
+  function offerPartnerActivation(o) {
+    const r = partnerFirstOrder(o); if (!r) return;
+    if (session.role !== 'owner') {
+      r.status = 'Aktif'; r.activatedAt = todayISO(); r.activatedBy = o.code; save();
+      toast(`${r.name} kini mitra ${r.type} aktif. Minta owner membuat akun jualannya di menu Reseller.`); return;
+    }
+    setTimeout(() => partnerAccountDialog(r, o), 250);
+  }
+  function partnerAccountDialog(r, o) {
+    const user = partnerUsername(r);
+    const pw = Array.from(crypto.getRandomValues(new Uint8Array(8)), (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('');
+    openModal({
+      title: 'Aktifkan mitra & buat akun jualan',
+      body: `<p><b>${esc(r.name)}</b>${r.store ? ` (${esc(r.store)})` : ''} sudah order pertama ${o ? `<b>${esc(o.code)}</b>` : ''} sebagai <b>${esc(r.type)}</b>.</p>
+        <p class="muted" style="font-size:.9rem">Status mitra jadi <b>Aktif</b> (bisa belanja harga ${esc(r.type)} tanpa syarat order pertama), dan dibuatkan akun dashboard + link katalog sendiri untuk jualan.</p>
+        <label class="field">Username<input class="input" id="paUser" value="${esc(user)}" /></label>
+        <label class="field">Password<input class="input" id="paPw" value="${esc(pw)}" /></label>
+        <p class="muted" style="font-size:.82rem">Password hanya ditampilkan sekarang. Kirim ke mitra lewat WhatsApp dengan tombol di bawah.</p>`,
+      foot: `<button class="btn btn-ghost" id="paOnly">Aktifkan saja (tanpa akun)</button><button class="btn btn-primary" id="paGo">Aktifkan & Buat Akun</button>`,
+      onMount: (dlg) => {
+        $('#paOnly', dlg).onclick = () => { r.status = 'Aktif'; r.activatedAt = todayISO(); if (o) r.activatedBy = o.code; save(); closeModal(); toast(`${r.name} kini mitra aktif`); if (page === 'reseller') render(); };
+        $('#paGo', dlg).onclick = async (e) => {
+          const u = $('#paUser', dlg).value.trim(), p = $('#paPw', dlg).value.trim();
+          if (!/^[a-zA-Z0-9._-]{3,}$/.test(u)) return toast('Username minimal 3 huruf/angka, tanpa spasi', 'error');
+          if (p.length < 6) return toast('Password minimal 6 karakter', 'error');
+          e.target.disabled = true; e.target.textContent = 'Membuat akun…';
+          try { D().settings.partnerSourceSlug = DB.isTrial() ? DB.shareSlug() : ''; save(); if (DB.flush) await DB.flush();
+            await DB.addUser({ name: r.store || r.name, username: u, password: p, role: 'owner' }); }
+          catch (err) { e.target.disabled = false; e.target.textContent = 'Aktifkan & Buat Akun'; return toast('Gagal membuat akun: ' + err.message, 'error'); }
+          r.status = 'Aktif'; r.activatedAt = todayISO(); if (o) r.activatedBy = o.code; r.account = u; save();
+          logAct('reseller', `Mengaktifkan mitra ${r.name} (${r.type}) & membuat akun ${u}`);
+          const link = location.origin + location.pathname;
+          const msg = `Assalamu'alaikum ${r.name} 🤍\n\nSelamat! Kamu sekarang resmi menjadi mitra *${r.type}* ${D().settings.storeName || 'ALAWA'}.\n\nAkun dashboard untuk jualan:\n${link}\nUsername: ${u}\nPassword: ${p}\n\nCara mulai:\n1. Masuk ke dashboard dengan akun di atas, lalu ganti password di Pengaturan.\n2. Buka menu Produk → klik "Ambil produk ALAWA", atur harga jualmu.\n3. Klik "Bagikan Katalog" untuk mendapatkan link katalogmu sendiri.\n\nUntuk belanja stok, buka katalog ${D().settings.storeName || 'ALAWA'} → "Sudah pernah daftar" → masukkan nomor WA ini.`;
+          const wa = `https://wa.me/${Alawa.normPhone(r.phone).replace(/^0/, '62')}?text=${encodeURIComponent(msg)}`;
+          $('.modal-body', dlg).innerHTML = `<p>✅ <b>${esc(r.name)}</b> sudah aktif dan akunnya dibuat.</p><p>Username: <b>${esc(u)}</b><br>Password: <b>${esc(p)}</b></p><p class="muted" style="font-size:.88rem">Kirim login ini ke mitra sekarang. Password tidak disimpan dalam bentuk yang bisa dibaca.</p>`;
+          $('.modal-foot', dlg).innerHTML = `<button class="btn btn-ghost" data-close>Tutup</button><a class="btn btn-primary" href="${wa}" target="_blank" rel="noopener">Kirim via WhatsApp</a>`;
+          if (page === 'reseller') render();
+        };
+      }
+    });
+  }
+
+  /* Toko mitra: ambil produk dari katalog ALAWA (data publik) sebagai produk jualannya */
+  ACTIONS.importAlawa = async () => {
+    if (!canEditCatalog) return;
+    let src;
+    const slug = D().settings.partnerSourceSlug;
+    try { const r = await fetch((slug ? `data/toko/${slug}/catalog.json` : 'data/catalog.json') + '?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); src = await r.json(); }
+    catch (e) { return toast('Gagal mengambil katalog ALAWA. Periksa internet lalu coba lagi.', 'error'); }
+    const have = new Set(D().products.map((p) => p.sourceId).filter(Boolean));
+    const list = (src.products || []).filter((p) => p.active !== false && !have.has(p.id));
+    if (!list.length) return toast('Semua produk ALAWA sudah ada di tokomu');
+    if (!(await confirmDlg(`Ambil <b>${list.length} produk</b> dari katalog ALAWA? Harga jual awal = harga ecer ALAWA (bisa kamu ubah). Stok ditampilkan "Cek stok via WA".`, 'Ambil Produk'))) return;
+    list.forEach((p) => {
+      const cost = +p.resellerPrice || +p.nonLabelPrice || +p.price || 0;
+      D().products.push({
+        id: uid('p'), sourceId: p.id, sku: p.sku || '', name: p.name, category: p.category || '', description: p.description || '', active: true,
+        image: p.image || '', media: JSON.parse(JSON.stringify(p.media || [])), price: +p.price || cost, buyPrice: cost,
+        sellRetail: true, sellAlawa: false, privateLabel: false, nonLabel: false, resellerPrice: 0, minStock: 0, stockOff: true,
+        colors: (p.colors || []).map((c) => ({ name: c.name, hex: c.hex || '', image: c.image || '', stock: 0 })), createdAt: todayISO()
+      });
+      if (p.category && !D().categories.includes(p.category)) D().categories.push(p.category);
+    });
+    save(); toast(`${list.length} produk ALAWA ditambahkan. Atur harga jualmu, lalu Bagikan Katalog.`); render();
   };
 
   ACTIONS.newOrder = () => canEditOrder && orderForm();
@@ -1558,6 +1640,7 @@
           </select>
           ${canSupplier && suppliers().length ? `<select class="select" data-filter="products.supplier"><option value="">Semua supplier</option>${suppliers().map((s) => `<option ${f.supplier === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}<option value="-" ${f.supplier === '-' ? 'selected' : ''}>(tanpa supplier)</option></select>` : ''}
           <button class="btn btn-ghost" data-action="exportProducts" title="Export Excel">${ICO_DL}Excel</button>
+          ${canEditCatalog && DB.isTrial() && 'partnerSourceSlug' in D().settings && D().settings.partnerSourceSlug !== DB.shareSlug() ? '<button class="btn btn-ghost" data-action="importAlawa" title="Salin produk dari katalog ALAWA untuk dijual lagi">Ambil produk ALAWA</button>' : ''}
           ${canEditCatalog ? '<button class="btn btn-primary" data-action="newProduct">+ Tambah Produk</button>' : ''}
         </div>
         <div class="table-wrap" id="productTable"></div>`}
@@ -2771,6 +2854,8 @@
             <td class="num">${salesBy[r.name] ? rupiah(salesBy[r.name]) : '<span class="muted">-</span>'}</td>
             <td class="actions">
               <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${String(r.phone).replace(/\D/g, '').replace(/^0/, '62')}">WA</a>
+              ${session.role === 'owner' && !r.account && !/non ?aktif/i.test(r.status || '') ? `<button class="btn btn-ghost btn-sm" data-action="partnerAccount" data-id="${r.id}" title="Aktifkan & buat akun jualan">Buat akun</button>` : ''}
+              ${r.account ? `<small class="muted" title="Akun jualan mitra">👤 ${esc(r.account)}</small>` : ''}
               ${canReseller ? `<button class="btn btn-ghost btn-sm" data-action="editReseller" data-id="${r.id}">Edit</button>` : ''}
               ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteReseller" data-id="${r.id}">Hapus</button>` : ''}
             </td></tr>`).join('') || '<tr><td colspan="8" class="empty-row">Belum ada mitra.</td></tr>'}</tbody>
@@ -2779,6 +2864,7 @@
       </div>`;
   };
   ACTIONS.newReseller = () => canReseller && resellerForm();
+  ACTIONS.partnerAccount = ({ id }) => { const r = D().resellers.find((x) => x.id === id); if (r && session.role === 'owner') partnerAccountDialog(r, null); };
   ACTIONS.editReseller = ({ id }) => canReseller && resellerForm(D().resellers.find((r) => r.id === id));
   ACTIONS.deleteReseller = async ({ id }) => {
     if (!canDelete) return;

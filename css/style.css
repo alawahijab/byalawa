@@ -688,3 +688,6 @@ select:invalid { color: var(--ink-2); }
 .map-addr { margin: 0; padding: 12px 18px 4px; font-size: .86rem; color: var(--ink-2); min-height: 2.6em; }
 .map-ok { margin: 8px 18px 16px; justify-content: center; }
 @media (max-width: 560px) { .rg-pop { padding: 0; align-items: end; } .rg-box { border-radius: 16px 16px 0 0; width: 100%; max-height: 88vh; } .map-pop .rg-box { max-height: 96vh; } }
+
+.cart-first { margin: 0 0 10px; padding: 10px 14px; border-radius: 10px; background: #fff6e6; color: #7a5410; font-size: .86rem; line-height: 1.5; }
+.cart-first[hidden] { display: none; }
