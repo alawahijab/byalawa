@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T02:15:20.179Z",
+  "generatedAt": "2026-12-24T12:24:21.381Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -1764,6 +1764,390 @@
       "privateLabel": true,
       "nonLabelPrice": 43900,
       "resellerPrice": 45000
+    },
+    {
+      "id": "pmy1arzccgz57",
+      "sku": "ALW-VOA-VPPB",
+      "name": "Voal Paris Premium Basic",
+      "category": "Voal",
+      "material": "Voal Paris Premium",
+      "size": "120 x 120 cm",
+      "price": 29900,
+      "description": "Siapa yang nungguin warna baru Saint Voal Basic? 👀🤍 Now the wait is over! Saint Voal Basic hadir dengan katalog terbaru plus tambahan warna baru yang bikin pilihan hijab kamu makin lengkap!\n\nHijab basic dengan bahan Voal Paris Premium yang ringan, lembut, nyaman dipakai seharian, dan finishing jahit tepi yang rapi. Easy to wear, easy to style, cocok buat daily look sampai stok jualan bestie! 💗\n\nFinishing: Jahit Tepi\n\nUntuk satuan bisa order di shopee dengan Brand Alawa",
+      "image": "media/pmy1arzccgz57-my1i3fx2zgf.webp",
+      "colors": [
+        {
+          "name": "Gudleaf",
+          "hex": "#9baa91",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1asm5w7nh.webp"
+        },
+        {
+          "name": "Burgundy",
+          "hex": "#4b102f",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aspfgzrw.webp"
+        },
+        {
+          "name": "Oaknut",
+          "hex": "#b49b8d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1asrdfcrj.webp"
+        },
+        {
+          "name": "Caronilla",
+          "hex": "#d5c2ae",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1astg6vs7.webp"
+        },
+        {
+          "name": "Coalcut",
+          "hex": "#55565d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1asvjrw0o.webp"
+        },
+        {
+          "name": "Crocus",
+          "hex": "#a8798b",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aszctomp.webp"
+        },
+        {
+          "name": "Wiselac",
+          "hex": "#bba5b8",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at2zox82.webp"
+        },
+        {
+          "name": "Black",
+          "hex": "#171719",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at5obxcx.webp"
+        },
+        {
+          "name": "Pastawhite",
+          "hex": "#f5f1e9",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at7ueum4.webp"
+        },
+        {
+          "name": "Mahogany",
+          "hex": "#38201f",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at9wdtgw.webp"
+        },
+        {
+          "name": "Soft Cookie",
+          "hex": "#b7b69a",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1atdl33o0.webp"
+        },
+        {
+          "name": "Deeplum",
+          "hex": "#957d91",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1atk1gkhf.webp"
+        },
+        {
+          "name": "Lebronze",
+          "hex": "#8b6658",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1atzxbqod.webp"
+        },
+        {
+          "name": "Spinarmy",
+          "hex": "#40583a",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1au6rcufs.webp"
+        },
+        {
+          "name": "Icewash",
+          "hex": "#c4d2de",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aufmwew8.webp"
+        },
+        {
+          "name": "Alwhrite",
+          "hex": "#e9e1f1",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aujhgvsm.webp"
+        },
+        {
+          "name": "Oddusty",
+          "hex": "#d9959a",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aun4e335.webp"
+        },
+        {
+          "name": "Silkhaki",
+          "hex": "#d1cfc2",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aupczryq.webp"
+        },
+        {
+          "name": "Butteryellow",
+          "hex": "#e9dcc0",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aurhost6.webp"
+        },
+        {
+          "name": "Lady Nude",
+          "hex": "#e9b2a9",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1autfn7gr.webp"
+        },
+        {
+          "name": "Downtan",
+          "hex": "#a8795d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1auyeh1ij.webp"
+        },
+        {
+          "name": "Butternut",
+          "hex": "#d7b69d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1av0t7kd6.webp"
+        },
+        {
+          "name": "Goldfish",
+          "hex": "#e6a080",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1av3d9kt3.webp"
+        },
+        {
+          "name": "Wallem",
+          "hex": "#151515",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1av5g5mj4.webp"
+        },
+        {
+          "name": "Elcyan",
+          "hex": "#79a9c9",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avckji3x.webp"
+        },
+        {
+          "name": "Maroon",
+          "hex": "#710d30",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avf340bh.webp"
+        },
+        {
+          "name": "Navy",
+          "hex": "#14254f",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avhaou1g.webp"
+        },
+        {
+          "name": "Shelver",
+          "hex": "#b2adb6",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avixpsrq.webp"
+        },
+        {
+          "name": "Wazaitun",
+          "hex": "#a69b6c",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avlwwymr.webp"
+        },
+        {
+          "name": "Applemint",
+          "hex": "#b9d4cb",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avpkg1c8.webp"
+        }
+      ],
+      "minStock": 5,
+      "active": true,
+      "featured": false,
+      "isNew": true,
+      "createdAt": "2026-12-24",
+      "stockOff": true,
+      "sellRetail": false,
+      "sellAlawa": false,
+      "noRetail": true,
+      "resellerPrice": 0,
+      "resellerMin": 1,
+      "minOrder": 1,
+      "ecerPo": false,
+      "ecerPoDays": 0,
+      "alawaPo": false,
+      "alawaPoDays": 0,
+      "plPo": true,
+      "plPoDays": 7,
+      "nlPo": true,
+      "nlPoDays": 7,
+      "privateLabel": true,
+      "plPrice": 31700,
+      "plMin": 3,
+      "nonLabel": true,
+      "nonLabelMin": 4,
+      "nonLabelPrice": 29900,
+      "updatedBy": "Aulia Zahrotunnisa",
+      "updatedRole": "owner",
+      "updatedAt": "2026-12-24T12:24:17.327Z",
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1asm5w7nh.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aspfgzrw.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1asrdfcrj.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1astg6vs7.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1asvjrw0o.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aszctomp.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1at2zox82.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1at5obxcx.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1at7ueum4.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1at9wdtgw.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1atdl33o0.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1atk1gkhf.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1atzxbqod.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1au6rcufs.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aubuigsb.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aufmwew8.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aujhgvsm.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aun4e335.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aupczryq.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1aurhost6.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1autfn7gr.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1auvygjp7.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1auyeh1ij.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1av0t7kd6.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1av3d9kt3.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1av5g5mj4.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1av7s53eq.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1av9r42r8.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1avckji3x.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1avf340bh.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1avhaou1g.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1avixpsrq.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1avlwwymr.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1avpkg1c8.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1avtmhx0i.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1i3fx2zgf.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1i3ijsd6t.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1i3kitloa.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1i3mc0tep.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmy1arzccgz57-my1i3ovrbyh.webp"
+        }
+      ]
     }
   ]
 }
