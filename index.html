@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261224061827" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261224061827" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261224062437" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261224062437" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -324,9 +324,11 @@
           <div class="co-fields">
             <input name="name" placeholder="Nama penerima" required autocomplete="off" />
             <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" autocomplete="off" />
-            <div class="co-search"><input name="area" placeholder="Kota dan Kecamatan" required autocomplete="off" maxlength="80" />
-              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+            <input type="hidden" name="area" /><input type="hidden" name="pin" />
+            <button type="button" class="co-region" id="coRegion"><span>Provinsi, Kota/Kabupaten, Kecamatan</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
             <div class="co-ta"><textarea name="city" rows="4" placeholder="Detail Alamat" required autocomplete="off" maxlength="250"></textarea><small id="addrCount">0 / 250</small></div>
+            <button type="button" class="co-pin" id="coPin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Tandai lokasi di peta <em>(opsional)</em></span></button>
             <textarea name="note" rows="2" placeholder="Catatan (opsional)" maxlength="250"></textarea>
             <select name="admin" id="adminSelect"></select>
           </div>
@@ -499,14 +501,14 @@
 
 </div>
 
-  <script src="js/config.js?v=20261224061827"></script>
-  <script src="js/db.js?v=20261224061827"></script>
-  <script src="js/cloud.js?v=20261224061827"></script>
-  <script src="js/xlsx.js?v=20261224061827"></script>
-  <script src="js/colors.js?v=20261224061827"></script>
-  <script src="js/charts.js?v=20261224061827"></script>
-  <script src="js/shop.js?v=20261224061827"></script>
-  <script src="js/admin.js?v=20261224061827"></script>
-  <script src="js/app.js?v=20261224061827"></script>
+  <script src="js/config.js?v=20261224062437"></script>
+  <script src="js/db.js?v=20261224062437"></script>
+  <script src="js/cloud.js?v=20261224062437"></script>
+  <script src="js/xlsx.js?v=20261224062437"></script>
+  <script src="js/colors.js?v=20261224062437"></script>
+  <script src="js/charts.js?v=20261224062437"></script>
+  <script src="js/shop.js?v=20261224062437"></script>
+  <script src="js/admin.js?v=20261224062437"></script>
+  <script src="js/app.js?v=20261224062437"></script>
 </body>
 </html>

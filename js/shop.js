@@ -17,7 +17,8 @@
   let source = 'local'; // 'json' | 'local'
   const state = { category: 'Semua', color: null, q: '', sort: 'featured', onlyAvailable: false, best: false };
   // Keranjang hanya disimpan selama halaman terbuka: refresh = keranjang kosong.
-  let cart = [];
+  // disimpan per tab (sessionStorage): refresh tetap ada, tutup tab = kosong
+  let cart = (() => { try { return JSON.parse(sessionStorage.getItem('alawa_cart_tab') || '[]'); } catch (e) { return []; } })();
   Object.keys(localStorage).filter((k) => k.startsWith('alawa_cart_v1')).forEach((k) => localStorage.removeItem(k)); // sisa versi lama
   let current = null; // { product, color }
 
@@ -141,6 +142,8 @@
     set('ready', state.onlyAvailable ? '1' : '');
     set('best', state.best ? '1' : '');
     set('produk', current && !$('#productModal').hidden ? current.product.id : '');
+    const cd = $('#cartDrawer');
+    set('keranjang', cd && !cd.hidden ? ($('#checkoutForm').hidden ? '1' : 'checkout') : '');
     const qs = q.toString().replace(/%2F/g, '/').replace(/%20/g, '+');
     history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
   }
@@ -153,6 +156,9 @@
     if (q.get('best')) state.best = true;
     return q.get('produk');
   }
+  const CO_KEY = 'alawa_co_form';
+  function saveCoForm() { try { const f = $('#checkoutForm'), o = {}; ['name', 'phone', 'area', 'pin', 'city', 'note'].forEach((k) => { o[k] = f[k].value; }); sessionStorage.setItem(CO_KEY, JSON.stringify(o)); } catch (e) {} }
+  function loadCoForm() { try { const o = JSON.parse(sessionStorage.getItem(CO_KEY) || 'null'); if (!o) return; const f = $('#checkoutForm'); Object.keys(o).forEach((k) => { if (f[k] && o[k] && !f[k].value) f[k].value = o[k]; }); f.dispatchEvent(new Event('alawa-restore')); } catch (e) {} }
   function applyNav(changes) {
     Object.assign(state, { color: null, q: '' }, changes);
     $('#searchInput').value = '';
@@ -452,7 +458,7 @@
   }
 
   /* ---------- Cart ---------- */
-  const saveCart = () => renderCart();
+  const saveCart = () => { try { sessionStorage.setItem('alawa_cart_tab', JSON.stringify(cart)); } catch (e) {} renderCart(); };
   const findVariant = (it) => {
     const p = catalog.products.find((x) => x.id === it.id);
     return p ? { p, c: p.colors.find((c) => c.name === it.color) } : {};
@@ -531,6 +537,7 @@
     $('#cartBack').hidden = n !== 2;
     $('#cartTitle').textContent = n === 2 ? 'Checkout' : 'Keranjang Belanja';
     $('#cartDrawer').classList.toggle('co-page', n === 2);
+    syncUrl();
     if (n !== 2) return;
     let total = 0, pcs = 0;
     // ringkas: 1 baris per produk + jenis (bukan per warna)
@@ -674,7 +681,8 @@
     const so = shipOpts()[co.ship], ship = so && addrOk() ? shipCost() : 0;
     const courier = so ? `${so.name}${so.service ? ' ' + so.service : ''}${co.ins && insFee() ? ' + asuransi' : ''}` : '';
     const buyer = { name: f.get('name'), phone: f.get('phone'), city: [String(f.get('city') || '').trim(), String(f.get('area') || '').trim()].filter(Boolean).join(', '), note: f.get('note') || '' };
-    const noteOut = [pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : '', buyer.note].filter(Boolean).join(' · ');
+    const pinV = String(f.get('pin') || '');
+    const noteOut = [pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : '', buyer.note, pinV ? `Peta: https://maps.google.com/?q=${pinV}` : ''].filter(Boolean).join(' · ');
     const freeShip = !!(s.freeShipMin && count >= s.freeShipMin) || !!courier;
 
     let res = null;
@@ -736,9 +744,9 @@
 
   const openCart = () => {
     cartStep(1);
-    $('#cartDrawer').hidden = false; document.body.style.overflow = 'hidden';
+    $('#cartDrawer').hidden = false; document.body.style.overflow = 'hidden'; syncUrl();
   };
-  const closeCart = () => { $('#cartDrawer').hidden = true; if ($('#productModal').hidden) document.body.style.overflow = ''; };
+  const closeCart = () => { $('#cartDrawer').hidden = true; if ($('#productModal').hidden) document.body.style.overflow = ''; syncUrl(); };
 
   /* ---------- Reseller form ---------- */
   async function resellerSubmit(e) {
@@ -984,8 +992,122 @@
       current.sel = {}; $('#pdBrand').value = ''; toast(`Keluar dari ${t}`); renderMode(); renderProductColor(); });
     $('#checkoutForm').addEventListener('input', (e) => {
       if (e.target.name === 'city') $('#addrCount').textContent = `${e.target.value.length} / 250`;
+      saveCoForm();
       if (e.target.name === 'city' || e.target.name === 'area') renderShip();
     });
+
+  /* ---------- Alamat ala Shopee: pilih Provinsi > Kota/Kabupaten > Kecamatan + tandai di peta ---------- */
+  (function addressPicker() {
+    const API = 'https://www.emsifa.com/api-wilayah-indonesia/api/';
+    const cache = {};
+    const get = (u) => cache[u] || (cache[u] = fetch(API + u).then((r) => { if (!r.ok) throw 0; return r.json(); }).catch((e) => { delete cache[u]; throw e; }));
+    const nice = (s) => String(s).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Kabupaten /, 'Kab. ').replace(/\bDki\b/, 'DKI').replace(/\bDi\b/, 'DI');
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const f = () => $('#checkoutForm');
+    const sel = { prov: null, kota: null, kec: null };
+    let step = 0, items = [];
+    const pop = document.createElement('div'); pop.className = 'rg-pop'; pop.hidden = true;
+    pop.innerHTML = `<div class="rg-box"><div class="rg-head"><b>Pilih Alamat</b><button type="button" class="rg-x" aria-label="Tutup">✕</button></div>
+      <div class="rg-tabs"><button type="button" data-s="0">Provinsi</button><button type="button" data-s="1">Kota/Kabupaten</button><button type="button" data-s="2">Kecamatan</button></div>
+      <input class="rg-q" placeholder="Cari…" autocomplete="off" /><div class="rg-list"></div></div>`;
+    document.body.appendChild(pop);
+    const list = pop.querySelector('.rg-list'), q = pop.querySelector('.rg-q');
+    const draw = () => {
+      pop.querySelectorAll('.rg-tabs button').forEach((b, i) => { b.classList.toggle('on', i === step); b.disabled = i > 0 && !(i === 1 ? sel.prov : sel.kota); });
+      const t = q.value.trim().toLowerCase(), cur = [sel.prov, sel.kota, sel.kec][step];
+      const rows = items.filter((x) => !t || nice(x.name).toLowerCase().includes(t));
+      list.innerHTML = rows.length ? rows.map((x) => `<button type="button" data-id="${x.id}" class="${cur && cur.id === x.id ? 'on' : ''}">${esc(nice(x.name))}</button>`).join('') : '<p class="rg-empty">Tidak ditemukan</p>';
+    };
+    const load = (s) => {
+      step = s; q.value = ''; q.placeholder = ['Cari provinsi…', 'Cari kota / kabupaten…', 'Cari kecamatan…'][s];
+      list.innerHTML = '<p class="rg-empty">Memuat…</p>'; items = [];
+      draw.call(); list.innerHTML = '<p class="rg-empty">Memuat…</p>';
+      const u = s === 0 ? 'provinces.json' : s === 1 ? `regencies/${sel.prov.id}.json` : `districts/${sel.kota.id}.json`;
+      get(u).then((d) => { if (step !== s) return; items = d; draw(); })
+        .catch(() => { list.innerHTML = '<p class="rg-empty">Gagal memuat daftar wilayah. Periksa internet lalu coba lagi.</p>'; });
+    };
+    const label = () => {
+      const b = $('#coRegion'), v = f().area.value;
+      b.querySelector('span').textContent = v || 'Provinsi, Kota/Kabupaten, Kecamatan'; b.classList.toggle('filled', !!v);
+    };
+    const pinLabel = () => {
+      const v = f().pin.value, b = $('#coPin');
+      b.classList.toggle('filled', !!v);
+      b.querySelector('span').innerHTML = v ? 'Lokasi sudah ditandai di peta · <u>ubah</u>' : 'Tandai lokasi di peta <em>(opsional)</em>';
+    };
+    const close = () => { pop.hidden = true; };
+    $('#coRegion').addEventListener('click', () => { pop.hidden = false; load(sel.kec ? 2 : 0); setTimeout(() => q.focus(), 50); });
+    pop.addEventListener('click', (e) => {
+      if (e.target === pop || e.target.closest('.rg-x')) return close();
+      const tab = e.target.closest('.rg-tabs button'); if (tab) return load(+tab.dataset.s);
+      const it = e.target.closest('.rg-list button'); if (!it) return;
+      const x = items.find((y) => y.id === it.dataset.id); if (!x) return;
+      if (step === 0) { sel.prov = x; sel.kota = sel.kec = null; return load(1); }
+      if (step === 1) { sel.kota = x; sel.kec = null; return load(2); }
+      sel.kec = x;
+      f().area.value = [nice(x.name), nice(sel.kota.name), nice(sel.prov.name)].join(', ');
+      f().pin.value = ''; pinLabel(); label(); close();
+      f().dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    q.addEventListener('input', draw);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
+    f().addEventListener('reset', () => setTimeout(() => { sel.prov = sel.kota = sel.kec = null; label(); pinLabel(); try { sessionStorage.removeItem('alawa_co_form'); } catch (e) {} }));
+    f().addEventListener('alawa-restore', () => { label(); pinLabel(); $('#addrCount').textContent = `${f().city.value.length} / 250`; });
+
+    /* Peta (OpenStreetMap + Leaflet, dimuat saat dibutuhkan) */
+    let leaflet = null, map = null;
+    const loadLeaflet = () => leaflet || (leaflet = new Promise((ok, no) => {
+      const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css'; document.head.appendChild(c);
+      const s = document.createElement('script'); s.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js'; s.onload = ok; s.onerror = () => { leaflet = null; no(); }; document.head.appendChild(s);
+    }));
+    const mp = document.createElement('div'); mp.className = 'rg-pop map-pop'; mp.hidden = true;
+    mp.innerHTML = `<div class="rg-box"><div class="rg-head"><b>Tandai Lokasi</b><button type="button" class="rg-x" aria-label="Tutup">✕</button></div>
+      <div class="map-wrap"><div id="coMap"></div><div class="map-pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s-7-6.4-7-12a7 7 0 0 1 14 0c0 5.6-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg></div>
+      <button type="button" class="map-me">◎ Lokasi saya</button></div>
+      <p class="map-addr">Geser peta sampai pin tepat di rumah / toko kamu.</p>
+      <button type="button" class="btn btn-primary map-ok">Pakai Lokasi Ini</button></div>`;
+    document.body.appendChild(mp);
+    const addrEl = mp.querySelector('.map-addr');
+    let revT = 0, lastRev = '';
+    const reverse = () => { clearTimeout(revT); revT = setTimeout(() => {
+      const c = map.getCenter();
+      fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&accept-language=id&lat=${c.lat}&lon=${c.lng}`).then((r) => r.json())
+        .then((d) => { lastRev = d && d.display_name ? d.display_name : ''; addrEl.textContent = lastRev || 'Geser peta sampai pin tepat di lokasi kamu.'; }).catch(() => {});
+    }, 600); };
+    const openMap = async () => {
+      mp.hidden = false; addrEl.textContent = 'Memuat peta…';
+      try { await loadLeaflet(); } catch (e) { addrEl.textContent = 'Peta gagal dimuat. Periksa internet lalu coba lagi.'; return; }
+      const L = window.L;
+      if (!map) {
+        map = L.map('coMap', { zoomControl: true, attributionControl: true }).setView([-2.5, 118], 5);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+        map.on('moveend', reverse);
+      }
+      setTimeout(() => map.invalidateSize(), 60);
+      const pv = f().pin.value;
+      if (pv) { const [a, b] = pv.split(',').map(Number); map.setView([a, b], 17); return; }
+      const area = f().area.value;
+      if (!area) { addrEl.textContent = 'Geser peta sampai pin tepat di lokasi kamu, atau tekan "Lokasi saya".'; return; }
+      fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(area.replace(/Kab\. /, ''))}`).then((r) => r.json())
+        .then((d) => { if (d && d[0]) map.setView([+d[0].lat, +d[0].lon], 15); }).catch(() => {});
+    };
+    $('#coPin').addEventListener('click', openMap);
+    mp.addEventListener('click', (e) => {
+      if (e.target === mp || e.target.closest('.rg-x')) { mp.hidden = true; return; }
+      if (e.target.closest('.map-me')) {
+        if (!navigator.geolocation) return toast('Browser tidak mendukung lokasi');
+        navigator.geolocation.getCurrentPosition((p) => map && map.setView([p.coords.latitude, p.coords.longitude], 18),
+          () => toast('Izin lokasi ditolak. Geser peta secara manual ya.'), { enableHighAccuracy: true, timeout: 10000 });
+        return;
+      }
+      if (e.target.closest('.map-ok') && map) {
+        const c = map.getCenter(); f().pin.value = `${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
+        const ta = f().city;
+        if (!ta.value.trim() && lastRev) { ta.value = lastRev.split(',').slice(0, 3).join(',').trim().slice(0, 250); $('#addrCount').textContent = `${ta.value.length} / 250`; }
+        pinLabel(); mp.hidden = true; f().dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    });
+  })();
     $('#pdBrand').addEventListener('input', () => { if (current.product) renderPick(); });
     $('#pdHaveAcc').addEventListener('click', () => {
       const f = $('#pdLogin'); f.hidden = !f.hidden; if (f.hidden) return;
@@ -1052,10 +1174,12 @@
   });
   const ready = load().then(() => {
     const openId = BAD_LINK ? null : applyUrl();
+    const kq = BAD_LINK ? '' : new URLSearchParams(location.search).get('keranjang');
     renderAll(); bind();
     urlReady = true; syncUrl();
     if (state.category !== 'Semua' || state.best || state.onlyAvailable || state.color) setTimeout(() => { const k = $('#katalog'); if (k && !openId) k.scrollIntoView(); }, 50);
     if (openId && catalog.products.some((x) => x.id === openId)) { history.replaceState(null, '', location.href); openProduct(openId); }
+    if (kq) { loadCoForm(); openCart(); if (kq === 'checkout' && cart.length) { if (!shortOf().length) cartStep(2); } }
     if (BAD_LINK) {
       const n = document.createElement('div'); n.className = 'link-expired';
       n.innerHTML = '<b>Link katalog ini sudah tidak berlaku.</b> Minta link terbaru ke penjual.';
