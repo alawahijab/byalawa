@@ -523,7 +523,7 @@
     if (DB.isTrial()) { // toko lain memakai koneksi GitHub toko utama, file-nya terpisah
       const m = DB.mainGithub() || {}, h = location.hostname.match(/^([^.]+)\.github\.io$/i);
       return { owner: m.owner || (h ? h[1] : 'alawahijab'), repo: m.repo || (h && location.pathname.split('/')[1]) || 'byalawa',
-        branch: m.branch || 'main', token: m.token, path: `data/toko/${DB.shareSlug()}/catalog.json` };
+        branch: m.branch || 'main', token: m.token || (D().settings.github || {}).token, path: `data/toko/${DB.shareSlug()}/catalog.json` };
     }
     const s = D().settings; const g = s.github = s.github || {};
     const h = location.hostname.match(/^([^.]+)\.github\.io$/i);
@@ -532,10 +532,14 @@
     g.branch = g.branch || 'main'; g.path = g.path || 'data/catalog.json';
     return g;
   }
+  let noTokenWarned = false;
   function scheduleAutoPublish() {
     if (DB.isTrial() && !D().settings.shareOn) return; // toko lain hanya online setelah owner menekan "Bagikan Katalog"
     const g = ghConf();
-    if (!g.token) return;
+    if (!g.token) { // jangan diam-diam: beri tahu perubahan belum sampai ke website
+      if (isOwner && !noTokenWarned) { noTokenWarned = true; toast('Perubahan tersimpan di dashboard, tapi BELUM tampil di website: koneksi ke website terputus. Buka menu Dashboard → "Hubungkan dashboard ke website".', 'error'); }
+      return;
+    }
     clearTimeout(autoT);
     autoT = setTimeout(async () => {
       if (autoBusy) return scheduleAutoPublish();
@@ -544,7 +548,7 @@
       catch (err) {
         if (/GitHub 40[134]/.test(err.message)) {
           // token salah/kedaluwarsa/tidak punya akses ke repo -> minta hubungkan ulang
-          delete g.token; DB.save();
+          delete g.token; if (D().settings.github) delete D().settings.github.token; DB.save();
           toast(`Website belum ter-update: token GitHub tidak bisa mengakses repo ${g.owner}/${g.repo}. Hubungkan ulang di Dashboard.`, 'error');
         } else toast('Website belum ter-update: ' + (navigator.onLine ? err.message : 'tidak ada internet') + '. Dicoba lagi saat ada perubahan.', 'error');
       }
@@ -869,7 +873,7 @@
 
     const greet = (() => { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; })();
 
-    const needConnect = isOwner && !DB.isTrial() && !ghConf().token;
+    const needConnect = isOwner && !ghConf().token && (!DB.isTrial() || D().settings.shareOn);
     view.innerHTML = `
       ${needConnect ? `<form class="card connect-card" id="connectForm">
         <div><h3>Hubungkan dashboard ke website</h3>
@@ -947,10 +951,11 @@
     const cf = $('#connectForm');
     if (cf) cf.onsubmit = async (e) => {
       e.preventDefault();
-      const g = ghConf(), btn = $('button', cf);
-      g.token = cf.token.value.trim(); btn.disabled = true; btn.textContent = 'Menghubungkan…';
+      const btn = $('button', cf), tok = cf.token.value.trim();
+      if (DB.isTrial()) D().settings.github = { ...(D().settings.github || {}), token: tok }; // toko terpisah: simpan koneksinya sendiri
+      const g = ghConf(); g.token = tok; btn.disabled = true; btn.textContent = 'Menghubungkan…';
       try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); toast('Website terhubung & sudah ter-update'); render(); }
-      catch (err) { delete g.token; DB.save(); toast('Gagal terhubung: ' + err.message, 'error'); btn.disabled = false; btn.textContent = 'Hubungkan'; }
+      catch (err) { delete g.token; if (D().settings.github) delete D().settings.github.token; DB.save(); toast('Gagal terhubung: ' + err.message, 'error'); btn.disabled = false; btn.textContent = 'Hubungkan'; }
     };
   };
   ACTIONS.newOrderNav = () => { if (!canEditOrder) return; location.hash = 'admin/pesanan'; setTimeout(() => orderForm(), 50); };
