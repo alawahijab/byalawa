@@ -1683,7 +1683,7 @@
     if (!isNew) p.colors.forEach((c) => (c._orig = c.name)); // lacak nama asli agar rename warna tidak menghapus stok
     const variantRow = (c, i) => `
       <div class="variant-row${c._unknown ? ' unknown' : ''}" data-v="${i}">
-        <button type="button" class="vimg${c.image ? ' has' : ''}" data-vimg="${i}" title="Pilih foto untuk warna ini">${c._busy ? '<span>Membaca…</span>' : c.image ? `<img src="${esc(mediaSrc(c.image))}" alt="" />` : '<span>+ Foto</span>'}</button>
+        <button type="button" class="vimg${c.image ? ' has' : ''}" data-vimg="${i}" title="${c.image ? 'Lihat foto besar' : 'Pilih foto untuk warna ini'}">${c._busy ? '<span>Membaca…</span>' : c.image ? `<img src="${esc(mediaSrc(c.image))}" alt="" />` : '<span>+ Foto</span>'}</button>
         <label class="swatch-pick" style="background:${esc(c.hex)}" title="Klik untuk pilih warna manual"><input type="color" data-k="pick" value="${esc(c.hex)}" /></label>
         <input class="input" data-k="name" placeholder="Ketik warna: pink, sage, dusty rose…" value="${esc(c.name)}" required autocomplete="off" />
         <input class="input mono" data-k="hex" value="${esc(c.hex)}" placeholder="#hex" maxlength="7" autocomplete="off" title="Kode warna (otomatis, bisa diubah)" />
@@ -1863,6 +1863,8 @@
       if (vb) {
         if (!canEditCatalog) return;
         const c = p.colors[+vb.dataset.vimg];
+        const forcePick = vb.dataset.pick; delete vb.dataset.pick;
+        if (c.image && !forcePick) return previewColor(+vb.dataset.vimg);
         const imgs = media.filter((m) => m.t === 'img' && m.src && !m.busy);
         $$('.vimg-pop', dlg).forEach((x) => x.remove());
         const pop = document.createElement('div'); pop.className = 'vimg-pop';
@@ -1882,6 +1884,42 @@
       if (p.colors.length === 1) return toast('Minimal 1 warna', 'error');
       p.colors.splice(+d.dataset.del, 1); drawVariants();
     });
+    /* Foto warna dibuka besar: baca tulisan di foto sambil mengetik nama warnanya */
+    const previewColor = (start) => {
+      const withImg = () => p.colors.map((c, i) => (c.image ? i : -1)).filter((i) => i >= 0);
+      let at = start;
+      const wrap = document.createElement('div'); wrap.className = 'modal mini-modal vprev';
+      wrap.innerHTML = `<div class="modal-backdrop"></div><div class="modal-dialog"><div class="vprev-img"><img alt="" /><button type="button" class="vprev-nav prev" data-go="-1" aria-label="Sebelumnya">‹</button><button type="button" class="vprev-nav next" data-go="1" aria-label="Berikutnya">›</button></div>
+        <div class="vprev-bar"><span class="vprev-n muted"></span><input class="input" id="vprevName" placeholder="Ketik nama warna sesuai tulisan di foto" autocomplete="off" />
+          <button type="button" class="btn btn-ghost btn-sm" data-change>Ganti foto</button><button type="button" class="btn btn-primary btn-sm" data-x>Selesai</button></div></div>`;
+      document.body.appendChild(wrap);
+      const inp = wrap.querySelector('#vprevName');
+      const show = () => {
+        const c = p.colors[at], list = withImg(), k = list.indexOf(at);
+        wrap.querySelector('img').src = mediaSrc(c.image);
+        inp.value = c.name; wrap.querySelector('.vprev-n').textContent = `${k + 1} / ${list.length}`;
+        wrap.querySelector('.prev').hidden = k <= 0; wrap.querySelector('.next').hidden = k >= list.length - 1;
+        setTimeout(() => inp.focus(), 30);
+      };
+      const commit = () => {
+        const c = p.colors[at], v = inp.value; if (v === c.name) return;
+        c.name = v; const hex = !c._manual && AlawaColors.resolve(v); if (hex) c.hex = hex;
+      };
+      const go = (d) => { commit(); const list = withImg(), k = list.indexOf(at) + d; if (list[k] != null) { at = list[k]; show(); } };
+      const close = () => { commit(); wrap.remove(); document.removeEventListener('keydown', key, true); drawVariants(); };
+      const key = (e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); close(); }
+        else if (e.key === 'Enter') { e.preventDefault(); const list = withImg(); if (list.indexOf(at) >= list.length - 1) close(); else go(1); }
+        else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && (e.target !== inp || !inp.value)) go(e.key === 'ArrowRight' ? 1 : -1);
+      };
+      document.addEventListener('keydown', key, true);
+      wrap.onclick = (e) => {
+        const g = e.target.closest('[data-go]'); if (g) return go(+g.dataset.go);
+        if (e.target.closest('[data-x]') || e.target.classList.contains('modal-backdrop')) return close();
+        if (e.target.closest('[data-change]')) { const i = at; close(); const b = $(`#variants [data-vimg="${i}"]`, dlg); if (b) { b.dataset.pick = '1'; b.click(); } }
+      };
+      show();
+    };
     $('#addVariant', dlg).onclick = () => { p.colors.push({ name: '', hex: '#cccccc', stock: 0 }); drawVariants(); };
     const bulkApply = () => {
       const inp = $('#bulkStock', dlg); const v = inp.value.trim();
