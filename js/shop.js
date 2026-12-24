@@ -130,6 +130,29 @@
   const ICON_IG = '<svg viewBox="0 0 24 24" class="ico-line"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6" fill="currentColor"/></svg>';
   const closeMobileNav = () => $('#nav').classList.toggle('open', false);
   const goKatalog = () => { closeMobileNav(); closeMenus(); $('#katalog').scrollIntoView({ behavior: 'smooth' }); };
+  /* Halaman yang dibuka disimpan di alamat (?kategori=…&produk=…): refresh tetap di halaman itu */
+  let urlReady = false;
+  function syncUrl() {
+    if (!urlReady) return;
+    const q = new URLSearchParams(location.search);
+    const set = (k, v) => (v ? q.set(k, v) : q.delete(k));
+    set('kategori', state.category !== 'Semua' ? state.category : '');
+    set('warna', state.color || '');
+    set('ready', state.onlyAvailable ? '1' : '');
+    set('best', state.best ? '1' : '');
+    set('produk', current && !$('#productModal').hidden ? current.product.id : '');
+    const qs = q.toString().replace(/%2F/g, '/').replace(/%20/g, '+');
+    history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + location.hash);
+  }
+  function applyUrl() {
+    const q = new URLSearchParams(location.search);
+    const cat = q.get('kategori');
+    if (cat && (catalog.categories || []).includes(cat)) state.category = cat;
+    if (q.get('warna')) state.color = q.get('warna');
+    if (q.get('ready')) { state.onlyAvailable = true; const c = $('#onlyAvailable'); if (c) c.checked = true; }
+    if (q.get('best')) state.best = true;
+    return q.get('produk');
+  }
   function applyNav(changes) {
     Object.assign(state, { color: null, q: '' }, changes);
     $('#searchInput').value = '';
@@ -161,6 +184,7 @@
   }
 
   function renderGrid() {
+    setTimeout(syncUrl, 0);
     const list = filtered();
     const tags = [state.best && 'Best Seller', state.onlyAvailable && 'Ready Stock', state.category !== 'Semua' && state.category].filter(Boolean);
     $('#resultInfo').innerHTML = `Menampilkan ${list.length} dari ${catalog.products.length} produk` +
@@ -284,6 +308,7 @@
     $('#productModal').querySelector('.modal-dialog').scrollTop = 0;
     document.body.style.overflow = 'hidden';
     if (!(history.state && history.state.pd)) history.pushState({ pd: p.id }, '', location.href); // tombol Kembali HP menutup halaman produk
+    syncUrl();
   }
 
   /* Galeri produk: foto warna terpilih (bila ada) + semua foto & video dari dashboard */
@@ -381,7 +406,7 @@
     }
   }
 
-  function hideProduct() { if (!$('#productModal').hidden) stopMedia(); $('#productModal').hidden = true; document.body.style.overflow = ''; }
+  function hideProduct() { if (!$('#productModal').hidden) stopMedia(); $('#productModal').hidden = true; document.body.style.overflow = ''; syncUrl(); }
   function closeModal() {
     if ($('#productModal').hidden) return;
     if (history.state && history.state.pd) history.back(); else hideProduct(); // popstate -> hideProduct
@@ -998,7 +1023,11 @@
     } catch (e) { /* offline */ }
   });
   const ready = load().then(() => {
+    const openId = BAD_LINK ? null : applyUrl();
     renderAll(); bind();
+    urlReady = true; syncUrl();
+    if (state.category !== 'Semua' || state.best || state.onlyAvailable || state.color) setTimeout(() => { const k = $('#katalog'); if (k && !openId) k.scrollIntoView(); }, 50);
+    if (openId && catalog.products.some((x) => x.id === openId)) { history.replaceState(null, '', location.href); openProduct(openId); }
     if (BAD_LINK) {
       const n = document.createElement('div'); n.className = 'link-expired';
       n.innerHTML = '<b>Link katalog ini sudah tidak berlaku.</b> Minta link terbaru ke penjual.';
