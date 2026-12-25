@@ -61,7 +61,14 @@
     const text = (sel, v) => { el(sel).textContent = v ?? ''; };
     document.title = `${s.storeName} ${s.subtitle} — Katalog Hijab`;
     text('#announce', s.announcement); el('#announce').hidden = !s.announcement;
-    text('#brandName', s.storeName); text('#brandSub', s.subtitle); text('#footBrand', s.storeName);
+    text('#brandName', s.storeName); text('#brandSub', s.subtitle); text('#footBrand', s.storeName); text('#footSub', s.subtitle); ['#brandName', '#footBrand'].forEach((q) => { const el = $(q); if (el) el.classList.toggle('long', (s.storeName || '').length > 6); });
+    const tx = s.texts || {};
+    (window.ALAWA_TEXTS || []).forEach((t) => { const el = document.querySelector(`[data-txt="${t.k}"]`); if (!el) return;
+      el.textContent = String(tx[t.k] || t.d).replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '').trim(); });
+    const hide = (sel, h) => document.querySelectorAll(sel).forEach((el) => { el.hidden = !!h; });
+    hide('#standard', s.hideStandard); hide('#tentang', s.hideAbout);
+    hide('#reseller', s.hidePartner); hide('#nav .nav-dd:has([data-partner])', s.hidePartner); hide('.foot-links a[href="#reseller"]', s.hidePartner); hide('.hero a[href="#reseller"]', s.hidePartner);
+    hide('.foot-links a[href="#standard"]', s.hideStandard); hide('.foot-links a[href="#tentang"]', s.hideAbout);
     text('#heroTitle', s.tagline); text('#heroText', s.heroText); text('#aboutText', s.about);
     text('#footTagline', s.tagline); text('#footHours', s.hours); text('#footCity', s.city);
     el('#footCityRow').hidden = !s.city;

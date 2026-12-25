@@ -4,6 +4,8 @@
 (function () {
   'use strict';
   let started = false, routeFn = null;
+  // halaman login: tampilkan nama toko terakhir yang masuk di perangkat ini (mitra punya brand sendiri)
+  try { const n = localStorage.getItem('alawa_brand_login'); const el = document.getElementById('loginBrand'); if (n && el) { el.textContent = n; el.classList.toggle('long', n.length > 6); } } catch (e) {}
   window.AdminApp = {
     async start() { if (started) return; started = true; await main(); },
     route() { if (routeFn) routeFn(); }
@@ -656,6 +658,7 @@
   // nama terbaru dari daftar pengguna (bukan salinan saat login)
   const myName = () => ((D().users.find((u) => u.id === session.userId) || session).name || '').trim();
   function showMe() {
+    { const n = (D().settings || {}).storeName || 'ALAWA'; const sb = $('#sideBrand'); if (sb) { sb.textContent = n; sb.classList.toggle('long', n.length > 6); } try { localStorage.setItem('alawa_brand_login', n); } catch (e) {} }
     $('#userName').textContent = myName();
     $('#userAvatar').textContent = myName().charAt(0).toUpperCase();
   }
@@ -2931,6 +2934,20 @@
           </div>
         </section>
         <section class="set-section">
+          <div class="set-intro"><h3>Teks & bagian website</h3><p>Semua tulisan di halaman toko. Kosongkan untuk memakai teks bawaan. <b>{brand}</b> otomatis diganti Nama toko, <b>{sub}</b> diganti Sub judul.</p></div>
+          <div class="set-fields form-grid">
+            <div class="field full" style="display:flex;flex-wrap:wrap;gap:8px 22px">
+              <label class="check"><input type="checkbox" name="showStandard" ${s.hideStandard ? '' : 'checked'} /> Tampilkan bagian Kualitas</label>
+              <label class="check"><input type="checkbox" name="showPartner" ${s.hidePartner ? '' : 'checked'} /> Tampilkan Kemitraan (menu &amp; formulir daftar)</label>
+              <label class="check"><input type="checkbox" name="showAbout" ${s.hideAbout ? '' : 'checked'} /> Tampilkan bagian Tentang</label>
+            </div>
+            ${[...new Set((window.ALAWA_TEXTS || []).map((t) => t.g))].map((g) => `<p class="field full txt-group">${esc(g)}</p>` +
+              (window.ALAWA_TEXTS || []).filter((t) => t.g === g).map((t) => `<label class="field ${t.d.length > 45 ? 'full' : ''}">${esc(t.l)}${t.d.length > 45
+                ? `<textarea class="input" rows="2" name="txt_${t.k}" placeholder="${esc(t.d)}">${esc((s.texts || {})[t.k] || '')}</textarea>`
+                : `<input class="input" name="txt_${t.k}" placeholder="${esc(t.d)}" value="${esc((s.texts || {})[t.k] || '')}" />`}</label>`).join('')).join('')}
+          </div>
+        </section>
+        <section class="set-section">
           <div class="set-intro"><h3>Kontak & sosial media</h3><p>Tampil di bagian bawah (footer) website. Kosongkan yang tidak dipakai.</p></div>
           <div class="set-fields form-grid">
             <label class="field">Kota<input class="input" name="city" value="${esc(s.city)}" /></label>
@@ -3103,7 +3120,13 @@
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.target));
         ['instagram', 'tiktok'].forEach((k) => { if (k in d) d[k] = d[k].trim().replace(/^@/, ''); }); ['shopee', 'tokopedia'].forEach((k) => { if (k in d) d[k] = d[k].trim(); });
+        if ('txt_' + ((window.ALAWA_TEXTS || [])[0] || {}).k in d) {
+          const tx = {}; Object.keys(d).filter((k) => k.startsWith('txt_')).forEach((k) => { const v = d[k].trim(); if (v) tx[k.slice(4)] = v; delete d[k]; });
+          s.texts = tx; s.hideStandard = !d.showStandard; s.hidePartner = !d.showPartner; s.hideAbout = !d.showAbout;
+          delete d.showStandard; delete d.showPartner; delete d.showAbout;
+        }
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
+        showMe();
         if ('orderApi' in d) {
           s.orderApi = d.orderApi.trim(); s.orderKey = d.orderKey.trim();
           if (DB.isTrial()) { if (s.orderApi) s.orderApiOwn = true; else delete s.orderApiOwn; }

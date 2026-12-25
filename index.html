@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261225010501" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261225010501" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261225011546" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261225011546" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -50,8 +50,8 @@
           <button type="button" class="nav-link dd-toggle" data-nav="partner" aria-haspopup="true" aria-expanded="false">Kemitraan
             <svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
           <div class="dd-menu dd-wide">
-            <button type="button" data-partner="Reseller"><b>Reseller Resmi</b><small>Jual produk ALAWA dengan harga khusus reseller</small></button>
-            <button type="button" data-partner="Private Label"><b>Brand Sendiri (Private Label)</b><small>Produksi hijab dengan merek kamu sendiri</small></button>
+            <button type="button" data-partner="Reseller"><b>Reseller Resmi</b><small data-txt="navReseller">Jual produk ALAWA dengan harga khusus reseller</small></button>
+            <button type="button" data-partner="Private Label"><b>Brand Sendiri (Private Label)</b><small data-txt="navPL">Produksi hijab dengan merek kamu sendiri</small></button>
           </div>
         </div>
         <a href="#lacak" class="nav-track">Cek Pesanan</a>
@@ -78,12 +78,12 @@
   <section class="hero">
     <div class="container hero-inner">
       <div class="hero-text">
-        <p class="eyebrow">Koleksi Terbaru 2026</p>
+        <p class="eyebrow" data-txt="heroEyebrow">Koleksi Terbaru 2026</p>
         <h1 id="heroTitle">Keanggunan Lembut dalam Setiap Helai Kain</h1>
         <p id="heroText" class="lead"></p>
         <div class="hero-cta">
-          <a href="#katalog" class="btn btn-primary">Jelajahi Katalog</a>
-          <a href="#reseller" class="btn btn-ghost">Jadi Reseller</a>
+          <a href="#katalog" class="btn btn-primary" data-txt="heroBtn1">Jelajahi Katalog</a>
+          <a href="#reseller" class="btn btn-ghost" data-txt="heroBtn2">Jadi Reseller</a>
         </div>
         <div class="hero-stats">
           <div><strong id="statProducts">0</strong><span>Model</span></div>
@@ -98,8 +98,8 @@
   <section class="section" id="katalog">
     <div class="container">
       <div class="section-head">
-        <p class="eyebrow">Katalog Koleksi</p>
-        <h2>Temukan Hijab Favoritmu</h2>
+        <p class="eyebrow" data-txt="catEyebrow">Katalog Koleksi</p>
+        <h2 data-txt="catTitle">Temukan Hijab Favoritmu</h2>
       </div>
 
       <div class="toolbar">
@@ -135,30 +135,30 @@
   <section class="section section-alt" id="standard">
     <div class="container">
       <div class="section-head">
-        <p class="eyebrow">The ALAWA Standard</p>
-        <h2>Detail yang Kamu Rasakan</h2>
+        <p class="eyebrow" data-txt="stdEyebrow">The ALAWA Standard</p>
+        <h2 data-txt="stdTitle">Detail yang Kamu Rasakan</h2>
       </div>
       <div class="features">
         <article class="feature">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><path d="M3 12c3-4 6-4 9 0s6 4 9 0"/><path d="M3 17c3-4 6-4 9 0s6 4 9 0"/><path d="M3 7c3-4 6-4 9 0s6 4 9 0"/></svg>
           </div>
-          <h3>Adem & Ringan</h3>
-          <p>Kain breathable pilihan yang nyaman dipakai seharian, tidak gerah dan tidak berat.</p>
+          <h3 data-txt="f1Title">Adem & Ringan</h3>
+          <p data-txt="f1Text">Kain breathable pilihan yang nyaman dipakai seharian, tidak gerah dan tidak berat.</p>
         </article>
         <article class="feature">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><path d="M12 3c-4 0-7 3-7 7v8l7 3 7-3v-8c0-4-3-7-7-7Z"/><path d="M8 10c1.2-1.4 2.5-2 4-2s2.8.6 4 2"/></svg>
           </div>
-          <h3>Rapi Tanpa Banyak Jarum</h3>
-          <p>Dahi tetap tegak dan bentuk terjaga — styling lebih cepat dan praktis.</p>
+          <h3 data-txt="f2Title">Rapi Tanpa Banyak Jarum</h3>
+          <p data-txt="f2Text">Dahi tetap tegak dan bentuk terjaga — styling lebih cepat dan praktis.</p>
         </article>
         <article class="feature">
           <div class="feature-icon">
             <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M4 9h16M9 20V9"/></svg>
           </div>
-          <h3>Jahitan Butik</h3>
-          <p>Tepi jahit rapi standar butik dengan logo plate eksklusif ALAWA.</p>
+          <h3 data-txt="f3Title">Jahitan Butik</h3>
+          <p data-txt="f3Text">Tepi jahit rapi standar butik dengan logo plate eksklusif ALAWA.</p>
         </article>
       </div>
     </div>
@@ -167,16 +167,16 @@
   <section class="section" id="reseller">
     <div class="container reseller">
       <div>
-        <p class="eyebrow">Partnership Program</p>
-        <h2>Tumbuh Bersama ALAWA</h2>
+        <p class="eyebrow" data-txt="resEyebrow">Partnership Program</p>
+        <h2 data-txt="resTitle">Tumbuh Bersama ALAWA</h2>
         <div class="partner-cards">
           <div class="partner-card">
-            <h3>Reseller Resmi</h3>
-            <p>Siap jual dengan katalog & foto produk. Harga khusus reseller dan dukungan materi promosi.</p>
+            <h3 data-txt="res1Title">Reseller Resmi</h3>
+            <p data-txt="res1Text">Siap jual dengan katalog & foto produk. Harga khusus reseller dan dukungan materi promosi.</p>
           </div>
           <div class="partner-card">
-            <h3>Private Label</h3>
-            <p>Produksi hijab dengan brand kamu sendiri, tanpa label ALAWA. Minimum order fleksibel.</p>
+            <h3 data-txt="res2Title">Private Label</h3>
+            <p data-txt="res2Text">Produksi hijab dengan brand kamu sendiri, tanpa label ALAWA. Minimum order fleksibel.</p>
           </div>
         </div>
       </div>
@@ -196,8 +196,8 @@
 
   <section class="section section-alt" id="tentang">
     <div class="container about">
-      <p class="eyebrow">Cerita Brand</p>
-      <h2>Tentang ALAWA</h2>
+      <p class="eyebrow" data-txt="aboutEyebrow">Cerita Brand</p>
+      <h2 data-txt="aboutTitle">Tentang ALAWA</h2>
       <p id="aboutText" class="lead"></p>
     </div>
   </section>
@@ -221,9 +221,9 @@
   <footer class="footer">
     <div class="container footer-inner">
       <div class="foot-brand">
-        <div class="logo logo-light"><span id="footBrand">ALAWA</span><small>Modest Wear</small></div>
+        <div class="logo logo-light"><span id="footBrand">ALAWA</span><small id="footSub">Modest Wear</small></div>
         <p id="footTagline"></p>
-        <nav class="foot-links"><a href="#tentang">Tentang ALAWA</a><a href="#standard">Kualitas Bahan</a><a href="#reseller">Kemitraan</a></nav>
+        <nav class="foot-links"><a href="#tentang" data-txt="footAbout">Tentang ALAWA</a><a href="#standard">Kualitas Bahan</a><a href="#reseller">Kemitraan</a></nav>
       </div>
       <div>
         <h4>Hubungi Kami</h4>
@@ -238,7 +238,7 @@
       </div>
     </div>
     <div class="container footer-bottom">
-      <span>© <span id="year"></span> ALAWA Modest Wear</span>
+      <span>© <span id="year"></span> <span data-txt="footCopy">ALAWA Modest Wear</span></span>
     </div>
   </footer>
 
@@ -385,7 +385,7 @@
   <div class="login-wrap">
     <div class="login-art">
       <div>
-        <div class="brand-lg">ALAWA</div>
+        <div class="brand-lg" id="loginBrand">ALAWA</div>
         <p class="brand-sub">Seller Studio</p>
         <p class="login-quote">Kelola katalog, stok, pesanan, dan keuangan butik hijab kamu dalam satu tempat.</p>
       </div>
@@ -435,7 +435,7 @@
 
   <aside class="sidebar" id="sidebar">
     <div class="side-brand">
-      <span>ALAWA</span>
+      <span id="sideBrand">ALAWA</span>
       <small>Seller Studio</small>
     </div>
     <nav class="side-nav" id="sideNav">
@@ -501,14 +501,15 @@
 
 </div>
 
-  <script src="js/config.js?v=20261225010501"></script>
-  <script src="js/db.js?v=20261225010501"></script>
-  <script src="js/cloud.js?v=20261225010501"></script>
-  <script src="js/xlsx.js?v=20261225010501"></script>
-  <script src="js/colors.js?v=20261225010501"></script>
-  <script src="js/charts.js?v=20261225010501"></script>
-  <script src="js/shop.js?v=20261225010501"></script>
-  <script src="js/admin.js?v=20261225010501"></script>
-  <script src="js/app.js?v=20261225010501"></script>
+  <script src="js/config.js?v=20261225011546"></script>
+  <script src="js/texts.js?v=20261225011546"></script>
+  <script src="js/db.js?v=20261225011546"></script>
+  <script src="js/cloud.js?v=20261225011546"></script>
+  <script src="js/xlsx.js?v=20261225011546"></script>
+  <script src="js/colors.js?v=20261225011546"></script>
+  <script src="js/charts.js?v=20261225011546"></script>
+  <script src="js/shop.js?v=20261225011546"></script>
+  <script src="js/admin.js?v=20261225011546"></script>
+  <script src="js/app.js?v=20261225011546"></script>
 </body>
 </html>

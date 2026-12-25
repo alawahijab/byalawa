@@ -663,3 +663,7 @@ select.select option { color: var(--ink); }
 .vprev-n { font-size: .8rem; white-space: nowrap; }
 
 .users-sec { margin: 28px 0 8px; font-size: 1.05rem; display: flex; align-items: baseline; gap: 6px; }
+.txt-group { margin: 10px 0 -4px; font-weight: 600; font-size: .9rem; color: var(--ink-2, #6b5e55); border-top: 1px solid var(--line, #eee); padding-top: 12px; }
+
+#sideBrand.long { letter-spacing: .06em; font-size: 1.35rem; line-height: 1.15; overflow-wrap: anywhere; }
+#loginBrand.long { letter-spacing: .06em; font-size: clamp(2rem, 4vw, 3rem); line-height: 1.1; }
