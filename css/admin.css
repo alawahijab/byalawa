@@ -661,3 +661,5 @@ select.select option { color: var(--ink); }
 .vprev-bar { display: flex; gap: 8px; align-items: center; padding: 12px; background: #fff; }
 .vprev-bar .input { flex: 1; }
 .vprev-n { font-size: .8rem; white-space: nowrap; }
+
+.users-sec { margin: 28px 0 8px; font-size: 1.05rem; display: flex; align-items: baseline; gap: 6px; }

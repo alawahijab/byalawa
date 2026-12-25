@@ -2986,18 +2986,27 @@
         <label class="btn btn-ghost btn-sm">Pilih file backup<input type="file" id="restoreFile" accept="application/json,.json" hidden /></label>
       </div>` : ''}`;
     if (t === 'users') body = `
+      <h4 class="users-sec" style="margin-top:0">Akun saya &amp; tim <small class="muted">(${D().users.length + extStores().filter((st) => !st.partner).reduce((n, st) => n + st.userList.length, 0)})</small></h4>
       <div class="toolbar" style="margin-bottom:12px"><span class="muted">Owner: akses penuh &amp; satu-satunya yang bisa menghapus · Admin: produk, harga, foto, pesanan, keuangan &amp; reseller (tanpa hapus) · Staff Gudang: stok, opname &amp; proses kirim pesanan (produk hanya bisa dilihat)</span><span class="grow"></span><button class="btn btn-primary" data-action="newUser">+ Tambah pengguna</button></div>
       <div class="table-wrap"><table class="table">
         <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th></th></tr></thead>
         <tbody>${D().users.map((u) => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span></td>
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editUser" data-id="${u.id}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
           ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}
-        ${extStores().map((st) => st.userList.map((u) => `<tr class="ext-user"><td>${esc(u.name)}<br><small class="muted">Toko owner ${esc(ownerNames(st.userList))} · ${st.products} produk · ${st.orders} pesanan</small></td><td>${esc(u.username)}</td>
+        ${extStores().filter((st) => !st.partner).map((st) => st.userList.map((u) => `<tr class="ext-user"><td>${esc(u.name)}<br><small class="muted">Toko owner ${esc(ownerNames(st.userList))} · ${st.products} produk · ${st.orders} pesanan</small></td><td>${esc(u.username)}</td>
           <td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span> ${st.partner ? '<span class="badge ok">Akun mitra</span>' : '<span class="badge plain">Toko terpisah</span>'}</td>
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Reset password</button>
           <button class="btn btn-danger btn-sm" data-action="deleteExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Hapus</button></td></tr>`).join('')).join('')}</tbody>
       </table></div>
-      ${extStores().length ? `<p class="field-hint" style="margin-top:10px">Akun bertanda <b>Toko terpisah</b> dibuat dengan peran "Owner (toko baru, data kosong)". Data tokonya terpisah dari toko ini — buka dengan keluar lalu masuk memakai username-nya.</p>` : ''}`;
+      ${isOwner && !DB.isTrial() ? (() => `<h4 class="users-sec">Akun mitra <small class="muted">(${extStores().filter((st) => st.partner).length})</small></h4>
+      <p class="muted" style="margin:0 0 10px;font-size:.88rem">Mitra yang sudah order pertama & diaktifkan. Setiap mitra punya 1 akun owner untuk tokonya sendiri.</p>
+      ${extStores().some((st) => st.partner) ? `<div class="table-wrap"><table class="table">
+        <thead><tr><th>Nama</th><th>Username</th><th>Peran</th><th></th></tr></thead>
+        <tbody>        ${extStores().filter((st) => st.partner).map((st) => st.userList.map((u) => `<tr class="ext-user"><td>${esc(u.name)}<br><small class="muted">Mitra · ${st.products} produk · ${st.orders} pesanan</small></td><td>${esc(u.username)}</td>
+          <td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span> ${st.partner ? '<span class="badge ok">Akun mitra</span>' : '<span class="badge plain">Toko terpisah</span>'}</td>
+          <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Reset password</button>
+          <button class="btn btn-danger btn-sm" data-action="deleteExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Hapus</button></td></tr>`).join('')).join('')}</tbody></table></div>` : '<p class="muted" style="font-size:.88rem">Belum ada akun mitra. Akun dibuat saat kamu mengaktifkan mitra di Pesanan / menu Reseller.</p>'}`)() : ''}
+      ${extStores().filter((st) => !st.partner).length ? `<p class="field-hint" style="margin-top:10px">Akun bertanda <b>Toko terpisah</b> dibuat dengan peran "Owner (toko baru, data kosong)". Data tokonya terpisah dari toko ini — buka dengan keluar lalu masuk memakai username-nya.</p>` : ''}`;
     if (t === 'aktivitas') {
       const a = D().activity || [], fa = ui.set.act = ui.set.act || { user: '', type: '', period: { key: 'this-month' } };
       const r = range(fa.period);
