@@ -353,7 +353,7 @@
     },
     async otherStoresAsync() {
       const list = await rpc('list_other_stores');
-      return (list || []).map((s) => ({ key: s.id, owners: s.users.filter((u) => u.role === 'owner').map((u) => `${u.name} (${u.username})`), userList: s.users, users: s.users.length, products: s.products, orders: s.orders }));
+      return (list || []).map((s) => ({ key: s.id, owners: s.users.filter((u) => u.role === 'owner').map((u) => `${u.name} (${u.username})`), userList: s.users, partner: !!s.partner, users: s.users.length, products: s.products, orders: s.orders }));
     },
     otherStores() { return this._others || []; },
     async updateStoreUser(key, id, patchData) { await rpc('update_member', { p_user: id, p_name: patchData.name ?? null, p_username: patchData.username ?? null, p_password: patchData.password || null }); this._others = await this.otherStoresAsync(); },

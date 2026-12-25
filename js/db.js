@@ -424,7 +424,7 @@
     otherStores() {
       return storeKeys().filter((k) => k !== this.key && k.startsWith(EXTRA_PREFIX)).map((k) => [k, readJSON(k)]).filter(([, d]) => d)
         .map(([key, d]) => ({ key, owners: (d.users || []).filter((u) => u.role === 'owner').map((u) => `${u.name} (${u.username})`),
-          userList: (d.users || []).map(({ passHash, ...u }) => u), users: (d.users || []).length, products: (d.products || []).length, orders: (d.orders || []).length }));
+          userList: (d.users || []).map(({ passHash, ...u }) => u), partner: !!((d.settings || {}).partnerStore || (d.settings || {}).partnerNext), users: (d.users || []).length, products: (d.products || []).length, orders: (d.orders || []).length }));
     },
     /* ubah / hapus akun di toko terpisah (dari Pengaturan -> Pengguna toko utama) */
     async updateStoreUser(key, id, patch) {

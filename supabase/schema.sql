@@ -254,6 +254,7 @@ create or replace function public.list_other_stores() returns jsonb
 language sql stable security definer set search_path = public as $$
   select coalesce(jsonb_agg(jsonb_build_object(
     'id', s.id, 'kind', s.kind,
+    'partner', coalesce(s.settings ->> 'partnerStore', s.settings ->> 'partnerNext', '') = 'true',
     'users', (select coalesce(jsonb_agg(jsonb_build_object('id', m.user_id, 'name', m.name, 'username', m.username, 'role', m.role) order by m.created_at), '[]'::jsonb) from members m where m.store_id = s.id),
     'products', (select count(*) from records r where r.store_id = s.id and r.kind = 'products' and not r.deleted),
     'orders', (select count(*) from records r where r.store_id = s.id and r.kind = 'orders' and not r.deleted)

@@ -2993,7 +2993,7 @@
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editUser" data-id="${u.id}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetUser" data-id="${u.id}">Reset password</button>
           ${u.id !== session.userId ? `<button class="btn btn-danger btn-sm" data-action="deleteUser" data-id="${u.id}">Hapus</button>` : ''}</td></tr>`).join('')}
         ${extStores().map((st) => st.userList.map((u) => `<tr class="ext-user"><td>${esc(u.name)}<br><small class="muted">Toko owner ${esc(ownerNames(st.userList))} · ${st.products} produk · ${st.orders} pesanan</small></td><td>${esc(u.username)}</td>
-          <td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span> <span class="badge plain">Toko terpisah</span></td>
+          <td><span class="badge plain brand">${ROLE_LABEL[u.role]}</span> ${st.partner ? '<span class="badge ok">Akun mitra</span>' : '<span class="badge plain">Toko terpisah</span>'}</td>
           <td class="actions"><button class="btn btn-ghost btn-sm" data-action="editExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Edit</button><button class="btn btn-ghost btn-sm" data-action="resetExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Reset password</button>
           <button class="btn btn-danger btn-sm" data-action="deleteExtUser" data-store="${esc(st.key)}" data-id="${esc(u.id)}">Hapus</button></td></tr>`).join('')).join('')}</tbody>
       </table></div>
