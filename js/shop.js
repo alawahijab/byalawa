@@ -15,7 +15,7 @@
 
   let catalog = null;   // { settings, categories, products }
   let source = 'local'; // 'json' | 'local'
-  const state = { category: 'Semua', color: null, q: '', sort: 'featured', onlyAvailable: false, best: false };
+  const state = { category: 'Semua', color: null, q: '', sort: 'new', onlyAvailable: false, best: false };
   // Keranjang hanya disimpan selama halaman terbuka: refresh = keranjang kosong.
   // disimpan per tab (sessionStorage): refresh tetap ada, tutup tab = kosong
   let cart = (() => { try { return JSON.parse(sessionStorage.getItem('alawa_cart_tab') || '[]'); } catch (e) { return []; } })();
@@ -186,12 +186,15 @@
       }
       return true;
     });
+    // produk yang paling baru dimasukkan tampil paling atas (tanggal sama -> urutan input terakhir dulu)
+    const idx = new Map(catalog.products.map((p, i) => [p.id, i]));
+    const newer = (a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')) || (idx.get(b.id) - idx.get(a.id));
+    const nm = (a, b) => a.name.localeCompare(b.name, 'id', { sensitivity: 'base' });
     const sorters = {
-      featured: (a, b) => (b.featured - a.featured) || (b.isNew - a.isNew),
-      new: (a, b) => String(b.createdAt).localeCompare(String(a.createdAt)),
-      'price-asc': (a, b) => a.price - b.price,
-      'price-desc': (a, b) => b.price - a.price,
-      name: (a, b) => a.name.localeCompare(b.name)
+      featured: newer, new: newer,
+      'price-asc': (a, b) => (a.price - b.price) || newer(a, b),
+      'price-desc': (a, b) => (b.price - a.price) || newer(a, b),
+      name: nm, 'name-desc': (a, b) => nm(b, a)
     };
     return list.sort(sorters[state.sort]);
   }
