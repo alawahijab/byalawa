@@ -310,6 +310,8 @@
     const p = catalog.products.find((x) => x.id === id);
     if (!p) return;
     current = { product: p, color: null, sel: {} }; // belum ada warna terpilih
+    // formulir "Sudah pernah daftar" selalu mulai bersih (nomor & peringatan lama dihapus)
+    { const lf = $('#pdLogin'); if (lf) { lf.reset(); lf.hidden = true; } const nt = $('#pdLoginNote'); if (nt) nt.remove(); }
     $('#pdTopName').textContent = p.name;
     $('#pdCategory').textContent = p.category;
     $('#pdName').textContent = p.name;
