@@ -167,7 +167,7 @@ window.ALAWA_TEXTS = [
 "k": "skAfter",
 "g": "Syarat & Ketentuan Mitra",
 "l": "Penutup",
-"d": "Setelah pembelian pertama dikonfirmasi admin, kamu resmi jadi mitra dan dapat harga mitra tanpa syarat minimal pertama lagi. Khusus mitra Private Label (brand sendiri) dan Non Label (rebrand), kamu juga mendapat akun & link katalog sendiri untuk berjualan dengan brand kamu."
+"d": "Setelah pembelian pertama dikonfirmasi admin, kamu resmi jadi mitra dan dapat harga mitra tanpa syarat minimal pertama lagi. Khusus mitra Private Label (brand sendiri), kamu juga mendapat akun & link katalog sendiri untuk berjualan dengan brand kamu."
 },
 {
 "k": "aboutEyebrow",

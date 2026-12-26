@@ -1069,7 +1069,7 @@
   function offerPartnerActivation(o) {
     if (PARTNER_STORE()) return;
     const r = partnerFirstOrder(o); if (!r) return;
-    if (r.type === 'Reseller') { r.status = 'Aktif'; r.activatedAt = todayISO(); r.activatedBy = o.code; save(); toast(`${r.name} kini reseller aktif (akun jualan hanya untuk mitra Private Label / Non Label)`); return; }
+    if (r.type !== 'Private Label') { r.status = 'Aktif'; r.activatedAt = todayISO(); r.activatedBy = o.code; save(); toast(`${r.name} kini mitra ${r.type} aktif (akun jualan hanya untuk mitra Private Label)`); return; }
     if (session.role !== 'owner') {
       r.status = 'Aktif'; r.activatedAt = todayISO(); r.activatedBy = o.code; save();
       toast(`${r.name} kini mitra ${r.type} aktif. Minta owner membuat akun jualannya di menu Reseller.`); return;
@@ -2877,7 +2877,7 @@
             <td class="num">${salesBy[r.name] ? rupiah(salesBy[r.name]) : '<span class="muted">-</span>'}</td>
             <td class="actions">
               <a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/${String(r.phone).replace(/\D/g, '').replace(/^0/, '62')}">WA</a>
-              ${session.role === 'owner' && !PARTNER_STORE() && !r.account && r.type !== 'Reseller' && !/non ?aktif/i.test(r.status || '') ? `<button class="btn btn-ghost btn-sm" data-action="partnerAccount" data-id="${r.id}" title="Aktifkan & buat akun jualan">Buat akun</button>` : ''}
+              ${session.role === 'owner' && !PARTNER_STORE() && !r.account && r.type === 'Private Label' && !/non ?aktif/i.test(r.status || '') ? `<button class="btn btn-ghost btn-sm" data-action="partnerAccount" data-id="${r.id}" title="Aktifkan & buat akun jualan">Buat akun</button>` : ''}
               ${r.account ? `<small class="muted" title="Akun jualan mitra">👤 ${esc(r.account)}</small>` : ''}
               ${canReseller ? `<button class="btn btn-ghost btn-sm" data-action="editReseller" data-id="${r.id}">Edit</button>` : ''}
               ${canDelete ? `<button class="btn btn-danger btn-sm" data-action="deleteReseller" data-id="${r.id}">Hapus</button>` : ''}
@@ -2887,7 +2887,7 @@
       </div>`;
   };
   ACTIONS.newReseller = () => canReseller && resellerForm();
-  ACTIONS.partnerAccount = ({ id }) => { const r = D().resellers.find((x) => x.id === id); if (r && session.role === 'owner' && !PARTNER_STORE() && r.type !== 'Reseller') partnerAccountDialog(r, null); };
+  ACTIONS.partnerAccount = ({ id }) => { const r = D().resellers.find((x) => x.id === id); if (r && session.role === 'owner' && !PARTNER_STORE() && r.type === 'Private Label') partnerAccountDialog(r, null); };
   ACTIONS.editReseller = ({ id }) => canReseller && resellerForm(D().resellers.find((r) => r.id === id));
   ACTIONS.deleteReseller = async ({ id }) => {
     if (!canDelete) return;
