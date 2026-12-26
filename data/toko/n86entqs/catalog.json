@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T07:00:37.346Z",
+  "generatedAt": "2026-12-26T07:00:57.243Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -244,184 +244,184 @@
       "active": true,
       "colors": [
         {
-          "hex": "#9baa91",
           "name": "Gudleaf",
-          "image": "media/pmy1arzccgz57-my1asm5w7nh.webp",
-          "stock": 0
+          "hex": "#9baa91",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1asm5w7nh.webp"
         },
         {
-          "hex": "#4b102f",
           "name": "Burgundy",
-          "image": "media/pmy1arzccgz57-my1aspfgzrw.webp",
-          "stock": 0
+          "hex": "#4b102f",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aspfgzrw.webp"
         },
         {
-          "hex": "#b49b8d",
           "name": "Oaknut",
-          "image": "media/pmy1arzccgz57-my1asrdfcrj.webp",
-          "stock": 0
+          "hex": "#b49b8d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1asrdfcrj.webp"
         },
         {
-          "hex": "#d5c2ae",
           "name": "Caronilla",
-          "image": "media/pmy1arzccgz57-my1astg6vs7.webp",
-          "stock": 0
+          "hex": "#d5c2ae",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1astg6vs7.webp"
         },
         {
-          "hex": "#55565d",
           "name": "Coalcut",
-          "image": "media/pmy1arzccgz57-my1asvjrw0o.webp",
-          "stock": 0
+          "hex": "#55565d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1asvjrw0o.webp"
         },
         {
-          "hex": "#a8798b",
           "name": "Crocus",
-          "image": "media/pmy1arzccgz57-my1aszctomp.webp",
-          "stock": 0
+          "hex": "#a8798b",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aszctomp.webp"
         },
         {
-          "hex": "#bba5b8",
           "name": "Wiselac",
-          "image": "media/pmy1arzccgz57-my1at2zox82.webp",
-          "stock": 0
+          "hex": "#bba5b8",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at2zox82.webp"
         },
         {
-          "hex": "#171719",
           "name": "Black",
-          "image": "media/pmy1arzccgz57-my1at5obxcx.webp",
-          "stock": 0
+          "hex": "#171719",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at5obxcx.webp"
         },
         {
-          "hex": "#f5f1e9",
           "name": "Pastawhite",
-          "image": "media/pmy1arzccgz57-my1at7ueum4.webp",
-          "stock": 0
+          "hex": "#f5f1e9",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at7ueum4.webp"
         },
         {
-          "hex": "#38201f",
           "name": "Mahogany",
-          "image": "media/pmy1arzccgz57-my1at9wdtgw.webp",
-          "stock": 0
+          "hex": "#38201f",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1at9wdtgw.webp"
         },
         {
-          "hex": "#b7b69a",
           "name": "Soft Cookie",
-          "image": "media/pmy1arzccgz57-my1atdl33o0.webp",
-          "stock": 0
+          "hex": "#b7b69a",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1atdl33o0.webp"
         },
         {
-          "hex": "#957d91",
           "name": "Deeplum",
-          "image": "media/pmy1arzccgz57-my1atk1gkhf.webp",
-          "stock": 0
+          "hex": "#957d91",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1atk1gkhf.webp"
         },
         {
-          "hex": "#8b6658",
           "name": "Lebronze",
-          "image": "media/pmy1arzccgz57-my1atzxbqod.webp",
-          "stock": 0
+          "hex": "#8b6658",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1atzxbqod.webp"
         },
         {
-          "hex": "#40583a",
           "name": "Spinarmy",
-          "image": "media/pmy1arzccgz57-my1au6rcufs.webp",
-          "stock": 0
+          "hex": "#40583a",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1au6rcufs.webp"
         },
         {
-          "hex": "#c4d2de",
           "name": "Icewash",
-          "image": "media/pmy1arzccgz57-my1aufmwew8.webp",
-          "stock": 0
+          "hex": "#c4d2de",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aufmwew8.webp"
         },
         {
-          "hex": "#e9e1f1",
           "name": "Alwhrite",
-          "image": "media/pmy1arzccgz57-my1aujhgvsm.webp",
-          "stock": 0
+          "hex": "#e9e1f1",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aujhgvsm.webp"
         },
         {
-          "hex": "#d9959a",
           "name": "Oddusty",
-          "image": "media/pmy1arzccgz57-my1aun4e335.webp",
-          "stock": 0
+          "hex": "#d9959a",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aun4e335.webp"
         },
         {
-          "hex": "#d1cfc2",
           "name": "Silkhaki",
-          "image": "media/pmy1arzccgz57-my1aupczryq.webp",
-          "stock": 0
+          "hex": "#d1cfc2",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aupczryq.webp"
         },
         {
-          "hex": "#e9dcc0",
           "name": "Butteryellow",
-          "image": "media/pmy1arzccgz57-my1aurhost6.webp",
-          "stock": 0
+          "hex": "#e9dcc0",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1aurhost6.webp"
         },
         {
-          "hex": "#e9b2a9",
           "name": "Lady Nude",
-          "image": "media/pmy1arzccgz57-my1autfn7gr.webp",
-          "stock": 0
+          "hex": "#e9b2a9",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1autfn7gr.webp"
         },
         {
-          "hex": "#a8795d",
           "name": "Downtan",
-          "image": "media/pmy1arzccgz57-my1auyeh1ij.webp",
-          "stock": 0
+          "hex": "#a8795d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1auyeh1ij.webp"
         },
         {
-          "hex": "#d7b69d",
           "name": "Butternut",
-          "image": "media/pmy1arzccgz57-my1av0t7kd6.webp",
-          "stock": 0
+          "hex": "#d7b69d",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1av0t7kd6.webp"
         },
         {
-          "hex": "#e6a080",
           "name": "Goldfish",
-          "image": "media/pmy1arzccgz57-my1av3d9kt3.webp",
-          "stock": 0
+          "hex": "#e6a080",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1av3d9kt3.webp"
         },
         {
-          "hex": "#151515",
           "name": "Wallem",
-          "image": "media/pmy1arzccgz57-my1av5g5mj4.webp",
-          "stock": 0
+          "hex": "#151515",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1av5g5mj4.webp"
         },
         {
-          "hex": "#79a9c9",
           "name": "Elcyan",
-          "image": "media/pmy1arzccgz57-my1avckji3x.webp",
-          "stock": 0
+          "hex": "#79a9c9",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avckji3x.webp"
         },
         {
-          "hex": "#710d30",
           "name": "Maroon",
-          "image": "media/pmy1arzccgz57-my1avf340bh.webp",
-          "stock": 0
+          "hex": "#710d30",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avf340bh.webp"
         },
         {
-          "hex": "#14254f",
           "name": "Navy",
-          "image": "media/pmy1arzccgz57-my1avhaou1g.webp",
-          "stock": 0
+          "hex": "#14254f",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avhaou1g.webp"
         },
         {
-          "hex": "#b2adb6",
           "name": "Shelver",
-          "image": "media/pmy1arzccgz57-my1avixpsrq.webp",
-          "stock": 0
+          "hex": "#b2adb6",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avixpsrq.webp"
         },
         {
-          "hex": "#a69b6c",
           "name": "Wazaitun",
-          "image": "media/pmy1arzccgz57-my1avlwwymr.webp",
-          "stock": 0
+          "hex": "#a69b6c",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avlwwymr.webp"
         },
         {
-          "hex": "#b9d4cb",
           "name": "Applemint",
-          "image": "media/pmy1arzccgz57-my1avpkg1c8.webp",
-          "stock": 0
+          "hex": "#b9d4cb",
+          "stock": 0,
+          "image": "media/pmy1arzccgz57-my1avpkg1c8.webp"
         }
       ],
       "ecerPo": false,
@@ -439,7 +439,7 @@
       "stockOff": true,
       "createdAt": "2026-12-24",
       "sellAlawa": false,
-      "updatedAt": "2026-12-26T04:17:56.933Z",
+      "updatedAt": "2026-12-26T07:00:53.197Z",
       "updatedBy": "Aulia Zahrotunnisa",
       "ecerPoDays": 0,
       "sellRetail": false,
