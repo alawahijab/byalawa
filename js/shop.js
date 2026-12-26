@@ -65,8 +65,14 @@
     const tx = s.texts || {};
     (window.ALAWA_TEXTS || []).forEach((t) => { const el = document.querySelector(`[data-txt="${t.k}"]`); if (!el) return;
       const pm = PARTNER_MIN();
-      el.textContent = String(tx[t.k] || t.d).replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '')
-        .replace(/\{minReseller\}/g, pm['Reseller']).replace(/\{minNonLabel\}/g, pm['Non Label']).replace(/\{minPL\}/g, pm['Private Label']).trim(); });
+      let raw = tx[t.k] || t.d;
+      if (t.k === 'skBody' && !tx.skBody && ['skIntro', 'skReseller', 'skNL', 'skPL', 'skPaket', 'skAfter'].some((k) => tx[k])) { // teks lama yang pernah diubah
+        const d0 = t.d.split('\n'); raw = ['skIntro', 'skReseller', 'skNL', 'skPL', 'skPaket', 'skAfter'].map((k, i) => tx[k] || d0[i] || '').join('\n');
+      }
+      const val = String(raw).replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '')
+        .replace(/\{minReseller\}/g, pm['Reseller']).replace(/\{minNonLabel\}/g, pm['Non Label']).replace(/\{minPL\}/g, pm['Private Label']).trim();
+      if (el.hasAttribute('data-list')) { el.innerHTML = ''; val.split('\n').map((x) => x.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).forEach((x) => { const li = document.createElement('li'); li.textContent = x; el.appendChild(li); }); }
+      else el.textContent = val; });
     const hide = (sel, h) => document.querySelectorAll(sel).forEach((el) => { el.hidden = !!h; });
     hide('#standard', s.hideStandard); hide('#tentang', s.hideAbout);
     hide('#reseller', s.hidePartner); hide('#nav .nav-dd:has([data-partner])', s.hidePartner); hide('.foot-links a[href="#reseller"]', s.hidePartner); hide('.hero a[href="#reseller"]', s.hidePartner);

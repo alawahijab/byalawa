@@ -2981,7 +2981,7 @@
                 return `<details class="field full txt-group" data-g="${esc(g)}" ${openG.includes(g) ? 'open' : ''}><summary><b>${esc(g)}${changed ? ` <span class="badge ok">${changed} diubah</span>` : ''}</b><small>${esc(where)}</small>
                   ${anchor ? `<a class="txt-see" href="${esc(shopUrl.split('#')[0])}#${anchor}" target="_blank" rel="noopener">Lihat di website ↗</a>` : ''}</summary>
                   <div class="form-grid">${list.map((t) => `<label class="field ${t.d.length > 45 ? 'full' : ''}">${esc(t.l)}${t.d.length > 45
-                    ? `<textarea class="input" rows="2" name="txt_${t.k}" placeholder="${esc(brandOf(t.d))}">${esc((s.texts || {})[t.k] || '')}</textarea>`
+                    ? `<textarea class="input" rows="${t.d.includes('\n') ? 9 : 2}" name="txt_${t.k}" placeholder="${esc(brandOf(t.d))}">${esc((s.texts || {})[t.k] || (t.d.includes('\n') ? t.d : ''))}</textarea>${t.d.includes('\n') ? '<small class="field-hint">Tiap baris jadi satu poin. {minReseller}, {minNonLabel}, {minPL} otomatis diganti angka minimal di bawah, {brand} jadi nama toko.</small>' : ''}`
                     : `<input class="input" name="txt_${t.k}" placeholder="${esc(brandOf(t.d))}" value="${esc((s.texts || {})[t.k] || '')}" />`}</label>`).join('')}</div></details>`;
               }).join('');
             })()}
