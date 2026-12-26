@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T07:01:53.499Z",
+  "generatedAt": "2026-12-26T07:02:01.563Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -1840,136 +1840,136 @@
       "active": true,
       "colors": [
         {
-          "hex": "#4c3222",
           "name": "Browntan",
-          "image": "media/pmy066t3regac-my0678t7lgo.webp",
-          "stock": 0
+          "hex": "#4c3222",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my0678t7lgo.webp"
         },
         {
-          "hex": "#44192a",
           "name": "Burgundy",
-          "image": "media/pmy066t3regac-my067amsdjc.webp",
-          "stock": 0
+          "hex": "#44192a",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067amsdjc.webp"
         },
         {
-          "hex": "#dacbb7",
           "name": "Buttermilk",
-          "image": "media/pmy066t3regac-my067c78wfv.webp",
-          "stock": 0
+          "hex": "#dacbb7",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067c78wfv.webp"
         },
         {
-          "hex": "#b19f90",
           "name": "Cereal",
-          "image": "media/pmy066t3regac-my067hmpbq2.webp",
-          "stock": 0
+          "hex": "#b19f90",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067hmpbq2.webp"
         },
         {
-          "hex": "#6b4a3a",
           "name": "Coklat",
-          "image": "media/pmy066t3regac-my067j94uq0.webp",
-          "stock": 0
+          "hex": "#6b4a3a",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067j94uq0.webp"
         },
         {
-          "hex": "#78747a",
           "name": "Darkstone",
-          "image": "media/pmy066t3regac-my067kw907a.webp",
-          "stock": 0
+          "hex": "#78747a",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067kw907a.webp"
         },
         {
-          "hex": "#847774",
           "name": "Fossil",
-          "image": "media/pmy066t3regac-my067oftlpr.webp",
-          "stock": 0
+          "hex": "#847774",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067oftlpr.webp"
         },
         {
-          "hex": "#776558",
           "name": "Hazelwood",
-          "image": "media/pmy066t3regac-my067qai93p.webp",
-          "stock": 0
+          "hex": "#776558",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067qai93p.webp"
         },
         {
-          "hex": "#14131a",
           "name": "Black",
-          "image": "media/pmy066t3regac-my067rxqccg.webp",
-          "stock": 0
+          "hex": "#14131a",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067rxqccg.webp"
         },
         {
-          "hex": "#919bae",
           "name": "Iceland",
-          "image": "media/pmy066t3regac-my067t7zvl0.webp",
-          "stock": 0
+          "hex": "#919bae",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067t7zvl0.webp"
         },
         {
-          "hex": "#bcbab9",
           "name": "Linen",
-          "image": "media/pmy066t3regac-my067v0u5sk.webp",
-          "stock": 0
-        },
-        {
-          "hex": "#221a18",
-          "name": "Mahogany",
-          "image": "media/pmy066t3regac-my067x0nuh2.webp",
-          "stock": 0
-        },
-        {
-          "hex": "#1a1c2d",
-          "name": "Navy",
-          "image": "media/pmy066t3regac-my067yr8iog.webp",
-          "stock": 0
-        },
-        {
-          "hex": "#9e8c7e",
-          "name": "Pale",
-          "image": "media/pmy066t3regac-my0680igl5a.webp",
-          "stock": 0
-        },
-        {
-          "hex": "#cdb3b2",
-          "name": "Peachy",
-          "image": "media/pmy066t3regac-my0682mxivb.webp",
-          "stock": 0
-        },
-        {
           "hex": "#bcbab9",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067v0u5sk.webp"
+        },
+        {
+          "name": "Mahogany",
+          "hex": "#221a18",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067x0nuh2.webp"
+        },
+        {
+          "name": "Navy",
+          "hex": "#1a1c2d",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my067yr8iog.webp"
+        },
+        {
+          "name": "Pale",
+          "hex": "#9e8c7e",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my0680igl5a.webp"
+        },
+        {
+          "name": "Peachy",
+          "hex": "#cdb3b2",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my0682mxivb.webp"
+        },
+        {
           "name": "Silver",
-          "image": "media/pmy066t3regac-my0684d4jg0.webp",
-          "stock": 0
+          "hex": "#bcbab9",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my0684d4jg0.webp"
         },
         {
-          "hex": "#c3aeb0",
           "name": "Softhude",
-          "image": "media/pmy066t3regac-my0686ayes6.webp",
-          "stock": 0
+          "hex": "#c3aeb0",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my0686ayes6.webp"
         },
         {
-          "hex": "#af99a7",
           "name": "Starlac",
-          "image": "media/pmy066t3regac-my06889xwe5.webp",
-          "stock": 0
+          "hex": "#af99a7",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my06889xwe5.webp"
         },
         {
-          "hex": "#967575",
           "name": "Sweetdust",
-          "image": "media/pmy066t3regac-my068ame5ai.webp",
-          "stock": 0
+          "hex": "#967575",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my068ame5ai.webp"
         },
         {
-          "hex": "#91725b",
           "name": "Tawny",
-          "image": "media/pmy066t3regac-my068czh2gk.webp",
-          "stock": 0
+          "hex": "#91725b",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my068czh2gk.webp"
         },
         {
-          "hex": "#584940",
           "name": "Wallwood",
-          "image": "media/pmy066t3regac-my068febpdg.webp",
-          "stock": 0
+          "hex": "#584940",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my068febpdg.webp"
         },
         {
-          "hex": "#9d8c98",
           "name": "Wisteria",
-          "image": "media/pmy066t3regac-my068htr6uw.webp",
-          "stock": 0
+          "hex": "#9d8c98",
+          "stock": 0,
+          "image": "media/pmy066t3regac-my068htr6uw.webp"
         }
       ],
       "ecerPo": true,
@@ -1987,7 +1987,7 @@
       "stockOff": true,
       "createdAt": "2026-12-23",
       "sellAlawa": true,
-      "updatedAt": "2026-12-26T07:00:33.302Z",
+      "updatedAt": "2026-12-26T07:01:57.500Z",
       "updatedBy": "Aulia Zahrotunnisa",
       "ecerPoDays": 3,
       "sellRetail": true,
