@@ -2934,17 +2934,35 @@
           </div>
         </section>
         <section class="set-section">
-          <div class="set-intro"><h3>Teks & bagian website</h3><p>Semua tulisan di halaman toko. Kosongkan untuk memakai teks bawaan. <b>{brand}</b> otomatis diganti Nama toko, <b>{sub}</b> diganti Sub judul.</p></div>
+          <div class="set-intro"><h3>Teks & bagian website</h3><p>Klik nama bagian untuk membuka isiannya. Tulisan samar di dalam kotak = teks yang tampil sekarang; <b>biarkan kosong</b> kalau tidak mau diubah. Kalau ingin menyebut nama toko, tulis <b>{brand}</b> (otomatis ikut Nama toko).</p></div>
           <div class="set-fields form-grid">
             <div class="field full" style="display:flex;flex-wrap:wrap;gap:8px 22px">
               <label class="check"><input type="checkbox" name="showStandard" ${s.hideStandard ? '' : 'checked'} /> Tampilkan bagian Kualitas</label>
               <label class="check"><input type="checkbox" name="showPartner" ${s.hidePartner ? '' : 'checked'} /> Tampilkan Kemitraan (menu &amp; formulir daftar)</label>
               <label class="check"><input type="checkbox" name="showAbout" ${s.hideAbout ? '' : 'checked'} /> Tampilkan bagian Tentang</label>
             </div>
-            ${[...new Set((window.ALAWA_TEXTS || []).map((t) => t.g))].map((g) => `<p class="field full txt-group">${esc(g)}</p>` +
-              (window.ALAWA_TEXTS || []).filter((t) => t.g === g).map((t) => `<label class="field ${t.d.length > 45 ? 'full' : ''}">${esc(t.l)}${t.d.length > 45
-                ? `<textarea class="input" rows="2" name="txt_${t.k}" placeholder="${esc(t.d)}">${esc((s.texts || {})[t.k] || '')}</textarea>`
-                : `<input class="input" name="txt_${t.k}" placeholder="${esc(t.d)}" value="${esc((s.texts || {})[t.k] || '')}" />`}</label>`).join('')).join('')}
+            ${(() => {
+              const WHERE = {
+                'Bagian Atas': ['Paling atas halaman, di sebelah foto besar (judul besar & tombol).', 'top'],
+                'Bagian Katalog': ['Judul di atas daftar produk.', 'katalog'],
+                'Menu Kemitraan': ['Tulisan kecil saat menu "Kemitraan" di bagian atas diklik.', 'top'],
+                'Bagian Kualitas': ['3 kotak keunggulan produk, di bawah daftar produk.', 'standard'],
+                'Bagian Kemitraan': ['Bagian ajakan jadi mitra + formulir "Daftar Sekarang".', 'reseller'],
+                'Bagian Tentang': ['Judul cerita brand. Isi ceritanya diubah di "Tentang brand" di atas.', 'tentang'],
+                'Footer': ['Bagian paling bawah halaman.', 'lacak']
+              };
+              const brandOf = (t) => t.replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '');
+              const shopUrl = ($('.side-store') && $('.side-store').getAttribute('href')) || './';
+              return [...new Set((window.ALAWA_TEXTS || []).map((t) => t.g))].map((g) => {
+                const list = (window.ALAWA_TEXTS || []).filter((t) => t.g === g), [where, anchor] = WHERE[g] || ['', ''];
+                const changed = list.filter((t) => (s.texts || {})[t.k]).length;
+                return `<details class="field full txt-group"><summary><b>${esc(g)}${changed ? ` <span class="badge ok">${changed} diubah</span>` : ''}</b><small>${esc(where)}</small>
+                  ${anchor ? `<a class="txt-see" href="${esc(shopUrl.split('#')[0])}#${anchor}" target="_blank" rel="noopener">Lihat di website ↗</a>` : ''}</summary>
+                  <div class="form-grid">${list.map((t) => `<label class="field ${t.d.length > 45 ? 'full' : ''}">${esc(t.l)}${t.d.length > 45
+                    ? `<textarea class="input" rows="2" name="txt_${t.k}" placeholder="${esc(brandOf(t.d))}">${esc((s.texts || {})[t.k] || '')}</textarea>`
+                    : `<input class="input" name="txt_${t.k}" placeholder="${esc(brandOf(t.d))}" value="${esc((s.texts || {})[t.k] || '')}" />`}</label>`).join('')}</div></details>`;
+              }).join('');
+            })()}
           </div>
         </section>
         <section class="set-section">
