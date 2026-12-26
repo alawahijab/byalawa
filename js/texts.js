@@ -155,7 +155,7 @@ window.ALAWA_TEXTS = [
 "k": "skPL",
 "g": "Syarat & Ketentuan Mitra",
 "l": "Private Label",
-"d": "Private Label — minimal pembelian pertama {minPL} pcs, memakai label brand kamu sendiri. Minimal pembuatan label 20 pcs."
+"d": "Private Label — minimal pembelian pertama {minPL} pcs, memakai label brand kamu sendiri. Tidak perlu cetak label 100 pcs: cukup beli minimal 20 pcs hijab, langsung kami pasangkan label (relabel) brand kamu. Setelah itu, order berikutnya tidak wajib 20 pcs lagi."
 },
 {
 "k": "skPaket",
