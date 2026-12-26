@@ -259,7 +259,7 @@
     MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types, regType: type || old.regType, first: first ? types : [] }; };
   /* Mitra baru (belum aktif): order pertama wajib minimal sekian pcs per jenis (boleh campur produk & warna) */
   // minimal pembelian pertama per jenis mitra (Pengaturan -> Syarat mitra)
-  const PARTNER_MIN = () => { const s = catalog.settings || {}; return { 'Reseller': +s.partnerMinReseller || 3, 'Non Label': +s.partnerMinNonLabel || 3, 'Private Label': +s.partnerMinPL || 5 }; };
+  const PARTNER_MIN = () => { const s = catalog.settings || {}; return { 'Reseller': +s.partnerMinReseller || 3, 'Non Label': +s.partnerMinNonLabel || 3, 'Private Label': +s.partnerMinPL || 3 }; };
   const FIRST_MIN = (type) => PARTNER_MIN()[type || (member() || {}).regType] || 3;
   const isFirst = (m) => m !== 'ecer' && ((member() || {}).first || []).includes(REG_TYPE[m]);
   const firstShort = () => { let q = 0, m0 = null; cart.forEach((it) => { const m = modeOf(it); if (isFirst(m)) { q += it.qty; m0 = m0 || m; } });

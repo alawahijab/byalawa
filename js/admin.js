@@ -1056,7 +1056,7 @@
   function partnerFirstOrder(o) {
     if (!['Diproses', 'Dikirim', 'Selesai'].includes(o.status)) return null;
     const ph = Alawa.normPhone(o.phone); if (!ph) return null;
-    const st = D().settings, minOf = (t) => ({ 'Reseller': +st.partnerMinReseller || 3, 'Non Label': +st.partnerMinNonLabel || 3, 'Private Label': +st.partnerMinPL || 5 })[t] || 3;
+    const st = D().settings, minOf = (t) => ({ 'Reseller': +st.partnerMinReseller || 3, 'Non Label': +st.partnerMinNonLabel || 3, 'Private Label': +st.partnerMinPL || 3 })[t] || 3;
     return (D().resellers || []).find((r) => { const min = minOf(r.type); return /^baru/i.test(r.status || '') && Alawa.normPhone(r.phone) === ph &&
       o.items.filter((i) => Object.values(PARTNER_ITEM).some((l) => String(i.name || '').includes(`(${l})`))).reduce((a, i) => a + (+i.qty || 0), 0) >= min; }) || null;
   }
@@ -2948,7 +2948,7 @@
             <p class="field full txt-group-lbl"><b>Minimal pembelian pertama mitra</b> <small class="muted">(dipakai di Syarat &amp; Ketentuan dan syarat order pertama)</small></p>
             <label class="field">Reseller (pcs)<input class="input" type="number" min="1" name="partnerMinReseller" value="${+s.partnerMinReseller || 3}" /></label>
             <label class="field">Non Label (pcs)<input class="input" type="number" min="1" name="partnerMinNonLabel" value="${+s.partnerMinNonLabel || 3}" /></label>
-            <label class="field">Private Label (pcs)<input class="input" type="number" min="1" name="partnerMinPL" value="${+s.partnerMinPL || 5}" /></label>
+            <label class="field">Private Label (pcs)<input class="input" type="number" min="1" name="partnerMinPL" value="${+s.partnerMinPL || 3}" /></label>
             <div class="field full" style="display:flex;flex-wrap:wrap;gap:8px 22px">
               <label class="check"><input type="checkbox" name="showStandard" ${s.hideStandard ? '' : 'checked'} /> Tampilkan bagian Kualitas</label>
               <label class="check"><input type="checkbox" name="showPartner" ${s.hidePartner ? '' : 'checked'} /> Tampilkan Kemitraan (menu &amp; formulir daftar)</label>
@@ -2965,7 +2965,7 @@
                 'Bagian Tentang': ['Judul cerita brand. Isi ceritanya diubah di "Tentang brand" di atas.', 'tentang'],
                 'Footer': ['Bagian paling bawah halaman.', 'lacak']
               };
-              const brandOf = (t) => t.replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '').replace(/\{minReseller\}/g, +s.partnerMinReseller || 3).replace(/\{minNonLabel\}/g, +s.partnerMinNonLabel || 3).replace(/\{minPL\}/g, +s.partnerMinPL || 5);
+              const brandOf = (t) => t.replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '').replace(/\{minReseller\}/g, +s.partnerMinReseller || 3).replace(/\{minNonLabel\}/g, +s.partnerMinNonLabel || 3).replace(/\{minPL\}/g, +s.partnerMinPL || 3);
               const shopUrl = ($('.side-store') && $('.side-store').getAttribute('href')) || './';
               return [...new Set((window.ALAWA_TEXTS || []).map((t) => t.g))].map((g) => {
                 const list = (window.ALAWA_TEXTS || []).filter((t) => t.g === g), [where, anchor] = WHERE[g] || ['', ''];
