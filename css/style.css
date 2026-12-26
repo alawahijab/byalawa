@@ -753,8 +753,8 @@ select:invalid { color: var(--ink-2); }
 .resi-box .btn-sm { padding: 6px 14px; font-size: .82rem; }
 
 /* RT / RW / Kode pos + pencarian peta */
-.co-row3 { display: grid; grid-template-columns: 84px 84px minmax(0, 150px); gap: 10px; justify-content: start; }
-.co-row3 input { text-align: center; padding-left: 8px; padding-right: 8px; }
+.co-row3 { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
+.co-fields .co-row3 input { height: 46px; min-height: 0; padding: 0 14px; border-radius: 10px; font-size: .92rem; }
 .co-row3 input { min-width: 0; }
 .map-search { position: relative; display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 .map-search input { flex: 1; min-width: 0; font: inherit; font-size: .9rem; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
