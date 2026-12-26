@@ -770,3 +770,9 @@ select:invalid { color: var(--ink-2); }
 .pay-ic.gen { background: #f3eee8; color: var(--ink); }
 .pay-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 .pay-group-head small b { color: var(--ink); }
+
+/* Logo resmi metode pembayaran */
+.pay-img { height: 50px; max-width: 130px; object-fit: contain; display: block; }
+.pay-img-bca { height: 28px; }
+#payPickLogo .pay-img { height: 28px; max-width: 90px; }
+#payPickLogo .pay-img-bca { height: 18px; }

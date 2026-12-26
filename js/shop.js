@@ -602,7 +602,9 @@
     const bank = m.kind !== 'ewallet';
     return `<i class="pay-ic gen">${bank ? '<svg viewBox="0 0 24 24"><path d="M3 10h18M5 10v8m4.7-8v8m4.6-8v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2M3 9h15V6"/></svg>'}</i>`;
   };
-  const payLogo = (m) => m.kind === 'qris' ? QRIS_LOGO : `<span class="pay-brand">${payIcon(m)}<b class="pay-word">${esc(m.name)}</b></span>`;
+  const PAY_IMG = { seabank: 1, shopeepay: 1, bca: 1, bsi: 1, dana: 1, gopay: 1 };
+  const payLogo = (m) => { const k = String(m.name || '').toLowerCase().replace(/[^a-z]/g, ''); return PAY_IMG[k] ? `<img class="pay-img pay-img-${k}" src="img/pay/${k}.png" alt="${esc(m.name)}" />` : payLogo0(m); };
+  const payLogo0 = (m) => m.kind === 'qris' ? QRIS_LOGO : `<span class="pay-brand">${payIcon(m)}<b class="pay-word">${esc(m.name)}</b></span>`;
   const shipOpts = () => (catalog.settings.shipping || []).filter((x) => x && x.name);
   const freeShip = () => { const min = catalog.settings.freeShipMin || 0; return !!(min && co.pcs >= min); };
   const shipPrice = (o) => (freeShip() ? 0 : +o.price || 0);
