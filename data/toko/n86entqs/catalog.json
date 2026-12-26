@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T12:09:47.841Z",
+  "generatedAt": "2026-12-26T12:10:47.736Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -2155,16 +2155,64 @@
       "id": "pmy4diddhj6qw",
       "sku": "ALW-LAB-LA",
       "name": "Label Akrilik",
+      "nlPo": false,
+      "plPo": false,
+      "size": "0",
+      "image": "",
+      "isNew": true,
+      "media": [],
+      "plMin": 100,
+      "price": 1000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#c9a45c",
+          "name": "Gold",
+          "stock": 0
+        }
+      ],
+      "ecerPo": false,
+      "alawaPo": false,
+      "plPrice": 1000,
       "category": "Label",
+      "featured": false,
       "material": "Akrilik",
+      "minOrder": 1,
+      "minStock": 5,
+      "nlPoDays": 0,
+      "noRetail": true,
+      "nonLabel": false,
+      "plPoDays": 0,
+      "stockOff": true,
+      "createdAt": "2026-12-26",
+      "sellAlawa": true,
+      "updatedAt": "2026-12-26T12:09:43.754Z",
+      "updatedBy": "Aulia Zahrotunnisa",
+      "ecerPoDays": 0,
+      "sellRetail": false,
+      "alawaPoDays": 0,
+      "description": "",
+      "nonLabelMin": 0,
+      "resellerMin": 100,
+      "updatedRole": "owner",
+      "privateLabel": true,
+      "nonLabelPrice": 0,
+      "resellerPrice": 1000
+    },
+    {
+      "id": "pmy4dn2ww6xxg",
+      "sku": "ALW-LAB-LKK",
+      "name": "Label Katun/Kain",
+      "category": "Label",
+      "material": "Kain",
       "size": "0",
       "price": 1000,
-      "description": "",
+      "description": "Tidak bisa dadakan karena ada antrian 1 - 2 hari",
       "image": "",
       "colors": [
         {
-          "name": "Gold",
-          "hex": "#c9a45c",
+          "name": "White",
+          "hex": "#f7f5f2",
           "stock": 0
         }
       ],
@@ -2193,10 +2241,10 @@
       "nonLabel": false,
       "nonLabelMin": 0,
       "nonLabelPrice": 0,
-      "stockOff": true,
+      "stockOff": false,
       "updatedBy": "Aulia Zahrotunnisa",
       "updatedRole": "owner",
-      "updatedAt": "2026-12-26T12:09:43.754Z",
+      "updatedAt": "2026-12-26T12:10:43.670Z",
       "media": []
     }
   ]
