@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T12:05:00.635Z",
+  "generatedAt": "2026-12-26T12:09:32.856Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -2150,6 +2150,54 @@
       "privateLabel": true,
       "nonLabelPrice": 43500,
       "resellerPrice": 45000
+    },
+    {
+      "id": "pmy4diddhj6qw",
+      "sku": "ALW-LAB-LA",
+      "name": "Label Akrilik",
+      "category": "Label",
+      "material": "Akrilik",
+      "size": "0",
+      "price": 1000,
+      "description": "",
+      "image": "",
+      "colors": [
+        {
+          "name": "Gold",
+          "hex": "#c9a45c",
+          "stock": 0
+        }
+      ],
+      "minStock": 5,
+      "active": true,
+      "featured": false,
+      "isNew": true,
+      "createdAt": "2026-12-26",
+      "sellRetail": false,
+      "sellAlawa": true,
+      "noRetail": true,
+      "resellerPrice": 1000,
+      "resellerMin": 100,
+      "minOrder": 1,
+      "ecerPo": false,
+      "ecerPoDays": 0,
+      "alawaPo": false,
+      "alawaPoDays": 0,
+      "plPo": false,
+      "plPoDays": 0,
+      "nlPo": false,
+      "nlPoDays": 0,
+      "privateLabel": true,
+      "plPrice": 1000,
+      "plMin": 100,
+      "nonLabel": false,
+      "nonLabelMin": 0,
+      "nonLabelPrice": 0,
+      "stockOff": false,
+      "updatedBy": "Aulia Zahrotunnisa",
+      "updatedRole": "owner",
+      "updatedAt": "2026-12-26T12:09:28.765Z",
+      "media": []
     }
   ]
 }
