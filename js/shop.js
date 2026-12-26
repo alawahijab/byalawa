@@ -1154,6 +1154,7 @@
     }, 600); };
     const openMap = async () => {
       mp.hidden = false; addrEl.textContent = 'Memuat peta…';
+      clearTimeout(sT); sIn.value = ''; sLast = ''; sRes.hidden = true; sRes.innerHTML = '';
       try { await loadLeaflet(); } catch (e) { addrEl.textContent = 'Peta gagal dimuat. Periksa internet lalu coba lagi.'; return; }
       const L = window.L;
       if (!map) {
