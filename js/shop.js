@@ -886,7 +886,14 @@
     $('#searchInput').addEventListener('input', (e) => { state.q = e.target.value; renderGrid(); });
     $('#sortSelect').addEventListener('change', (e) => { state.sort = e.target.value; renderGrid(); });
     $('#onlyAvailable').addEventListener('change', (e) => { state.onlyAvailable = e.target.checked; renderGrid(); });
-    $('#searchToggle').addEventListener('click', () => { location.hash = 'katalog'; setTimeout(() => $('#searchInput').focus(), 300); });
+    // satu kolom cari: ikon di header membuka kolom cari di bawah header
+    const hs = $('#headerSearch');
+    const openSearch = () => { hs.hidden = false; $('#searchToggle').classList.add('on'); setTimeout(() => $('#searchInput').focus(), 30); };
+    const closeSearch = () => { hs.hidden = true; $('#searchToggle').classList.remove('on'); };
+    $('#searchToggle').addEventListener('click', () => (hs.hidden ? openSearch() : closeSearch()));
+    $('#searchClose').addEventListener('click', () => { if ($('#searchInput').value) { $('#searchInput').value = ''; state.q = ''; renderGrid(); } closeSearch(); });
+    $('#searchInput').addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSearch(); if (e.key === 'Enter') { e.preventDefault(); $('#katalog').scrollIntoView({ behavior: 'smooth' }); } });
+    $('#searchInput').addEventListener('input', () => { const k = $('#katalog').getBoundingClientRect(); if (k.top > innerHeight * .6 || k.bottom < 120) $('#katalog').scrollIntoView({ behavior: 'smooth' }); });
     $('#shopMenuToggle').addEventListener('click', () => $('#nav').classList.toggle('open'));
     $$('#nav a').forEach((a) => a.addEventListener('click', () => { closeMobileNav(); closeMenus(); }));
     // Home: hapus semua filter lalu kembali ke atas

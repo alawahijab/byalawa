@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261226035253" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261226035253" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261226040113" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261226040113" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -73,6 +73,13 @@
         </button>
       </div>
     </div>
+    <div class="header-search" id="headerSearch" hidden>
+      <div class="search-box" id="searchBox">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="searchInput" placeholder="Cari produk, bahan, warna…" autocomplete="off" />
+        <button type="button" class="hs-close" id="searchClose" aria-label="Tutup pencarian">✕</button>
+      </div>
+    </div>
   </header>
 
   <section class="hero">
@@ -105,10 +112,6 @@
       <div class="toolbar">
         <div class="chips" id="categoryChips"></div>
         <div class="toolbar-right">
-          <div class="search-box" id="searchBox">
-            <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-            <input type="search" id="searchInput" placeholder="Cari produk, bahan, warna…" />
-          </div>
           <select id="sortSelect" aria-label="Urutkan">
             <option value="new">Terbaru</option>
             <option value="name">Nama A–Z</option>
@@ -116,12 +119,12 @@
             <option value="price-asc">Harga termurah</option>
             <option value="price-desc">Harga termahal</option>
           </select>
+          <label class="check"><input type="checkbox" id="onlyAvailable" /> Hanya yang tersedia</label>
         </div>
       </div>
 
       <div class="filter-row">
         <div class="color-filter" id="colorFilter" hidden></div>
-        <label class="check"><input type="checkbox" id="onlyAvailable" /> Hanya yang tersedia</label>
       </div>
 
       <p class="result-info" id="resultInfo"></p>
@@ -501,15 +504,15 @@
 
 </div>
 
-  <script src="js/config.js?v=20261226035253"></script>
-  <script src="js/texts.js?v=20261226035253"></script>
-  <script src="js/db.js?v=20261226035253"></script>
-  <script src="js/cloud.js?v=20261226035253"></script>
-  <script src="js/xlsx.js?v=20261226035253"></script>
-  <script src="js/colors.js?v=20261226035253"></script>
-  <script src="js/charts.js?v=20261226035253"></script>
-  <script src="js/shop.js?v=20261226035253"></script>
-  <script src="js/admin.js?v=20261226035253"></script>
-  <script src="js/app.js?v=20261226035253"></script>
+  <script src="js/config.js?v=20261226040113"></script>
+  <script src="js/texts.js?v=20261226040113"></script>
+  <script src="js/db.js?v=20261226040113"></script>
+  <script src="js/cloud.js?v=20261226040113"></script>
+  <script src="js/xlsx.js?v=20261226040113"></script>
+  <script src="js/colors.js?v=20261226040113"></script>
+  <script src="js/charts.js?v=20261226040113"></script>
+  <script src="js/shop.js?v=20261226040113"></script>
+  <script src="js/admin.js?v=20261226040113"></script>
+  <script src="js/app.js?v=20261226040113"></script>
 </body>
 </html>
