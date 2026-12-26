@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T02:15:49.283Z",
+  "generatedAt": "2026-12-26T02:16:57.704Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -18,7 +18,8 @@
     "storeName": "ALAWA",
     "freeShipMin": 3,
     "announcement": "Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs",
-    "lowStockDefault": 5
+    "lowStockDefault": 5,
+    "partnerSourceSlug": ""
   },
   "categories": [
     "Pashmina Voile",
