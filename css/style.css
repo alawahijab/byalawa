@@ -729,3 +729,11 @@ select:invalid { color: var(--ink-2); }
 .header-search input[type=search]::-webkit-search-cancel-button { display: none; -webkit-appearance: none; }
 #katalog .toolbar-right { align-items: center; justify-content: space-between; gap: 16px; font-size: .9rem; }
 #katalog .filter-row:not(:has(.color-filter:not([hidden]))) { display: none; }
+
+/* Syarat & ketentuan mitra */
+.partner-terms { margin-top: 22px; padding: 20px 22px; border-radius: 14px; background: #fff; border: 1px solid var(--line); }
+.partner-terms h3 { margin: 0 0 8px; font-size: 1.15rem; }
+.partner-terms p { margin: 0 0 10px; color: var(--ink-2); font-size: .92rem; line-height: 1.6; }
+.partner-terms ul { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: .92rem; line-height: 1.55; }
+.partner-terms li::marker { color: var(--brand); }
+.partner-terms p:last-child { margin-bottom: 0; font-size: .88rem; }

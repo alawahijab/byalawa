@@ -64,7 +64,9 @@
     text('#brandName', s.storeName); text('#brandSub', s.subtitle); text('#footBrand', s.storeName); text('#footSub', s.subtitle); ['#brandName', '#footBrand'].forEach((q) => { const el = $(q); if (el) el.classList.toggle('long', (s.storeName || '').length > 6); });
     const tx = s.texts || {};
     (window.ALAWA_TEXTS || []).forEach((t) => { const el = document.querySelector(`[data-txt="${t.k}"]`); if (!el) return;
-      el.textContent = String(tx[t.k] || t.d).replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '').trim(); });
+      const pm = PARTNER_MIN();
+      el.textContent = String(tx[t.k] || t.d).replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '')
+        .replace(/\{minReseller\}/g, pm['Reseller']).replace(/\{minNonLabel\}/g, pm['Non Label']).replace(/\{minPL\}/g, pm['Private Label']).trim(); });
     const hide = (sel, h) => document.querySelectorAll(sel).forEach((el) => { el.hidden = !!h; });
     hide('#standard', s.hideStandard); hide('#tentang', s.hideAbout);
     hide('#reseller', s.hidePartner); hide('#nav .nav-dd:has([data-partner])', s.hidePartner); hide('.foot-links a[href="#reseller"]', s.hidePartner); hide('.hero a[href="#reseller"]', s.hidePartner);
@@ -256,7 +258,9 @@
   const saveMember = (data, type, first) => { const old = member() || {}; const types = Object.values(REG_TYPE);
     MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types, regType: type || old.regType, first: first ? types : [] }; };
   /* Mitra baru (belum aktif): order pertama wajib minimal sekian pcs per jenis (boleh campur produk & warna) */
-  const FIRST_MIN = () => +(catalog.settings && catalog.settings.partnerFirstMin) || 6;
+  // minimal pembelian pertama per jenis mitra (Pengaturan -> Syarat mitra)
+  const PARTNER_MIN = () => { const s = catalog.settings || {}; return { 'Reseller': +s.partnerMinReseller || 3, 'Non Label': +s.partnerMinNonLabel || 3, 'Private Label': +s.partnerMinPL || 5 }; };
+  const FIRST_MIN = (type) => PARTNER_MIN()[type || (member() || {}).regType] || 3;
   const isFirst = (m) => m !== 'ecer' && ((member() || {}).first || []).includes(REG_TYPE[m]);
   const firstShort = () => { let q = 0, m0 = null; cart.forEach((it) => { const m = modeOf(it); if (isFirst(m)) { q += it.qty; m0 = m0 || m; } });
     return m0 && q < FIRST_MIN() ? [{ m: m0, need: FIRST_MIN() - q }] : []; };
@@ -798,7 +802,7 @@
     renderCart(); if (current.product) renderMode();
     showThanks({ title: 'Pendaftaran terkirim!',
       html: `<p>Terima kasih sudah mendaftar program <b>${esc(f.type)}</b> ${esc(s.storeName)} 🤍</p>
-        <p class="muted">Langkah berikutnya: lakukan <b>order pertama minimal ${FIRST_MIN()} pcs</b> (boleh campur produk &amp; warna). Setelah pesanan dikonfirmasi admin, kamu mendapat <b>akun mitra + link katalog sendiri</b> untuk jualan.</p>` });
+        <p class="muted">Langkah berikutnya: lakukan <b>order pertama minimal ${FIRST_MIN(f.type)} pcs</b> (boleh campur produk &amp; warna). Setelah pesanan dikonfirmasi admin, kamu mendapat <b>akun mitra + link katalog sendiri</b> untuk jualan.</p>` });
   }
 
   /* ---------- Pesanan Saya / Lacak pesanan ---------- */

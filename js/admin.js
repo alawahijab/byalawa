@@ -1056,9 +1056,9 @@
   function partnerFirstOrder(o) {
     if (!['Diproses', 'Dikirim', 'Selesai'].includes(o.status)) return null;
     const ph = Alawa.normPhone(o.phone); if (!ph) return null;
-    const min = +D().settings.partnerFirstMin || 6;
-    return (D().resellers || []).find((r) => /^baru/i.test(r.status || '') && Alawa.normPhone(r.phone) === ph &&
-      o.items.filter((i) => Object.values(PARTNER_ITEM).some((l) => String(i.name || '').includes(`(${l})`))).reduce((a, i) => a + (+i.qty || 0), 0) >= min) || null;
+    const st = D().settings, minOf = (t) => ({ 'Reseller': +st.partnerMinReseller || 3, 'Non Label': +st.partnerMinNonLabel || 3, 'Private Label': +st.partnerMinPL || 5 })[t] || 3;
+    return (D().resellers || []).find((r) => { const min = minOf(r.type); return /^baru/i.test(r.status || '') && Alawa.normPhone(r.phone) === ph &&
+      o.items.filter((i) => Object.values(PARTNER_ITEM).some((l) => String(i.name || '').includes(`(${l})`))).reduce((a, i) => a + (+i.qty || 0), 0) >= min; }) || null;
   }
   function partnerUsername(r) {
     const base = String(r.store || r.name || 'mitra').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 12) || 'mitra';
@@ -2945,6 +2945,10 @@
         <section class="set-section">
           <div class="set-intro"><h3>Teks & bagian website</h3><p>Klik nama bagian untuk membuka isiannya. Tulisan samar di dalam kotak = teks yang tampil sekarang; <b>biarkan kosong</b> kalau tidak mau diubah. Kalau ingin menyebut nama toko, tulis <b>{brand}</b> (otomatis ikut Nama toko).</p></div>
           <div class="set-fields form-grid">
+            <p class="field full txt-group-lbl"><b>Minimal pembelian pertama mitra</b> <small class="muted">(dipakai di Syarat &amp; Ketentuan dan syarat order pertama)</small></p>
+            <label class="field">Reseller (pcs)<input class="input" type="number" min="1" name="partnerMinReseller" value="${+s.partnerMinReseller || 3}" /></label>
+            <label class="field">Non Label (pcs)<input class="input" type="number" min="1" name="partnerMinNonLabel" value="${+s.partnerMinNonLabel || 3}" /></label>
+            <label class="field">Private Label (pcs)<input class="input" type="number" min="1" name="partnerMinPL" value="${+s.partnerMinPL || 5}" /></label>
             <div class="field full" style="display:flex;flex-wrap:wrap;gap:8px 22px">
               <label class="check"><input type="checkbox" name="showStandard" ${s.hideStandard ? '' : 'checked'} /> Tampilkan bagian Kualitas</label>
               <label class="check"><input type="checkbox" name="showPartner" ${s.hidePartner ? '' : 'checked'} /> Tampilkan Kemitraan (menu &amp; formulir daftar)</label>
@@ -2957,10 +2961,11 @@
                 'Menu Kemitraan': ['Tulisan kecil saat menu "Kemitraan" di bagian atas diklik.', 'top'],
                 'Bagian Kualitas': ['3 kotak keunggulan produk, di bawah daftar produk.', 'standard'],
                 'Bagian Kemitraan': ['Bagian ajakan jadi mitra + formulir "Daftar Sekarang".', 'reseller'],
+                'Syarat & Ketentuan Mitra': ['Kotak syarat di bagian Kemitraan (di bawah kartu Reseller / Private Label).', 'reseller'],
                 'Bagian Tentang': ['Judul cerita brand. Isi ceritanya diubah di "Tentang brand" di atas.', 'tentang'],
                 'Footer': ['Bagian paling bawah halaman.', 'lacak']
               };
-              const brandOf = (t) => t.replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '');
+              const brandOf = (t) => t.replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '').replace(/\{minReseller\}/g, +s.partnerMinReseller || 3).replace(/\{minNonLabel\}/g, +s.partnerMinNonLabel || 3).replace(/\{minPL\}/g, +s.partnerMinPL || 5);
               const shopUrl = ($('.side-store') && $('.side-store').getAttribute('href')) || './';
               return [...new Set((window.ALAWA_TEXTS || []).map((t) => t.g))].map((g) => {
                 const list = (window.ALAWA_TEXTS || []).filter((t) => t.g === g), [where, anchor] = WHERE[g] || ['', ''];
@@ -3157,6 +3162,7 @@
           s.texts = tx; s.hideStandard = !d.showStandard; s.hidePartner = !d.showPartner; s.hideAbout = !d.showAbout;
           delete d.showStandard; delete d.showPartner; delete d.showAbout;
         }
+        ['partnerMinReseller', 'partnerMinNonLabel', 'partnerMinPL'].forEach((k) => { if (k in d) d[k] = Math.max(1, +d[k] || 0) || undefined; });
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
         showMe();
         if ('orderApi' in d) {

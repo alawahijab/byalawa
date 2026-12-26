@@ -681,3 +681,5 @@ details.txt-group > .form-grid { padding: 4px 16px 16px; }
 
 .pub-warn { background: #fdecea; color: #8a2f22; border-bottom: 1px solid #f3c3bb; padding: 10px 28px; font-size: .88rem; }
 .pub-warn .link-btn { color: inherit; text-decoration: underline; font-weight: 600; margin-left: 6px; }
+
+.txt-group-lbl { margin: 0 0 -6px; }

@@ -1,5 +1,5 @@
 /* Teks halaman website yang bisa diubah tiap toko (Pengaturan -> Profil toko -> Teks website).
-   {brand} = Nama toko, {sub} = Sub judul. */
+   {brand} = Nama toko, {sub} = Sub judul, {minReseller} / {minNonLabel} / {minPL} = minimal pembelian pertama mitra. */
 window.ALAWA_TEXTS = [
 {
 "k": "heroEyebrow",
@@ -125,7 +125,49 @@ window.ALAWA_TEXTS = [
 "k": "res2Text",
 "g": "Bagian Kemitraan",
 "l": "Kartu 2 — teks",
-"d": "Produksi hijab dengan brand kamu sendiri, tanpa label {brand}. Minimum order fleksibel."
+"d": "Produksi hijab dengan brand kamu sendiri, tanpa label {brand}. Minimal pembelian {minPL} pcs."
+},
+{
+"k": "skTitle",
+"g": "Syarat & Ketentuan Mitra",
+"l": "Judul",
+"d": "Syarat & Ketentuan Mitra"
+},
+{
+"k": "skIntro",
+"g": "Syarat & Ketentuan Mitra",
+"l": "Pembuka",
+"d": "Kamu resmi menjadi mitra {brand} setelah pembelian pertama sesuai minimal di bawah ini (boleh campur produk & warna)."
+},
+{
+"k": "skReseller",
+"g": "Syarat & Ketentuan Mitra",
+"l": "Reseller",
+"d": "Reseller — minimal pembelian pertama {minReseller} pcs. Jual produk {brand} dengan harga khusus reseller."
+},
+{
+"k": "skNL",
+"g": "Syarat & Ketentuan Mitra",
+"l": "Non Label",
+"d": "Non Label — minimal pembelian pertama {minNonLabel} pcs. Hijab tanpa label / merek."
+},
+{
+"k": "skPL",
+"g": "Syarat & Ketentuan Mitra",
+"l": "Private Label",
+"d": "Private Label — minimal pembelian pertama {minPL} pcs, memakai label brand kamu sendiri."
+},
+{
+"k": "skPaket",
+"g": "Syarat & Ketentuan Mitra",
+"l": "Paket Usaha",
+"d": "Khusus produk Paket Usaha: sudah termasuk label. Jumlah label menyesuaikan jumlah hijab yang dipesan, minimal 20 pcs."
+},
+{
+"k": "skAfter",
+"g": "Syarat & Ketentuan Mitra",
+"l": "Penutup",
+"d": "Setelah pembelian pertama dikonfirmasi admin, kamu resmi jadi mitra: dapat harga mitra tanpa syarat minimal pertama lagi, plus akun & link katalog sendiri untuk berjualan."
 },
 {
 "k": "aboutEyebrow",
