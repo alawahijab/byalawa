@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T12:09:32.856Z",
+  "generatedAt": "2026-12-26T12:09:47.841Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -2193,10 +2193,10 @@
       "nonLabel": false,
       "nonLabelMin": 0,
       "nonLabelPrice": 0,
-      "stockOff": false,
+      "stockOff": true,
       "updatedBy": "Aulia Zahrotunnisa",
       "updatedRole": "owner",
-      "updatedAt": "2026-12-26T12:09:28.765Z",
+      "updatedAt": "2026-12-26T12:09:43.754Z",
       "media": []
     }
   ]
