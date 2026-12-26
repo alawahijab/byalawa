@@ -535,10 +535,18 @@
     return g;
   }
   let noTokenWarned = false;
+  function pubWarn(msg) {
+    let bar = $('#pubWarn');
+    if (!msg) { if (bar) bar.remove(); return; }
+    if (!bar) { bar = document.createElement('div'); bar.id = 'pubWarn'; bar.className = 'pub-warn'; $('#view').before(bar); }
+    bar.innerHTML = `⚠️ <b>Website belum ikut ter-update.</b> ${msg} <button type="button" class="link-btn" id="pubWarnGo">Hubungkan ulang</button>`;
+    $('#pubWarnGo').onclick = () => { location.hash = '#admin/dashboard'; setTimeout(() => { const c = document.querySelector('[data-action="connectGithub"], #connectForm, .connect-card'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400); };
+  }
   function scheduleAutoPublish() {
     if (DB.isTrial() && !D().settings.shareOn) return; // toko lain hanya online setelah owner menekan "Bagikan Katalog"
     const g = ghConf();
     if (!g.token) { // jangan diam-diam: beri tahu perubahan belum sampai ke website
+      if (isOwner) pubWarn('Perubahan (produk, mitra, pengaturan) hanya tersimpan di dashboard karena koneksi ke website terputus.');
       if (isOwner && !noTokenWarned) { noTokenWarned = true; toast('Perubahan tersimpan di dashboard, tapi BELUM tampil di website: koneksi ke website terputus. Buka menu Dashboard → "Hubungkan dashboard ke website".', 'error'); }
       return;
     }
@@ -546,13 +554,14 @@
     autoT = setTimeout(async () => {
       if (autoBusy) return scheduleAutoPublish();
       autoBusy = true;
-      try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); toast('Website ikut diperbarui'); }
+      try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); pubWarn(''); toast('Website ikut diperbarui'); }
       catch (err) {
         if (/GitHub 40[134]/.test(err.message)) {
           // token salah/kedaluwarsa/tidak punya akses ke repo -> minta hubungkan ulang
           delete g.token; if (D().settings.github) delete D().settings.github.token; DB.save();
           toast(`Website belum ter-update: token GitHub tidak bisa mengakses repo ${g.owner}/${g.repo}. Hubungkan ulang di Dashboard.`, 'error');
-        } else toast('Website belum ter-update: ' + (navigator.onLine ? err.message : 'tidak ada internet') + '. Dicoba lagi saat ada perubahan.', 'error');
+          pubWarn('Token GitHub ditolak (salah / kedaluwarsa).');
+        } else { toast('Website belum ter-update: ' + (navigator.onLine ? err.message : 'tidak ada internet') + '. Dicoba lagi saat ada perubahan.', 'error'); pubWarn('Gagal mengunggah: ' + esc(navigator.onLine ? err.message : 'tidak ada internet') + '. Akan dicoba lagi saat ada perubahan.'); }
       }
       autoBusy = false;
     }, 4000);

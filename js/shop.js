@@ -1146,16 +1146,24 @@
       if (phone.length < 9) return toast('Nomor WhatsApp belum benar');
       // cocokkan dengan daftar mitra di dashboard owner (termasuk pendaftar dari spreadsheet)
       const btn = f.querySelector('button[type=submit], button:not([type])'); if (btn) btn.disabled = true;
-      let ok = false, lvl = 0;
+      let ok = false, lvl = 0, otherType = null;
       try {
         statusCache = null;
         const st = await statusData();
-        lvl = +((st && st.partners) || {})[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)] || 0; ok = lvl > 0; // ketat: tidak ada di daftar mitra owner = belum terdaftar
+        const P = (st && st.partners) || {};
+        lvl = +P[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)] || 0; ok = lvl > 0; // ketat: tidak ada di daftar mitra owner = belum terdaftar
+        if (!ok) { otherType = null; for (const t of Object.values(REG_TYPE)) if (t !== REG_TYPE[current.mode] && P[await DB.partnerKey(t, phone)]) { otherType = t; break; } }
       } catch (err) { ok = false; }
       if (btn) btn.disabled = false;
       $('#pdLoginNote') && $('#pdLoginNote').remove();
       if (!ok) {
         const t = REG_TYPE[current.mode] || 'mitra';
+        if (otherType) {
+          const om = Object.keys(REG_TYPE).find((k) => REG_TYPE[k] === otherType);
+          f.insertAdjacentHTML('beforeend', `<p class="pd-login-note" id="pdLoginNote">ℹ️ Nomor <b>${esc(phone)}</b> terdaftar sebagai <b>${esc(otherType)}</b>, bukan ${esc(t)}. ${document.querySelector(`.pd-mode[data-mode="${om}"]`) ? `<button type="button" class="link-btn" id="pdSwitchMode" data-mode="${om}">Pindah ke ${esc(otherType)}</button>` : `Pilih jenis <b>${esc(otherType)}</b> di atas.`}</p>`);
+          const sw = $('#pdSwitchMode'); if (sw) sw.onclick = () => { const b = document.querySelector(`.pd-mode[data-mode="${sw.dataset.mode}"]`); if (b) b.click(); setTimeout(() => { const lf = $('#pdLogin'); if (lf) { if (lf.hidden) $('#pdHaveAcc').click(); lf.phone.value = phone; lf.requestSubmit(); } }, 150); };
+          return;
+        }
         f.insertAdjacentHTML('beforeend', `<p class="pd-login-note" id="pdLoginNote">⚠️ Nomor <b>${esc(phone)}</b> <b>belum terdaftar</b> sebagai ${esc(t)}. Pastikan nomornya sama dengan saat mendaftar, atau <button type="button" class="link-btn" id="pdGoReg">daftar ${esc(t)} dulu (gratis)</button>. Baru daftar? Tunggu sebentar sampai datamu masuk ke admin.</p>`);
         return;
       }
