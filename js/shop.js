@@ -67,11 +67,11 @@
       const pm = PARTNER_MIN();
       let raw = tx[t.k] || t.d;
       if (t.k === 'skBody' && !tx.skBody && ['skIntro', 'skReseller', 'skNL', 'skPL', 'skPaket', 'skAfter'].some((k) => tx[k])) { // teks lama yang pernah diubah
-        const d0 = t.d.split('\n'); raw = ['skIntro', 'skReseller', 'skNL', 'skPL', 'skPaket', 'skAfter'].map((k, i) => tx[k] || d0[i] || '').join('\n');
+        const d0 = t.d.split('\n'); raw = ['skIntro', 'skReseller', 'skNL', 'skPL', 'skPaket', 'skAfter'].map((k, i) => (i && i < 5 ? '- ' : '') + String(tx[k] || d0[i] || '').replace(/^- /, '')).join('\n');
       }
       const val = String(raw).replace(/\{brand\}/g, s.storeName || '').replace(/\{sub\}/g, s.subtitle || '')
         .replace(/\{minReseller\}/g, pm['Reseller']).replace(/\{minNonLabel\}/g, pm['Non Label']).replace(/\{minPL\}/g, pm['Private Label']).trim();
-      if (el.hasAttribute('data-list')) { el.innerHTML = ''; val.split('\n').map((x) => x.replace(/^\s*[-•*]\s*/, '').trim()).filter(Boolean).forEach((x) => { const li = document.createElement('li'); li.textContent = x; el.appendChild(li); }); }
+      if (el.hasAttribute('data-list')) { el.innerHTML = ''; let ul = null; val.split('\n').map((x) => x.trim()).filter(Boolean).forEach((x) => { const pt = /^[-•*]\s*/.test(x); if (pt) { if (!ul) { ul = document.createElement('ul'); el.appendChild(ul); } const li = document.createElement('li'); li.textContent = x.replace(/^[-•*]\s*/, ''); ul.appendChild(li); } else { ul = null; const pp = document.createElement('p'); pp.textContent = x; el.appendChild(pp); } }); }
       else el.textContent = val; });
     const hide = (sel, h) => document.querySelectorAll(sel).forEach((el) => { el.hidden = !!h; });
     hide('#standard', s.hideStandard); hide('#tentang', s.hideAbout);

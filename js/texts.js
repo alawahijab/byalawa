@@ -136,8 +136,8 @@ window.ALAWA_TEXTS = [
 {
 "k": "skBody",
 "g": "Teks untuk S&K Mitra",
-"l": "Isi S&K (1 baris = 1 poin)",
-"d": "Kamu resmi menjadi mitra {brand} setelah pembelian pertama sesuai minimal di bawah ini (boleh campur produk & warna).\nReseller — minimal pembelian pertama {minReseller} pcs. Jual produk {brand} dengan harga khusus reseller.\nNon Label — minimal pembelian pertama {minNonLabel} pcs. Hijab tanpa label / merek.\nPrivate Label — minimal pembelian pertama {minPL} pcs, memakai label brand kamu sendiri. Tidak perlu cetak label 100 pcs: cukup beli minimal 20 pcs hijab, langsung kami pasangkan label (relabel) brand kamu. Setelah itu, order berikutnya tidak wajib 20 pcs lagi.\nKhusus produk Paket Usaha: sudah termasuk label.\nSetelah pembelian pertama dikonfirmasi admin, kamu resmi jadi mitra dan dapat harga mitra tanpa syarat minimal pertama lagi. Khusus mitra Private Label (brand sendiri), kamu juga mendapat akun & link katalog sendiri untuk berjualan dengan brand kamu."
+"l": "Isi S&K",
+"d": "Kamu resmi menjadi mitra {brand} setelah pembelian pertama sesuai minimal di bawah ini (boleh campur produk & warna).\n- Reseller — minimal pembelian pertama {minReseller} pcs. Jual produk {brand} dengan harga khusus reseller.\n- Non Label — minimal pembelian pertama {minNonLabel} pcs. Hijab tanpa label / merek.\n- Private Label — minimal pembelian pertama {minPL} pcs, memakai label brand kamu sendiri. Tidak perlu cetak label 100 pcs: cukup beli minimal 20 pcs hijab, langsung kami pasangkan label (relabel) brand kamu. Setelah itu, order berikutnya tidak wajib 20 pcs lagi.\n- Khusus produk Paket Usaha: sudah termasuk label.\nSetelah pembelian pertama dikonfirmasi admin, kamu resmi jadi mitra dan dapat harga mitra tanpa syarat minimal pertama lagi. Khusus mitra Private Label (brand sendiri), kamu juga mendapat akun & link katalog sendiri untuk berjualan dengan brand kamu."
 },
 {
 "k": "aboutEyebrow",
