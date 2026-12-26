@@ -1146,12 +1146,14 @@
       body: `<form class="form" id="shipForm"><div class="form-grid">
         <label class="field">Kurir<input class="input" name="courier" list="courierList" value="${esc(o.courier || '')}" placeholder="JNE / J&T / …" />${courierList}</label>
         <label class="field">No. resi<input class="input" name="resi" value="${esc(o.resi || '')}" /></label>
-      </div><p class="field-hint">Resi akan tampil di menu "Pesanan Saya" pelanggan.</p></form>`,
-      foot: `<button class="btn btn-ghost" id="shipSkip">Lewati</button><button class="btn btn-primary" id="shipOk">Simpan & tandai dikirim</button>`
+      </div><p class="field-hint"><b>Wajib diisi.</b> Kurir &amp; nomor resi tampil di "Cek Pesanan" pelanggan, lengkap dengan tombol lacak.</p></form>`,
+      foot: `<button class="btn btn-ghost" id="shipSkip">Batal</button><button class="btn btn-primary" id="shipOk">Simpan & tandai dikirim</button>`
     });
-    $('#shipSkip', dlg).onclick = () => { closeModal(); done(); };
+    $('#shipSkip', dlg).onclick = () => { closeModal(); };
     $('#shipOk', dlg).onclick = () => {
       const f = $('#shipForm', dlg);
+      if (!f.courier.value.trim()) { f.courier.focus(); return toast('Isi nama kurir dulu', 'error'); }
+      if (!f.resi.value.trim()) { f.resi.focus(); return toast('Nomor resi wajib diisi untuk status Dikirim', 'error'); }
       o.courier = f.courier.value.trim(); o.resi = f.resi.value.trim();
       closeModal(); done();
     };
@@ -1291,6 +1293,9 @@
 
     $('#saveOrder', dlg).onclick = () => {
       if (!form.reportValidity()) return;
+      if (form.status && ['Dikirim', 'Selesai'].includes(form.status.value) && form.resi && !form.resi.value.trim() && !(o.status === form.status.value && !o.resi && form.status.value === 'Selesai')) {
+        if (form.status.value === 'Dikirim') { form.resi.focus(); return toast('Nomor resi wajib diisi untuk status Dikirim', 'error'); }
+      }
       const items = o.items.filter((it) => it.productId && it.color && it.qty > 0).map((it) => {
         const p = DB.product(it.productId);
         return { productId: p.id, name: p.name, color: it.color, qty: +it.qty, price: +it.price, cost: it.cost ?? p.cost };
@@ -1500,7 +1505,7 @@
         <div class="title"><h1>Invoice</h1><small>No. <b>${esc(o.code)}</b> · ${fmtDate(o.date)}${chunks.length > 1 ? ` · lembar ${i + 1}/${chunks.length}` : ''}</small></div>
       </header>
       <div class="to">
-        <div><span class="lbl">Ditagih ke</span><b>${esc(o.customer)}</b>${o.phone ? `<span>${esc(o.phone)}</span>` : ''}${o.city ? `<span>${esc(o.city)}</span>` : ''}</div>
+        <div><span class="lbl">Ditagih ke</span><b>${esc(o.customer)}</b>${o.phone ? `<span>${esc(o.phone)}</span>` : ''}${o.city ? `<span class="addr">${esc(o.city)}</span>` : ''}</div>
         ${o.courier || o.resi ? `<div class="r"><span class="lbl">Pengiriman</span><span>${esc(o.courier || '-')}</span>${o.resi ? `<span>Resi ${esc(o.resi)}</span>` : ''}</div>` : ''}
       </div>
       <div class="card"><table>
@@ -1541,7 +1546,8 @@
       .title { text-align: right; } .title h1 { margin: 0; font: 700 36pt/.9 'Dancing Script', cursive; color: #e07a98; }
       .title small { font-size: 8.8pt; color: #9a7f87; } .title b { color: #4a3a3f; }
       .to { display: flex; justify-content: space-between; margin: 2.6mm 0 2mm; padding-bottom: 2mm; border-bottom: 1.2pt dashed #f2b3c5; }
-      .to div { display: flex; flex-direction: column; } .to .r { text-align: right; } .to b { font-size: 11pt; color: #3d2b31; }
+      .to div { display: flex; flex-direction: column; } .to .r { text-align: right; }
+      .to .addr { max-width: 95mm; font-size: 8.4pt; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .to b { font-size: 11pt; color: #3d2b31; }
       .lbl { font-weight: 700; color: #d9728f; font-size: 8.2pt; text-transform: uppercase; letter-spacing: .8pt; }
       .card { background: #fdeef3; border-radius: 4mm; padding: 1.6mm 3mm 1mm; }
       table { width: 100%; border-collapse: separate; border-spacing: 0; }

@@ -643,9 +643,13 @@
   function drawPayPop() {
     const l = payList(), main = l.filter((m) => m.kind === 'qris'), other = l.filter((m) => m.kind !== 'qris');
     const tile = (m) => `<button type="button" class="pay-tile ${co.pick === m.key ? 'on' : ''}" data-pay-key="${esc(m.key)}" title="${esc(m.info || m.name)}">${payLogo(m)}</button>`;
-    const first = main.length ? main : other.slice(0, 1), rest = main.length ? other : other.slice(1);
-    $('#payList').innerHTML = `<div class="pay-tiles">${first.map(tile).join('')}</div>
-      ${rest.length ? `<button type="button" class="ship-more ${co.more ? 'open' : ''}" data-pay-more>Metode Lainnya <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>${co.more ? `<div class="pay-tiles">${rest.map(tile).join('')}</div>` : ''}` : ''}`;
+    const GROUPS = [['bank', 'Transfer Bank / Debit'], ['ewallet', 'E-Wallet']];
+    co.payOpen = co.payOpen || {};
+    const groups = GROUPS.map(([k, label]) => [k, label, other.filter((m) => (m.kind === 'ewallet' ? 'ewallet' : 'bank') === k)]).filter(([, , l]) => l.length);
+    $('#payList').innerHTML = (main.length ? `<div class="pay-tiles">${main.map(tile).join('')}</div>` : '') +
+      groups.map(([k, label, l]) => { const open = co.payOpen[k] || l.some((m) => m.key === co.pick);
+        return `<div class="pay-group ${open ? 'open' : ''}"><button type="button" class="pay-group-head" data-pay-group="${k}"><b>${label}</b><small>${l.map((m) => esc(m.name)).join(', ')}</small><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+          ${open ? `<div class="pay-tiles">${l.map(tile).join('')}</div>` : ''}</div>`; }).join('');
     $('#payPop [data-pay-ok]').disabled = !co.pick;
   }
   function syncPay() {
@@ -852,7 +856,8 @@
       ${o.status === 'Batal' ? `<p class="muted small">${STEP_TEXT.Batal}. Hubungi admin bila ada pertanyaan.</p>` : `
       <ol class="steps">${STEPS.map((st, i) => `<li class="${i < idx ? 'done' : i === idx ? 'current' : ''}">
         <span class="step-dot"></span><div><b>${st}</b><small>${i === idx ? STEP_TEXT[st] : ''}${when(st) ? ' · ' + when(st) : ''}</small></div></li>`).join('')}</ol>`}
-      ${o.resi ? `<p class="resi">Resi ${esc(o.courier)}: <b>${esc(o.resi)}</b> <button class="link-btn copy" data-copy="${esc(o.resi)}">Salin</button></p>` : ''}
+      ${o.resi ? `<div class="resi-box"><span>No. resi ${esc(o.courier || '')}</span><b>${esc(o.resi)}</b><div><button class="link-btn copy" data-copy="${esc(o.resi)}">Salin</button><a class="btn btn-primary btn-sm" href="https://cekresi.com/?noresi=${encodeURIComponent(o.resi)}" target="_blank" rel="noopener">Lacak paket ↗</a></div></div>`
+        : o.status === 'Dikirim' ? '<p class="muted small">Nomor resi akan segera diperbarui admin.</p>' : ''}
       <ul class="track-items">${o.items.map((i) => `<li>${esc(i.name)} — ${esc(i.color)} <span>x${i.qty}</span></li>`).join('')}</ul>
       <div class="track-total"><span>Total</span><b>${rupiah(o.total)}</b>${o.payment ? `<small>${esc(o.payment)}</small>` : ''}</div>
     </div>`;
@@ -1000,6 +1005,7 @@
       if (e.target.closest('[data-pay-close]') || e.target.id === 'payPop') { $('#payPop').hidden = true; return; }
       const pt = e.target.closest('[data-pay-key]'); if (pt) { co.pick = pt.dataset.payKey; drawPayPop(); return; }
       if (e.target.closest('[data-pay-more]')) { co.more = !co.more; drawPayPop(); return; }
+      { const g = e.target.closest('[data-pay-group]'); if (g) { co.payOpen = co.payOpen || {}; const k = g.dataset.payGroup; co.payOpen[k] = !g.parentElement.classList.contains('open'); drawPayPop(); return; } }
       if (e.target.closest('[data-pay-ok]')) { if (co.pick) co.pay = co.pick; $('#payPop').hidden = true; syncPay(); return; }
       if (e.target.closest('#shipPick')) { co.shipPick = co.ship; co.insPick = co.ins; drawShipPop(); $('#shipPop').hidden = false; return; }
       if (e.target.closest('[data-ship-close]') || e.target.id === 'shipPop') { $('#shipPop').hidden = true; return; }

@@ -737,3 +737,17 @@ select:invalid { color: var(--ink-2); }
 .partner-terms ul { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 6px; font-size: .92rem; line-height: 1.55; }
 .partner-terms li::marker { color: var(--brand); }
 .partner-terms p:last-child { margin-bottom: 0; font-size: .88rem; }
+
+/* Metode pembayaran per kelompok (buka-tutup) */
+.pay-group { border: 1px solid var(--line); border-radius: 12px; margin-top: 12px; overflow: hidden; }
+.pay-group-head { width: 100%; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; padding: 12px 14px; background: #fff; border: 0; cursor: pointer; font: inherit; text-align: left; color: var(--ink); }
+.pay-group-head small { grid-column: 1; color: var(--ink-2); font-size: .8rem; }
+.pay-group-head svg { grid-row: 1 / span 2; grid-column: 2; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; transition: rotate .15s; }
+.pay-group.open .pay-group-head svg { rotate: 180deg; }
+.pay-group .pay-tiles { padding: 0 14px 14px; }
+/* Resi di Cek Pesanan */
+.resi-box { display: grid; gap: 4px; margin: 12px 0; padding: 12px 14px; border-radius: 12px; background: #f3faf6; border: 1px solid #cfe8d9; }
+.resi-box span { font-size: .8rem; color: var(--ink-2); }
+.resi-box b { font-size: 1.05rem; letter-spacing: .03em; word-break: break-all; }
+.resi-box div { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
+.resi-box .btn-sm { padding: 6px 14px; font-size: .82rem; }
