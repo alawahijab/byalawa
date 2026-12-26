@@ -702,3 +702,19 @@ select:invalid { color: var(--ink-2); }
   #katalog .toolbar-right { flex: 0 0 auto; flex-wrap: nowrap; }
   #katalog .search-box { width: clamp(180px, 22vw, 300px); }
 }
+
+/* Halaman produk (layar lebar / zoom out): isi di tengah selebar katalog (1180px), tidak ada ruang kosong di kanan */
+@media (min-width: 861px) {
+  #productModal .modal-dialog.product-dialog { grid-template-columns: minmax(20px, 1fr) minmax(0, 520px) minmax(0, 660px) minmax(20px, 1fr) !important; column-gap: 0 !important; padding-left: 0 !important; }
+  #productModal .pd-media { grid-column: 2; margin-top: 24px; }
+  #productModal .pd-info { grid-column: 3; max-width: none; padding: 24px 0 60px clamp(24px, 3.5vw, 48px); }
+  #productModal .pd-topbar, #productModal .pd-detail { grid-column: 1 / -1; }
+  #productModal .pd-topbar { padding-inline: max(20px, calc((100% - 1180px) / 2)); }
+  #productModal .pd-detail { padding-inline: max(20px, calc((100% - 1180px) / 2)); }
+}
+
+/* Checkout di layar lebar / zoom out: isi di tengah selebar katalog */
+@media (min-width: 861px) {
+  .drawer.co-page .co-body { padding-inline: max(20px, calc((100% - 1180px) / 2)); }
+  .drawer.co-page .drawer-head, .drawer.co-page .drawer-foot { padding-inline: max(20px, calc((100% - 1180px) / 2)); }
+}
