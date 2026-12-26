@@ -762,3 +762,11 @@ select:invalid { color: var(--ink-2); }
 .map-res li { padding: 10px 14px; font-size: .85rem; line-height: 1.35; cursor: pointer; }
 .map-res li:hover { background: #f6f1ea; }
 .map-res li.none { color: #888; cursor: default; }
+
+/* Ikon metode pembayaran */
+.pay-brand { display: inline-flex; align-items: center; gap: 10px; }
+.pay-ic { width: 30px; height: 30px; border-radius: 8px; display: inline-grid; place-items: center; color: #fff; font-style: normal; font-weight: 800; font-size: .95rem; letter-spacing: -.02em; flex: none; }
+.pay-ic[data-long] { font-size: .62rem; }
+.pay-ic.gen { background: #f3eee8; color: var(--ink); }
+.pay-ic svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+.pay-group-head small b { color: var(--ink); }

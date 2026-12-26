@@ -594,7 +594,15 @@
   /* ---------- Checkout: pengiriman, pembayaran, ringkasan ---------- */
   const co = { pay: '', ship: -1, ins: false, pick: '', shipPick: -1, insPick: false, more: true, total: 0, pcs: 0, lines: '' };
   const QRIS_LOGO = '<svg class="qris-logo" viewBox="0 0 62 24" role="img" aria-label="QRIS"><path d="M1.5 7V1.5H7M60.5 17v5.5H55" fill="none" stroke="currentColor" stroke-width="1.5"/><text x="31" y="18.6" text-anchor="middle" textLength="50" lengthAdjust="spacingAndGlyphs" font-family="Arial Black, Arial, sans-serif" font-weight="900" font-size="18" fill="currentColor">QRIS</text></svg>';
-  const payLogo = (m) => m.kind === 'qris' ? QRIS_LOGO : `<b class="pay-word">${esc(m.name)}</b>`;
+  const PAY_ICON = { seabank: ['#FF6A13', 'S'], bca: ['#0060AF', 'BCA'], bsi: ['#00A39D', 'BSI'], bri: ['#00529C', 'BRI'], mandiri: ['#003D79', 'M'], bni: ['#F15A23', 'BNI'],
+    shopeepay: ['#EE4D2D', 'S'], gopay: ['#00AED6', 'G'], ovo: ['#4C3494', 'OVO'], dana: ['#118EEA', 'D'], linkaja: ['#E82529', 'L'] };
+  const payIcon = (m) => {
+    const k = String(m.name || '').toLowerCase().replace(/[^a-z]/g, ''), ic = PAY_ICON[k];
+    if (ic) return `<i class="pay-ic" style="background:${ic[0]}"${ic[1].length > 2 ? ' data-long' : ''}>${ic[1]}</i>`;
+    const bank = m.kind !== 'ewallet';
+    return `<i class="pay-ic gen">${bank ? '<svg viewBox="0 0 24 24"><path d="M3 10h18M5 10v8m4.7-8v8m4.6-8v8M19 10v8M3 20h18M12 3l9 5H3z"/></svg>' : '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M16 12.5h2M3 9h15V6"/></svg>'}</i>`;
+  };
+  const payLogo = (m) => m.kind === 'qris' ? QRIS_LOGO : `<span class="pay-brand">${payIcon(m)}<b class="pay-word">${esc(m.name)}</b></span>`;
   const shipOpts = () => (catalog.settings.shipping || []).filter((x) => x && x.name);
   const freeShip = () => { const min = catalog.settings.freeShipMin || 0; return !!(min && co.pcs >= min); };
   const shipPrice = (o) => (freeShip() ? 0 : +o.price || 0);
@@ -647,8 +655,8 @@
     co.payOpen = co.payOpen || {};
     const groups = GROUPS.map(([k, label]) => [k, label, other.filter((m) => (m.kind === 'ewallet' ? 'ewallet' : 'bank') === k)]).filter(([, , l]) => l.length);
     $('#payList').innerHTML = (main.length ? `<div class="pay-tiles">${main.map(tile).join('')}</div>` : '') +
-      groups.map(([k, label, l]) => { const open = co.payOpen[k] || l.some((m) => m.key === co.pick);
-        return `<div class="pay-group ${open ? 'open' : ''}"><button type="button" class="pay-group-head" data-pay-group="${k}"><b>${label}</b><small>${l.map((m) => esc(m.name)).join(', ')}</small><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+      groups.map(([k, label, l]) => { const open = !!co.payOpen[k], chosen = l.find((m) => m.key === co.pick);
+        return `<div class="pay-group ${open ? 'open' : ''}"><button type="button" class="pay-group-head" data-pay-group="${k}"><b>${label}</b><small>${chosen ? `Dipilih: <b>${esc(chosen.name)}</b>` : l.map((m) => esc(m.name)).join(', ')}</small><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
           ${open ? `<div class="pay-tiles">${l.map(tile).join('')}</div>` : ''}</div>`; }).join('');
     $('#payPop [data-pay-ok]').disabled = !co.pick;
   }
@@ -1001,7 +1009,7 @@
         return cart.length && cartStep(2);
       }
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
-      if (e.target.closest('#payPick')) { co.pick = co.pay; drawPayPop(); $('#payPop').hidden = false; return; }
+      if (e.target.closest('#payPick')) { co.pick = co.pay; co.payOpen = {}; drawPayPop(); $('#payPop').hidden = false; return; }
       if (e.target.closest('[data-pay-close]') || e.target.id === 'payPop') { $('#payPop').hidden = true; return; }
       const pt = e.target.closest('[data-pay-key]'); if (pt) { co.pick = pt.dataset.payKey; drawPayPop(); return; }
       if (e.target.closest('[data-pay-more]')) { co.more = !co.more; drawPayPop(); return; }
