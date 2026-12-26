@@ -249,14 +249,14 @@
   const needsMember = (p, m) => m !== 'ecer';
   const memberTypes = (mb) => mb ? (mb.types || (mb.type ? [mb.type] : [])) : [];
   const isMemberOf = (m) => memberTypes(member()).includes(REG_TYPE[m]);
-  const saveMember = (data, type, first) => { const old = member() || {}; const types = [...new Set([...memberTypes(old), type].filter(Boolean))];
-    const firsts = new Set(old.first || []); if (first) firsts.add(type); else firsts.delete(type);
-    MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types, first: [...firsts] }; };
+  // terdaftar sebagai mitra jenis apa pun = boleh beli dengan harga semua jenis mitra (Reseller / Private Label / Non Label)
+  const saveMember = (data, type, first) => { const old = member() || {}; const types = Object.values(REG_TYPE);
+    MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types, regType: type || old.regType, first: first ? types : [] }; };
   /* Mitra baru (belum aktif): order pertama wajib minimal sekian pcs per jenis (boleh campur produk & warna) */
   const FIRST_MIN = () => +(catalog.settings && catalog.settings.partnerFirstMin) || 6;
   const isFirst = (m) => m !== 'ecer' && ((member() || {}).first || []).includes(REG_TYPE[m]);
-  const firstShort = () => { const tot = {}; cart.forEach((it) => { const m = modeOf(it); if (isFirst(m)) tot[m] = (tot[m] || 0) + it.qty; });
-    return Object.entries(tot).filter(([, q]) => q < FIRST_MIN()).map(([m, q]) => ({ m, need: FIRST_MIN() - q })); };
+  const firstShort = () => { let q = 0, m0 = null; cart.forEach((it) => { const m = modeOf(it); if (isFirst(m)) { q += it.qty; m0 = m0 || m; } });
+    return m0 && q < FIRST_MIN() ? [{ m: m0, need: FIRST_MIN() - q }] : []; };
   const locked = (p, m) => needsMember(p, m) && !isMemberOf(m);
   function syncRegBrand() { const f = $('#resellerForm'), pl = f.type.value === 'Private Label'; $('#regBrandBox').hidden = !pl; f.store.required = pl; if (!pl) f.store.value = ''; }
   const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
@@ -459,7 +459,7 @@
     $('#buyNow').hidden = false; $('#pdHaveAcc').hidden = true; if (!locked(p, m)) $('#pdLogin').hidden = true;
     { const mb = member(), on = needsMember(p, m) && isMemberOf(m);
       $('#pdWho').hidden = !on;
-      if (on) $('#pdWho').innerHTML = `✓ Masuk sebagai ${esc(REG_TYPE[m])}${mb.store && m === 'pl' ? ' · ' + esc(mb.store) : ''}${mb.name ? ' · ' + esc(mb.name) : ''} · ${esc(mb.phone || '')} <button type="button" class="link-btn" id="pdLogout">Keluar</button>`; }
+      if (on) $('#pdWho').innerHTML = `✓ Masuk sebagai mitra${mb.regType ? ' (' + esc(mb.regType) + ')' : ''} · harga ${esc(REG_TYPE[m])}${mb.store && m === 'pl' ? ' · ' + esc(mb.store) : ''}${mb.name ? ' · ' + esc(mb.name) : ''} · ${esc(mb.phone || '')} <button type="button" class="link-btn" id="pdLogout">Keluar</button>`; }
     if (needBrand(m) && !locked(p, m) && !$('#pdBrand').value.trim()) {
       $('#addToCart').disabled = $('#buyNow').disabled = true;
       $('#pdPickSum').innerHTML += ` · <span class="short">isi ${m === 'pl' ? 'nama brand' : 'nama kamu / toko'} dulu</span>`;
@@ -542,7 +542,7 @@
     $('#cartNext').classList.toggle('is-blocked', shortOf().length > 0);
     { const box = $('#cartFirstNote') || (() => { const d = document.createElement('div'); d.id = 'cartFirstNote'; d.className = 'cart-first'; $('#shipNote').before(d); return d; })();
       const fs = firstShort(); box.hidden = !fs.length;
-      box.innerHTML = fs.map((x) => `🎉 <b>Order pertama ${esc(REG_TYPE[x.m])}</b> minimal ${FIRST_MIN()} pcs (boleh campur produk &amp; warna) — kurang <b>${x.need} pcs</b> lagi. Setelah pesanan ini dikonfirmasi, kamu dapat akun mitra untuk jualan.`).join('<br>'); }
+      box.innerHTML = fs.map((x) => `🎉 <b>Order pertama mitra</b> minimal ${FIRST_MIN()} pcs (boleh campur produk, warna &amp; jenis harga) — kurang <b>${x.need} pcs</b> lagi. Setelah pesanan ini dikonfirmasi, kamu dapat akun mitra untuk jualan.`).join('<br>'); }
     if (!cart.length) cartStep(1);
   }
 
@@ -699,7 +699,9 @@
     const courier = so ? `${so.name}${so.service ? ' ' + so.service : ''}${co.ins && insFee() ? ' + asuransi' : ''}` : '';
     const buyer = { name: f.get('name'), phone: f.get('phone'), city: [String(f.get('city') || '').trim(), String(f.get('area') || '').trim()].filter(Boolean).join(', '), note: f.get('note') || '' };
     const pinV = String(f.get('pin') || '');
-    const noteOut = [pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : '', buyer.note, pinV ? `Peta: https://maps.google.com/?q=${pinV}` : ''].filter(Boolean).join(' · ');
+    const mbr = member(), usedModes = [...new Set(cart.map(modeOf).filter((m) => m !== 'ecer'))];
+    const partnerNote = mbr && usedModes.length ? `Mitra ${mbr.regType || ''}${mbr.first && mbr.first.length ? ' (order pertama)' : ''} beli harga ${usedModes.map((m) => REG_TYPE[m]).join(' + ')}`.replace(/\s+/g, ' ') : '';
+    const noteOut = [partnerNote, pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : '', buyer.note, pinV ? `Peta: https://maps.google.com/?q=${pinV}` : ''].filter(Boolean).join(' · ');
     const freeShip = !!(s.freeShipMin && count >= s.freeShipMin) || !!courier;
 
     let res = null;
@@ -974,7 +976,7 @@
     $('#cartDrawer').addEventListener('click', (e) => {
       if (e.target.closest('[data-close-cart]')) return closeCart();
       if (e.target.closest('#cartNext')) {
-        const s = shortOf(); if (s.length) return toast(s[0].first ? `Order pertama sebagai ${REG_TYPE[s[0].m]} minimal ${FIRST_MIN()} pcs, kurang ${s[0].need} pcs lagi` : `${itemName(s[0].p, s[0].m)}: minimal beli ${modeMin(s[0].p, s[0].m)} pcs, kurang ${s[0].need} pcs lagi`);
+        const s = shortOf(); if (s.length) return toast(s[0].first ? `Order pertama mitra minimal ${FIRST_MIN()} pcs, kurang ${s[0].need} pcs lagi` : `${itemName(s[0].p, s[0].m)}: minimal beli ${modeMin(s[0].p, s[0].m)} pcs, kurang ${s[0].need} pcs lagi`);
         return cart.length && cartStep(2);
       }
       if (e.target.closest('#cartBack, #coEdit')) return cartStep(1);
@@ -1004,9 +1006,8 @@
     $('#resellerForm').addEventListener('submit', resellerSubmit);
     document.addEventListener('click', (e) => { if (!e.target.closest('#pdLogout')) return;
       const mb = member(), t = REG_TYPE[current.mode]; if (!mb) return;
-      const types = memberTypes(mb).filter((x) => x !== t);
-      MEMBER = types.length ? { ...mb, types } : null;
-      current.sel = {}; $('#pdBrand').value = ''; toast(`Keluar dari ${t}`); renderMode(); renderProductColor(); });
+      MEMBER = null;
+      current.sel = {}; $('#pdBrand').value = ''; toast('Keluar dari akun mitra'); renderMode(); renderProductColor(); });
     $('#checkoutForm').addEventListener('input', (e) => {
       if (e.target.name === 'city') $('#addrCount').textContent = `${e.target.value.length} / 250`;
       saveCoForm();
@@ -1151,23 +1152,27 @@
         statusCache = null;
         const st = await statusData();
         const P = (st && st.partners) || {};
-        lvl = +P[await DB.partnerKey(REG_TYPE[current.mode] || '', phone)] || 0; ok = lvl > 0; // ketat: tidak ada di daftar mitra owner = belum terdaftar
-        if (!ok) { otherType = null; for (const t of Object.values(REG_TYPE)) if (t !== REG_TYPE[current.mode] && P[await DB.partnerKey(t, phone)]) { otherType = t; break; } }
+        // ketat: nomor harus ada di daftar mitra owner; jenis daftarnya boleh apa saja
+        for (const t of [REG_TYPE[current.mode], ...Object.values(REG_TYPE)].filter(Boolean)) {
+          const v = +P[await DB.partnerKey(t, phone)] || 0;
+          if (v > lvl) { lvl = v; otherType = t; }
+        }
+        ok = lvl > 0;
       } catch (err) { ok = false; }
       if (btn) btn.disabled = false;
       $('#pdLoginNote') && $('#pdLoginNote').remove();
       if (!ok) {
         const t = REG_TYPE[current.mode] || 'mitra';
-        if (otherType) {
+        if (false) {
           const om = Object.keys(REG_TYPE).find((k) => REG_TYPE[k] === otherType);
           f.insertAdjacentHTML('beforeend', `<p class="pd-login-note" id="pdLoginNote">ℹ️ Nomor <b>${esc(phone)}</b> terdaftar sebagai <b>${esc(otherType)}</b>, bukan ${esc(t)}. ${document.querySelector(`.pd-mode[data-mode="${om}"]`) ? `<button type="button" class="link-btn" id="pdSwitchMode" data-mode="${om}">Pindah ke ${esc(otherType)}</button>` : `Pilih jenis <b>${esc(otherType)}</b> di atas.`}</p>`);
           const sw = $('#pdSwitchMode'); if (sw) sw.onclick = () => { const b = document.querySelector(`.pd-mode[data-mode="${sw.dataset.mode}"]`); if (b) b.click(); setTimeout(() => { const lf = $('#pdLogin'); if (lf) { if (lf.hidden) $('#pdHaveAcc').click(); lf.phone.value = phone; lf.requestSubmit(); } }, 150); };
           return;
         }
-        f.insertAdjacentHTML('beforeend', `<p class="pd-login-note" id="pdLoginNote">⚠️ Nomor <b>${esc(phone)}</b> <b>belum terdaftar</b> sebagai ${esc(t)}. Pastikan nomornya sama dengan saat mendaftar, atau <button type="button" class="link-btn" id="pdGoReg">daftar ${esc(t)} dulu (gratis)</button>. Baru daftar? Tunggu sebentar sampai datamu masuk ke admin.</p>`);
+        f.insertAdjacentHTML('beforeend', `<p class="pd-login-note" id="pdLoginNote">⚠️ Nomor <b>${esc(phone)}</b> <b>belum terdaftar</b> sebagai mitra. Pastikan nomornya sama dengan saat mendaftar, atau <button type="button" class="link-btn" id="pdGoReg">daftar ${esc(t)} dulu (gratis)</button>. Baru daftar? Tunggu sebentar sampai datamu masuk ke admin.</p>`);
         return;
       }
-      saveMember({ name, phone, store: brand }, REG_TYPE[current.mode] || '', lvl === 1);
+      saveMember({ name, phone, store: brand }, otherType || REG_TYPE[current.mode] || '', lvl === 1);
       f.hidden = true; f.reset();
       $('#pdBrand').value = brand;
       toast(lvl === 1 ? `Berhasil masuk. Order pertama minimal ${FIRST_MIN()} pcs ya` : 'Berhasil masuk. Silakan pilih warna & jumlah');

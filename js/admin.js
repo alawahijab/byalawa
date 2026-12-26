@@ -1058,7 +1058,7 @@
     const ph = Alawa.normPhone(o.phone); if (!ph) return null;
     const min = +D().settings.partnerFirstMin || 6;
     return (D().resellers || []).find((r) => /^baru/i.test(r.status || '') && Alawa.normPhone(r.phone) === ph &&
-      o.items.filter((i) => String(i.name || '').includes(`(${PARTNER_ITEM[r.type] || r.type})`)).reduce((a, i) => a + (+i.qty || 0), 0) >= min) || null;
+      o.items.filter((i) => Object.values(PARTNER_ITEM).some((l) => String(i.name || '').includes(`(${l})`))).reduce((a, i) => a + (+i.qty || 0), 0) >= min) || null;
   }
   function partnerUsername(r) {
     const base = String(r.store || r.name || 'mitra').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '').slice(0, 12) || 'mitra';
