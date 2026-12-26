@@ -2968,7 +2968,7 @@
                 'Menu Kemitraan': ['Tulisan kecil saat menu "Kemitraan" di bagian atas diklik.', 'top'],
                 'Bagian Kualitas': ['3 kotak keunggulan produk, di bawah daftar produk.', 'standard'],
                 'Bagian Kemitraan': ['Bagian ajakan jadi mitra + formulir "Daftar Sekarang".', 'reseller'],
-                'Syarat & Ketentuan Mitra': ['Kotak syarat di bagian Kemitraan (di bawah kartu Reseller / Private Label).', 'reseller'],
+                'Teks untuk S&K Mitra': ['Kotak syarat di bagian Kemitraan (di bawah kartu Reseller / Private Label).', 'reseller'],
                 'Bagian Tentang': ['Judul cerita brand. Isi ceritanya diubah di "Tentang brand" di atas.', 'tentang'],
                 'Footer': ['Bagian paling bawah halaman.', 'lacak']
               };
