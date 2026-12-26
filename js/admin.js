@@ -2977,7 +2977,7 @@
               return [...new Set((window.ALAWA_TEXTS || []).map((t) => t.g))].map((g) => {
                 const list = (window.ALAWA_TEXTS || []).filter((t) => t.g === g), [where, anchor] = WHERE[g] || ['', ''];
                 const changed = list.filter((t) => (s.texts || {})[t.k]).length;
-                const openG = (() => { try { return JSON.parse(localStorage.getItem('alawa_txt_open') || '[]'); } catch (e) { return []; } })();
+                const openG = (() => { try { return JSON.parse(sessionStorage.getItem('alawa_txt_open') || '[]'); } catch (e) { return []; } })();
                 return `<details class="field full txt-group" data-g="${esc(g)}" ${openG.includes(g) ? 'open' : ''}><summary><b>${esc(g)}${changed ? ` <span class="badge ok">${changed} diubah</span>` : ''}</b><small>${esc(where)}</small>
                   ${anchor ? `<a class="txt-see" href="${esc(shopUrl.split('#')[0])}#${anchor}" target="_blank" rel="noopener">Lihat di website ↗</a>` : ''}</summary>
                   <div class="form-grid">${list.map((t) => `<label class="field ${t.d.length > 45 ? 'full' : ''}">${esc(t.l)}${t.d.length > 45
@@ -3158,7 +3158,7 @@
       }
       // ingat bagian teks yang sedang dibuka (tetap terbuka saat kembali ke Pengaturan)
       $$('details.txt-group').forEach((d) => d.addEventListener('toggle', () => {
-        try { localStorage.setItem('alawa_txt_open', JSON.stringify($$('details.txt-group[open]').map((x) => x.dataset.g))); } catch (e) {}
+        try { sessionStorage.setItem('alawa_txt_open', JSON.stringify($$('details.txt-group[open]').map((x) => x.dataset.g))); } catch (e) {}
       }));
       if (isOwner) $('#storeForm').onsubmit = (e) => {
         e.preventDefault();

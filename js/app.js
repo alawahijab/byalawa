@@ -17,7 +17,7 @@
   // tidak bisa tahu / masuk ke dashboard walau di perangkat yang sama.
   const UNLOCK = 'alawa_unlock_v1';
   const unlocked = () => { try { return sessionStorage.getItem(UNLOCK) === '1'; } catch (e) { return false; } };
-  const lock = (on) => { try { on ? sessionStorage.setItem(UNLOCK, '1') : sessionStorage.removeItem(UNLOCK); } catch (e) {} };
+  const lock = (on) => { try { on ? sessionStorage.setItem(UNLOCK, '1') : sessionStorage.removeItem(UNLOCK); if (on) { sessionStorage.removeItem('alawa_txt_open'); localStorage.removeItem('alawa_txt_open'); } } catch (e) {} };
 
   function wanted() {
     const h = location.hash.slice(1);
