@@ -1122,17 +1122,23 @@
     let sT = 0, sLast = '';
     const doSearch = () => {
       const q = sIn.value.trim(); if (q.length < 3 || q === sLast) return; sLast = q;
-      const NS = `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=id&accept-language=id&q=${encodeURIComponent(q)}`;
-      let vb = '';
-      if (map) { const c = map.getCenter(), d = 0.25; vb = `&viewbox=${c.lng - d},${c.lat + d},${c.lng + d},${c.lat - d}&bounded=1`; }
-      (vb ? fetch(NS + vb).then((r) => r.json()) : Promise.resolve([]))
+      const qq = q.replace(/\b(jl|jln)\b\.?/gi, 'jalan').replace(/\bgg\b\.?/gi, 'gang').replace(/\bperum\b\.?/gi, 'perumahan');
+      const c = map ? map.getCenter() : null;
+      const fromPhoton = (j) => (j && j.features || []).filter((x) => (x.properties.countrycode || 'ID') === 'ID').map((x) => {
+        const P = x.properties, [lon, lat] = x.geometry.coordinates;
+        const ST = (t) => String(t || '').replace(/^West /, '').replace(/^East /, '').replace(/^Central /, '').replace(/^North /, '').replace(/^South /, '') !== String(t || '') ? (({ 'West Java': 'Jawa Barat', 'East Java': 'Jawa Timur', 'Central Java': 'Jawa Tengah', 'North Sumatra': 'Sumatera Utara', 'West Sumatra': 'Sumatera Barat', 'South Sumatra': 'Sumatera Selatan', 'West Kalimantan': 'Kalimantan Barat', 'East Kalimantan': 'Kalimantan Timur', 'Central Kalimantan': 'Kalimantan Tengah', 'South Kalimantan': 'Kalimantan Selatan', 'North Kalimantan': 'Kalimantan Utara', 'North Sulawesi': 'Sulawesi Utara', 'South Sulawesi': 'Sulawesi Selatan', 'Central Sulawesi': 'Sulawesi Tengah', 'West Sulawesi': 'Sulawesi Barat', 'West Nusa Tenggara': 'Nusa Tenggara Barat', 'East Nusa Tenggara': 'Nusa Tenggara Timur', 'West Papua': 'Papua Barat', 'North Maluku': 'Maluku Utara' })[t] || t) : String(t || '').replace('Special Region of ', 'DI ').replace('Jakarta Special Capital Region', 'DKI Jakarta');
+        const parts = [P.name, P.street && P.street !== P.name ? `${P.street}${P.housenumber ? ' ' + P.housenumber : ''}` : '', P.district, P.city, P.county, ST(P.state), P.postcode].filter(Boolean);
+        return { lat, lon, display_name: [...new Set(parts)].join(', ') };
+      });
+      const NS = `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=id&accept-language=id&q=${encodeURIComponent(qq)}`;
+      fetch(`https://photon.komoot.io/api/?limit=8&q=${encodeURIComponent(qq + ' indonesia')}${c ? `&lat=${c.lat}&lon=${c.lng}` : ''}`).then((r) => r.json()).then(fromPhoton).catch(() => [])
         .then((d) => (d && d.length ? d : fetch(NS).then((r) => r.json())))
         .then((d) => {
           sRes.innerHTML = d && d.length ? d.map((x) => `<li data-ll="${x.lat},${x.lon}">${esc(x.display_name)}</li>`).join('') : '<li class="none">Tidak ditemukan. Coba kata lain atau geser peta manual.</li>';
           sRes.hidden = false;
         }).catch(() => {});
     };
-    sIn.addEventListener('input', () => { clearTimeout(sT); sLast = sLast === sIn.value.trim() ? sLast : ''; if (sIn.value.trim().length < 3) { sRes.hidden = true; return; } sT = setTimeout(doSearch, 900); });
+    sIn.addEventListener('input', () => { clearTimeout(sT); sLast = sLast === sIn.value.trim() ? sLast : ''; if (sIn.value.trim().length < 3) { sRes.hidden = true; return; } sT = setTimeout(doSearch, 500); });
     sForm.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(sT); sLast = ''; doSearch(); });
     sRes.addEventListener('click', (e) => {
       const li = e.target.closest('li[data-ll]'); if (!li || !map) return;
