@@ -751,3 +751,14 @@ select:invalid { color: var(--ink-2); }
 .resi-box b { font-size: 1.05rem; letter-spacing: .03em; word-break: break-all; }
 .resi-box div { display: flex; align-items: center; gap: 12px; margin-top: 4px; }
 .resi-box .btn-sm { padding: 6px 14px; font-size: .82rem; }
+
+/* RT / RW / Kode pos + pencarian peta */
+.co-row3 { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
+.co-row3 input { min-width: 0; }
+.map-search { position: relative; display: flex; gap: 8px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+.map-search input { flex: 1; min-width: 0; font: inherit; font-size: .9rem; padding: 10px 14px; border: 1px solid var(--line); border-radius: 10px; }
+.map-search .btn { padding: 10px 18px; border-radius: 10px; }
+.map-res { position: absolute; left: 16px; right: 16px; top: calc(100% - 4px); z-index: 1200; margin: 0; padding: 4px 0; list-style: none; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 20px rgba(0,0,0,.15); max-height: 260px; overflow: auto; }
+.map-res li { padding: 10px 14px; font-size: .85rem; line-height: 1.35; cursor: pointer; }
+.map-res li:hover { background: #f6f1ea; }
+.map-res li.none { color: #888; cursor: default; }

@@ -166,7 +166,7 @@
     return q.get('produk');
   }
   const CO_KEY = 'alawa_co_form';
-  function saveCoForm() { try { const f = $('#checkoutForm'), o = {}; ['name', 'phone', 'area', 'pin', 'city', 'note'].forEach((k) => { o[k] = f[k].value; }); sessionStorage.setItem(CO_KEY, JSON.stringify(o)); } catch (e) {} }
+  function saveCoForm() { try { const f = $('#checkoutForm'), o = {}; ['name', 'phone', 'area', 'pin', 'city', 'rt', 'rw', 'zip', 'note'].forEach((k) => { o[k] = f[k].value; }); sessionStorage.setItem(CO_KEY, JSON.stringify(o)); } catch (e) {} }
   function loadCoForm() { try { const o = JSON.parse(sessionStorage.getItem(CO_KEY) || 'null'); if (!o) return; const f = $('#checkoutForm'); Object.keys(o).forEach((k) => { if (f[k] && o[k] && !f[k].value) f[k].value = o[k]; }); f.dispatchEvent(new Event('alawa-restore')); } catch (e) {} }
   function applyNav(changes) {
     Object.assign(state, { color: null, q: '' }, changes);
@@ -710,7 +710,7 @@
     const pay = payList().find((m) => m.key === co.pay) || null;
     const so = shipOpts()[co.ship], ship = so && addrOk() ? shipCost() : 0;
     const courier = so ? `${so.name}${so.service ? ' ' + so.service : ''}${co.ins && insFee() ? ' + asuransi' : ''}` : '';
-    const buyer = { name: f.get('name'), phone: f.get('phone'), city: [String(f.get('city') || '').trim(), String(f.get('area') || '').trim()].filter(Boolean).join(', '), note: f.get('note') || '' };
+    const buyer = { name: f.get('name'), phone: f.get('phone'), city: (() => { const g = (k) => String(f.get(k) || '').trim(), rt = g('rt'), rw = g('rw'); return [g('city'), rt || rw ? `RT ${rt || '-'}/RW ${rw || '-'}` : '', g('area'), g('zip')].filter(Boolean).join(', '); })(), note: f.get('note') || '' };
     const pinV = String(f.get('pin') || '');
     const mbr = member(), usedModes = [...new Set(cart.map(modeOf).filter((m) => m !== 'ecer'))];
     const partnerNote = mbr && usedModes.length ? `Mitra ${mbr.regType || ''}${mbr.first && mbr.first.length ? ' (order pertama)' : ''} beli harga ${usedModes.map((m) => REG_TYPE[m]).join(' + ')}`.replace(/\s+/g, ' ') : '';
@@ -1092,6 +1092,7 @@
     q.addEventListener('input', draw);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
     f().addEventListener('reset', () => setTimeout(() => { sel.prov = sel.kota = sel.kec = null; label(); pinLabel(); try { sessionStorage.removeItem('alawa_co_form'); } catch (e) {} }));
+    ['rt', 'rw', 'zip'].forEach((k) => f()[k].addEventListener('input', (e) => { const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; }));
     f().addEventListener('alawa-restore', () => { label(); pinLabel(); $('#addrCount').textContent = `${f().city.value.length} / 250`; });
 
     /* Peta (OpenStreetMap + Leaflet, dimuat saat dibutuhkan) */
@@ -1102,17 +1103,38 @@
     }));
     const mp = document.createElement('div'); mp.className = 'rg-pop map-pop'; mp.hidden = true;
     mp.innerHTML = `<div class="rg-box"><div class="rg-head"><b>Tandai Lokasi</b><button type="button" class="rg-x" aria-label="Tutup">✕</button></div>
+      <form class="map-search" autocomplete="off"><input type="search" placeholder="Cari nama jalan, perumahan, atau tempat…" /><button type="submit" class="btn btn-primary">Cari</button><ul class="map-res" hidden></ul></form>
       <div class="map-wrap"><div id="coMap"></div><div class="map-pin" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22s-7-6.4-7-12a7 7 0 0 1 14 0c0 5.6-7 12-7 12z"/><circle cx="12" cy="10" r="2.6" fill="#fff"/></svg></div>
       <button type="button" class="map-me">◎ Lokasi saya</button></div>
       <p class="map-addr">Geser peta sampai pin tepat di rumah / toko kamu.</p>
       <button type="button" class="btn btn-primary map-ok">Pakai Lokasi Ini</button></div>`;
     document.body.appendChild(mp);
     const addrEl = mp.querySelector('.map-addr');
-    let revT = 0, lastRev = '';
+    const sForm = mp.querySelector('.map-search'), sIn = sForm.querySelector('input'), sRes = sForm.querySelector('.map-res');
+    let sT = 0, sLast = '';
+    const doSearch = () => {
+      const q = sIn.value.trim(); if (q.length < 3 || q === sLast) return; sLast = q;
+      const NS = `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=id&accept-language=id&q=${encodeURIComponent(q)}`;
+      let vb = '';
+      if (map) { const c = map.getCenter(), d = 0.25; vb = `&viewbox=${c.lng - d},${c.lat + d},${c.lng + d},${c.lat - d}&bounded=1`; }
+      (vb ? fetch(NS + vb).then((r) => r.json()) : Promise.resolve([]))
+        .then((d) => (d && d.length ? d : fetch(NS).then((r) => r.json())))
+        .then((d) => {
+          sRes.innerHTML = d && d.length ? d.map((x) => `<li data-ll="${x.lat},${x.lon}">${esc(x.display_name)}</li>`).join('') : '<li class="none">Tidak ditemukan. Coba kata lain atau geser peta manual.</li>';
+          sRes.hidden = false;
+        }).catch(() => {});
+    };
+    sIn.addEventListener('input', () => { clearTimeout(sT); sLast = sLast === sIn.value.trim() ? sLast : ''; if (sIn.value.trim().length < 3) { sRes.hidden = true; return; } sT = setTimeout(doSearch, 900); });
+    sForm.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(sT); sLast = ''; doSearch(); });
+    sRes.addEventListener('click', (e) => {
+      const li = e.target.closest('li[data-ll]'); if (!li || !map) return;
+      const [a, b] = li.dataset.ll.split(',').map(Number); map.setView([a, b], 18); sRes.hidden = true; sIn.value = li.textContent.split(',')[0];
+    });
+    let revT = 0, lastRev = '', lastZip = '';
     const reverse = () => { clearTimeout(revT); revT = setTimeout(() => {
       const c = map.getCenter();
       fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&accept-language=id&lat=${c.lat}&lon=${c.lng}`).then((r) => r.json())
-        .then((d) => { lastRev = d && d.display_name ? d.display_name : ''; addrEl.textContent = lastRev || 'Geser peta sampai pin tepat di lokasi kamu.'; }).catch(() => {});
+        .then((d) => { lastZip = d && d.address && d.address.postcode ? String(d.address.postcode).replace(/\D/g, '').slice(0, 5) : ''; lastRev = d && d.display_name ? d.display_name : ''; addrEl.textContent = lastRev || 'Geser peta sampai pin tepat di lokasi kamu.'; }).catch(() => {});
     }, 600); };
     const openMap = async () => {
       mp.hidden = false; addrEl.textContent = 'Memuat peta…';
@@ -1144,6 +1166,7 @@
         const c = map.getCenter(); f().pin.value = `${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
         const ta = f().city;
         if (!ta.value.trim() && lastRev) { ta.value = lastRev.split(',').slice(0, 3).join(',').trim().slice(0, 250); $('#addrCount').textContent = `${ta.value.length} / 250`; }
+        if (!f().zip.value && lastZip) f().zip.value = lastZip;
         pinLabel(); mp.hidden = true; f().dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
