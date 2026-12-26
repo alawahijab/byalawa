@@ -2199,7 +2199,7 @@
       if (!form.category.value) { form.category.focus(); return toast('Pilih kategori dulu', 'error'); }
       if (form.sellAlawa && !form.sellRetail.checked && !form.sellAlawa.checked && !form.privateLabel.checked && !form.nonLabel.checked) { form.sellAlawa.focus(); return toast('Centang minimal satu jenis penjualan', 'error'); }
       if (form.price && !form.price.disabled && !+form.price.value && !+form.resellerPrice.value) { form.price.focus(); return toast('Isi harga ecer atau harga reseller ALAWA', 'error'); }
-      if (form.resellerPrice && !form.resellerPrice.disabled && +form.resellerPrice.value && +form.price.value && +form.resellerPrice.value >= +form.price.value) return toast('Harga reseller harus lebih murah dari harga ecer', 'error');
+      if (form.resellerPrice && (!form.sellRetail || form.sellRetail.checked) && (!form.sellAlawa || form.sellAlawa.checked) && !form.resellerPrice.disabled && +form.resellerPrice.value && +form.price.value && +form.resellerPrice.value >= +form.price.value) return toast('Harga reseller harus lebih murah dari harga ecer', 'error');
       const fd = new FormData(form);
       const data = {
         name: fd.get('name').trim(), sku: fd.get('sku').trim() || makeSku(fd.get('name'), fd.get('category'), p.id), category: fd.get('category'), material: fd.get('material').trim(),
