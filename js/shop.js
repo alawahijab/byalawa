@@ -333,7 +333,7 @@
     $('#pdCategory').textContent = p.category;
     $('#pdName').textContent = p.name;
     { const inCart = cart.filter((it) => it.id === p.id), m0 = inCart.map(modeOf).find((m) => modesOf(p).includes(m) && !locked(p, m));
-      current.mode = m0 || modesOf(p)[0]; const br = inCart.find((it) => it.brand && modeOf(it) === current.mode); $('#pdBrand').value = br ? br.brand : ''; }
+      current.mode = m0 || modesOf(p)[0]; $('#pdBrand').value = ''; loadSel(); }
     $('#pdTiers').innerHTML = false ? `
       <div class="row"><span>Harga ecer</span><b>${rupiah(p.price)} / pcs</b></div>
       <div class="row"><span>Harga reseller<br><small>min. ${resellerMin(p)} pcs, boleh campur warna</small></span><b>${rupiah(p.resellerPrice)} / pcs</b></div>
@@ -465,6 +465,7 @@
   const pickMax = (p, c) => (free(p, current.mode || 'ecer') ? 9999 : c.stock);
   const CART_ICO = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.2 10.2a2 2 0 0 0 2 1.6h7.6a2 2 0 0 0 2-1.5L20.5 8H6.2"/><circle cx="10" cy="20" r="1.3"/><circle cx="17" cy="20" r="1.3"/><path d="M13 9v4M11 11h4"/></svg>';
   function renderPick() {
+    syncSel();
     const p = current.product, m = current.mode || 'ecer', names = Object.keys(current.sel);
     $('#pdPick').innerHTML = names.map((n) => { const c = p.colors.find((x) => x.name === n) || {}; return `<div class="pick-row">
         <i style="background:${esc(c.hex)}"></i><span>${esc(n)}<small>${poOf(p, m) ? 'PO' : p.stockOff ? 'cek stok WA' : `stok ${c.stock}`}</small></span>
@@ -477,9 +478,7 @@
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
     $('#addToCart').innerHTML = CART_ICO + '<span>Keranjang</span>'; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
     $('#buyNow').hidden = false; $('#pdHaveAcc').hidden = true; if (!locked(p, m)) $('#pdLogin').hidden = true;
-    { const MODE_NAME = { ecer: 'Satuan', alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' }, ic = cart.filter((it) => it.id === p.id), box = $('#pdInCart');
-      if (box) { box.hidden = !ic.length;
-        box.innerHTML = ic.length ? `<b>🛒 Sudah di keranjang</b><ul>${ic.map((it) => `<li><span>${esc(it.color)} · ${MODE_NAME[modeOf(it)] || ''}${it.brand ? ' · ' + esc(it.brand) : ''}</span><b>${it.qty} pcs</b></li>`).join('')}</ul><button type="button" class="link-btn" id="pdSeeCart">Lihat keranjang →</button>` : ''; } }
+    { const box = $('#pdInCart'); if (box) { box.hidden = !current.linked; box.innerHTML = current.linked ? '🛒 Warna &amp; jumlah di atas adalah <b>isi keranjang kamu</b>. Ubah jumlahnya di sini, keranjang langsung ikut berubah. <button type="button" class="link-btn" id="pdSeeCart">Lihat keranjang →</button>' : ''; } }
     { const mb = member(), on = needsMember(p, m) && isMemberOf(m);
       $('#pdWho').hidden = !on;
       if (on) $('#pdWho').innerHTML = `✓ Masuk sebagai mitra${mb.regType ? ' (' + esc(mb.regType) + ')' : ''} · harga ${esc(REG_TYPE[m])}${mb.store && m === 'pl' ? ' · ' + esc(mb.store) : ''}${mb.name ? ' · ' + esc(mb.name) : ''} · ${esc(mb.phone || '')} <button type="button" class="link-btn" id="pdLogout">Keluar</button>`; }
@@ -501,12 +500,29 @@
     return p ? { p, c: p.colors.find((c) => c.name === it.color) } : {};
   };
 
+  /* Halaman produk = editor isi keranjang: warna & jumlah yang sudah di keranjang langsung tampil dan bisa diubah */
+  function loadSel() {
+    const p = current.product, m = current.mode || 'ecer', items = cart.filter((x) => x.id === p.id && modeOf(x) === m);
+    current.sel = {}; items.forEach((x) => { current.sel[x.color] = (current.sel[x.color] || 0) + x.qty; });
+    current.linked = items.length > 0 && !locked(p, m);
+    if (items.length) { current.color = items[0].color; const br = items.find((x) => x.brand); if (br) $('#pdBrand').value = br.brand; }
+  }
+  function syncSel() {
+    const p = current.product, m = current.mode || 'ecer'; if (!current.linked || locked(p, m)) return;
+    const brand = needBrand(m) ? $('#pdBrand').value.trim() : ''; if (needBrand(m) && !brand) return;
+    const keep = cart.filter((x) => !(x.id === p.id && modeOf(x) === m)), add = Object.entries(current.sel).filter(([, q]) => q > 0).map(([color, qty]) => ({ id: p.id, color, qty, mode: m, ...(brand ? { brand } : {}) }));
+    const sig = (l) => JSON.stringify(l.filter((x) => x.id === p.id && modeOf(x) === m).map((x) => [x.color, x.qty, x.brand || '']).sort());
+    if (sig(cart) === sig(add)) return;
+    cart = [...keep, ...add]; saveCart();
+    if (!add.length) current.linked = false;
+  }
   function addToCart(buy) {
     const p = current.product, mode = current.mode || 'ecer';
     if (locked(p, mode)) return goRegister(mode);
     const brand = needBrand(mode) ? $('#pdBrand').value.trim() : '';
     if (needBrand(mode) && !brand) { $('#pdBrand').focus(); return toast(mode === 'pl' ? 'Isi nama brand kamu dulu' : 'Isi nama kamu / toko dulu'); }
     const names = Object.keys(current.sel); if (!names.length) return toast('Pilih warna dulu');
+    if (current.linked) { syncSel(); toast('Keranjang diperbarui'); if (buy === true) { hideProduct(); if (history.state && history.state.pd) history.back(); openCart(); if (!shortOf().length) cartStep(2); } return; }
     let cut = false, added = 0;
     names.forEach((color) => {
       const c = p.colors.find((x) => x.name === color); let qty = current.sel[color];
@@ -520,7 +536,7 @@
     if (!added) return toast('Stok warna yang dipilih sudah habis di keranjang');
     toast(cut ? 'Sebagian jumlah disesuaikan dengan stok tersedia' : `${added} pcs ${p.name}${names.length === 1 ? ' · ' + names[0] : ` (${names.length} warna)`} masuk keranjang`);
     saveCart();
-    if (mode === 'ecer' && buy !== true) { current.sel = current.color ? { [current.color]: 1 } : {}; renderProductColor(); return; } // Alawa: tetap di halaman produk, bisa pilih warna lain
+    if (mode === 'ecer' && buy !== true) { loadSel(); renderProductColor(); return; } // Alawa: tetap di halaman produk, bisa pilih warna lain
     hideProduct();
     if (history.state && history.state.pd) history.back();
     if (buy === true) { openCart(); if (!shortOf().length) cartStep(2); }
@@ -980,7 +996,7 @@
       if (sw) {
         const n = sw.dataset.pick, p = current.product, c = p.colors.find((x) => x.name === n);
         if (locked(p, current.mode || 'ecer')) { current.color = n; renderProductColor(); return; }
-        if ((current.mode || 'ecer') === 'ecer') { // Alawa (satuan): ala marketplace, pilih 1 warna -> atur jumlah -> keranjang
+        if ((current.mode || 'ecer') === 'ecer' && !current.linked) { // Alawa (satuan): ala marketplace, pilih 1 warna -> atur jumlah -> keranjang
           if (c.stock <= 0 && !free(p, 'ecer')) { current.color = n; renderProductColor(); return toast(`Warna ${n} sedang habis`); }
           current.sel = { [n]: current.sel[n] || 1 }; current.color = n; renderProductColor(); return;
         }
@@ -998,7 +1014,7 @@
       }
       if (e.target.closest('#pdTopCart, #pdSeeCart')) return openCart();
       const md = e.target.closest('[data-mode]');
-      if (md) { current.mode = md.dataset.mode; renderMode(); renderProductColor(); }
+      if (md) { current.mode = md.dataset.mode; loadSel(); renderMode(); renderProductColor(); }
     });
     $('#qtyMinus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.max(1, (+i.value || 1) - 1); });
     $('#qtyPlus').addEventListener('click', () => { const i = $('#qtyInput'); i.value = Math.min(+i.max || 99, (+i.value || 1) + 1); });
