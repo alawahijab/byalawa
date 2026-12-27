@@ -654,6 +654,8 @@
     const h = location.hash.replace(/^#admin\/?/, '') || 'dashboard';
     const meta = PAGES[h];
     page = meta && (!meta.roles || meta.roles.includes(ROLE)) ? h : 'dashboard';
+    // dropdown teks di Pengaturan hanya tetap terbuka selama masih di halaman Pengaturan (mis. setelah Simpan)
+    if (page !== 'pengaturan') { try { sessionStorage.removeItem('alawa_txt_open'); } catch (e) {} }
     $$('#sideNav a').forEach((a) => a.classList.toggle('active', a.dataset.page === page));
     $('#pageTitle').textContent = PAGES[page].title;
     $('#pageSub').textContent = PAGES[page].sub;
