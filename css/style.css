@@ -777,3 +777,10 @@ select:invalid { color: var(--ink-2); }
 .pay-img-bca { height: 28px; }
 #payPickLogo .pay-img { height: 28px; max-width: 90px; }
 #payPickLogo .pay-img-bca { height: 18px; }
+
+/* Produk yang sudah ada di keranjang (halaman produk) */
+.pd-incart { margin: 10px 0; padding: 10px 14px; border: 1px solid #e6dccf; background: #fbf7f2; border-radius: 10px; font-size: .88rem; }
+.pd-incart ul { list-style: none; margin: 6px 0; padding: 0; }
+.pd-incart li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; color: var(--ink-soft, #6b5e55); }
+.pd-incart li b { color: var(--ink); }
+.pd-incart .link-btn { font-size: .85rem; padding: 0; }

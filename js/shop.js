@@ -255,14 +255,18 @@
     return out; };
   /* Mitra terdaftar (disimpan di perangkat setelah isi form kemitraan) */
   // status mitra hanya selama halaman terbuka: refresh / tutup tab = harus masuk lagi
-  let MEMBER = null; localStorage.removeItem('alawa_member');
+  // login mitra disimpan di tab ini selama keranjang masih berisi produk harga mitra (refresh tidak mengunci lagi)
+  const MB_KEY = 'alawa_member_tab';
+  let MEMBER = (() => { try { const m = JSON.parse(sessionStorage.getItem(MB_KEY) || 'null'); return m && cart.some((it) => it.mode && it.mode !== 'ecer') ? m : null; } catch (e) { return null; } })();
+  localStorage.removeItem('alawa_member');
+  const keepMember = () => { try { MEMBER ? sessionStorage.setItem(MB_KEY, JSON.stringify(MEMBER)) : sessionStorage.removeItem(MB_KEY); } catch (e) {} };
   const member = () => MEMBER;
   const needsMember = (p, m) => m !== 'ecer';
   const memberTypes = (mb) => mb ? (mb.types || (mb.type ? [mb.type] : [])) : [];
   const isMemberOf = (m) => memberTypes(member()).includes(REG_TYPE[m]);
   // terdaftar sebagai mitra jenis apa pun = boleh beli dengan harga semua jenis mitra (Reseller / Private Label / Non Label)
   const saveMember = (data, type, first) => { const old = member() || {}; const types = Object.values(REG_TYPE);
-    MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types, regType: type || old.regType, first: first ? types : [] }; };
+    MEMBER = { ...old, ...Object.fromEntries(Object.entries(data).filter(([, v]) => v)), types, regType: type || old.regType, first: first ? types : [] }; keepMember(); };
   /* Mitra baru (belum aktif): order pertama wajib minimal sekian pcs per jenis (boleh campur produk & warna) */
   // minimal pembelian pertama per jenis mitra (Pengaturan -> Syarat mitra)
   const PARTNER_MIN = () => { const s = catalog.settings || {}; return { 'Reseller': +s.partnerMinReseller || 3, 'Non Label': +s.partnerMinNonLabel || 3, 'Private Label': +s.partnerMinPL || 3 }; };
@@ -328,7 +332,8 @@
     $('#pdTopName').textContent = p.name;
     $('#pdCategory').textContent = p.category;
     $('#pdName').textContent = p.name;
-    current.mode = modesOf(p)[0]; $('#pdBrand').value = '';
+    { const inCart = cart.filter((it) => it.id === p.id), m0 = inCart.map(modeOf).find((m) => modesOf(p).includes(m) && !locked(p, m));
+      current.mode = m0 || modesOf(p)[0]; const br = inCart.find((it) => it.brand && modeOf(it) === current.mode); $('#pdBrand').value = br ? br.brand : ''; }
     $('#pdTiers').innerHTML = false ? `
       <div class="row"><span>Harga ecer</span><b>${rupiah(p.price)} / pcs</b></div>
       <div class="row"><span>Harga reseller<br><small>min. ${resellerMin(p)} pcs, boleh campur warna</small></span><b>${rupiah(p.resellerPrice)} / pcs</b></div>
@@ -472,6 +477,9 @@
     $('#addToCart').disabled = $('#buyNow').disabled = !ok;
     $('#addToCart').innerHTML = CART_ICO + '<span>Keranjang</span>'; $('#addToCart').title = poOf(p, m) ? 'Masukkan keranjang (PO)' : 'Masukkan keranjang';
     $('#buyNow').hidden = false; $('#pdHaveAcc').hidden = true; if (!locked(p, m)) $('#pdLogin').hidden = true;
+    { const MODE_NAME = { ecer: 'Satuan', alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' }, ic = cart.filter((it) => it.id === p.id), box = $('#pdInCart');
+      if (box) { box.hidden = !ic.length;
+        box.innerHTML = ic.length ? `<b>🛒 Sudah di keranjang</b><ul>${ic.map((it) => `<li><span>${esc(it.color)} · ${MODE_NAME[modeOf(it)] || ''}${it.brand ? ' · ' + esc(it.brand) : ''}</span><b>${it.qty} pcs</b></li>`).join('')}</ul><button type="button" class="link-btn" id="pdSeeCart">Lihat keranjang →</button>` : ''; } }
     { const mb = member(), on = needsMember(p, m) && isMemberOf(m);
       $('#pdWho').hidden = !on;
       if (on) $('#pdWho').innerHTML = `✓ Masuk sebagai mitra${mb.regType ? ' (' + esc(mb.regType) + ')' : ''} · harga ${esc(REG_TYPE[m])}${mb.store && m === 'pl' ? ' · ' + esc(mb.store) : ''}${mb.name ? ' · ' + esc(mb.name) : ''} · ${esc(mb.phone || '')} <button type="button" class="link-btn" id="pdLogout">Keluar</button>`; }
@@ -988,7 +996,7 @@
         if (rm) delete current.sel[n];
         return renderProductColor();
       }
-      if (e.target.closest('#pdTopCart')) return openCart();
+      if (e.target.closest('#pdTopCart, #pdSeeCart')) return openCart();
       const md = e.target.closest('[data-mode]');
       if (md) { current.mode = md.dataset.mode; renderMode(); renderProductColor(); }
     });
@@ -1044,7 +1052,7 @@
     $('#resellerForm').addEventListener('submit', resellerSubmit);
     document.addEventListener('click', (e) => { if (!e.target.closest('#pdLogout')) return;
       const mb = member(), t = REG_TYPE[current.mode]; if (!mb) return;
-      MEMBER = null;
+      MEMBER = null; keepMember();
       current.sel = {}; $('#pdBrand').value = ''; toast('Keluar dari akun mitra'); renderMode(); renderProductColor(); });
     $('#checkoutForm').addEventListener('input', (e) => {
       if (e.target.name === 'city') $('#addrCount').textContent = `${e.target.value.length} / 250`;
