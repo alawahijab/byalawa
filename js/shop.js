@@ -274,7 +274,8 @@
   const isFirst = (m) => m !== 'ecer' && ((member() || {}).first || []).includes(REG_TYPE[m]);
   const firstShort = () => { let q = 0, m0 = null; cart.forEach((it) => { const m = modeOf(it); if (isFirst(m)) { q += it.qty; m0 = m0 || m; } });
     return m0 && q < FIRST_MIN() ? [{ m: m0, need: FIRST_MIN() - q }] : []; };
-  const locked = (p, m) => needsMember(p, m) && !isMemberOf(m);
+  // produk yang sudah ada di keranjang dengan jenis harga ini tidak dikunci lagi (tetap bisa ubah jumlah)
+  const locked = (p, m) => needsMember(p, m) && !isMemberOf(m) && !cart.some((it) => it.id === p.id && modeOf(it) === m);
   function syncRegBrand() { const f = $('#resellerForm'), pl = f.type.value === 'Private Label'; $('#regBrandBox').hidden = !pl; f.store.required = pl; if (!pl) f.store.value = ''; }
   const REG_TYPE = { alawa: 'Reseller', pl: 'Private Label', nl: 'Non Label' };
   // ke formulir pendaftaran: pastikan benar-benar berhenti di bagian formulir (browser kadang mengembalikan posisi scroll lama)
