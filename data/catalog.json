@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T04:22:24.359Z",
+  "generatedAt": "2026-12-27T09:40:57.386Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -43,18 +43,18 @@
       "active": true,
       "colors": [
         {
-          "hex": "#cdb99c",
           "name": "Sand",
+          "hex": "#cdb99c",
           "stock": 26
         },
         {
-          "hex": "#8fa1b3",
           "name": "Dusty Blue",
+          "hex": "#8fa1b3",
           "stock": 14
         },
         {
-          "hex": "#b0674d",
           "name": "Terracotta",
+          "hex": "#b0674d",
           "stock": 6
         }
       ],
@@ -72,18 +72,19 @@
       "plPoDays": 0,
       "createdAt": "2026-06-01",
       "sellAlawa": true,
-      "updatedAt": "2026-12-22T03:23:41.508Z",
+      "updatedAt": "2026-12-27T09:40:52.630Z",
       "updatedBy": "Dummy",
       "ecerPoDays": 0,
       "sellRetail": true,
       "alawaPoDays": 0,
       "description": "Cotton voile dengan motif tipis, ringan dan menyerap keringat.",
       "nonLabelMin": 0,
-      "resellerMin": 1,
+      "resellerMin": 3,
       "updatedRole": "owner",
       "privateLabel": false,
       "nonLabelPrice": 0,
-      "resellerPrice": 75000
+      "resellerPrice": 75000,
+      "stockOff": false
     },
     {
       "id": "p7",
