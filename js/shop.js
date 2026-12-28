@@ -1163,10 +1163,12 @@
     document.body.appendChild(mp);
     const addrEl = mp.querySelector('.map-addr');
     const sForm = mp.querySelector('.map-search'), sIn = sForm.querySelector('input'), sRes = sForm.querySelector('.map-res');
-    let sT = 0, sLast = '';
+    let sT = 0, sLast = '', sNum = '';
     const doSearch = () => {
       const q = sIn.value.trim(); if (q.length < 3 || q === sLast) return; sLast = q;
-      const qq = q.replace(/\b(jl|jln)\b\.?/gi, 'jalan').replace(/\bgg\b\.?/gi, 'gang').replace(/\bperum\b\.?/gi, 'perumahan');
+      // nomor rumah (No 17 / No.17 / Nomor 17) jarang ada di peta gratis: cari jalannya, nomornya diingat
+      const num = (q.match(/\b(?:no|nomor|nmr)\.?\s*(\d+[a-z]?)\b/i) || [])[1] || '';
+      const qq = q.replace(/\b(?:no|nomor|nmr)\.?\s*\d+[a-z]?\b/gi, ' ').replace(/\b(?:rt|rw)\.?\s*\d+\b/gi, ' ').replace(/\s+/g, ' ').trim().replace(/\b(jl|jln)\b\.?/gi, 'jalan').replace(/\bgg\b\.?/gi, 'gang').replace(/\bperum\b\.?/gi, 'perumahan');
       const c = map ? map.getCenter() : null;
       const fromPhoton = (j) => (j && j.features || []).filter((x) => (x.properties.countrycode || 'ID') === 'ID').map((x) => {
         const P = x.properties, [lon, lat] = x.geometry.coordinates;
@@ -1175,9 +1177,14 @@
         return { lat, lon, display_name: [...new Set(parts)].join(', ') };
       });
       const NS = `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=id&accept-language=id&q=${encodeURIComponent(qq)}`;
-      fetch(`https://photon.komoot.io/api/?limit=8&q=${encodeURIComponent(qq + ' indonesia')}${c ? `&lat=${c.lat}&lon=${c.lng}` : ''}`).then((r) => r.json()).then(fromPhoton).catch(() => [])
+      fetch(`https://photon.komoot.io/api/?limit=8&q=${encodeURIComponent(qq + ' indonesia')}${c ? `&lat=${c.lat}&lon=${c.lng}&zoom=14&location_bias_scale=0.1` : ''}`).then((r) => r.json()).then(fromPhoton).catch(() => [])
         .then((d) => (d && d.length ? d : fetch(NS).then((r) => r.json())))
         .then((d) => {
+          // utamakan hasil di kecamatan / kota yang dipilih di alamat
+          const ar = f().area.value.toLowerCase().split(',').map((x) => x.replace(/kab\.|kota/g, '').trim()).filter(Boolean);
+          const sc = (x) => ar.filter((a) => x.display_name.toLowerCase().includes(a)).length;
+          if (d && d.length) d = d.map((x, i) => ({ ...x, i })).sort((a, b) => sc(b) - sc(a) || a.i - b.i);
+          sNum = num;
           sRes.innerHTML = d && d.length ? d.map((x) => `<li data-ll="${x.lat},${x.lon}">${esc(x.display_name)}</li>`).join('') : '<li class="none">Tidak ditemukan. Coba kata lain atau geser peta manual.</li>';
           sRes.hidden = false;
         }).catch(() => {});
@@ -1186,7 +1193,8 @@
     sForm.addEventListener('submit', (e) => { e.preventDefault(); clearTimeout(sT); sLast = ''; doSearch(); });
     sRes.addEventListener('click', (e) => {
       const li = e.target.closest('li[data-ll]'); if (!li || !map) return;
-      const [a, b] = li.dataset.ll.split(',').map(Number); map.setView([a, b], 18); sRes.hidden = true; sIn.value = li.textContent.split(',')[0];
+      const [a, b] = li.dataset.ll.split(',').map(Number); map.setView([a, b], 18); sRes.hidden = true; sIn.value = li.textContent.split(',')[0] + (sNum ? ' No. ' + sNum : '');
+      if (sNum) toast(`Nomor ${sNum} tidak ada di peta. Geser peta sampai pin tepat di rumahnya ya.`);
     });
     let revT = 0, lastRev = '', lastZip = '';
     const reverse = () => { clearTimeout(revT); revT = setTimeout(() => {
@@ -1200,7 +1208,8 @@
       try { await loadLeaflet(); } catch (e) { addrEl.textContent = 'Peta gagal dimuat. Periksa internet lalu coba lagi.'; return; }
       const L = window.L;
       if (!map) {
-        map = L.map('coMap', { zoomControl: true, attributionControl: true }).setView([-2.5, 118], 5);
+        // zoom selalu dari tengah: pin (di tengah peta) tetap di titik yang dipilih saat di-zoom
+        map = L.map('coMap', { zoomControl: true, attributionControl: true, scrollWheelZoom: 'center', doubleClickZoom: 'center', touchZoom: 'center' }).setView([-2.5, 118], 5);
         const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
         // tampilan satelit gratis (Esri) + nama jalan di atasnya
         const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
