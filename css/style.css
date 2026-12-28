@@ -784,3 +784,6 @@ select:invalid { color: var(--ink-2); }
 .pd-incart li { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; color: var(--ink-soft, #6b5e55); }
 .pd-incart li b { color: var(--ink); }
 .pd-incart .link-btn { font-size: .85rem; padding: 0; }
+#coMap .leaflet-control-layers { border: 0; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,.18); padding: 4px 10px; font: inherit; font-size: .85rem; }
+#coMap .leaflet-control-layers-base { display: flex; gap: 12px; }
+#coMap .leaflet-control-layers-base label { margin: 0; cursor: pointer; }

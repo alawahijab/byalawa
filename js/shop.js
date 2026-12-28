@@ -1201,7 +1201,15 @@
       const L = window.L;
       if (!map) {
         map = L.map('coMap', { zoomControl: true, attributionControl: true }).setView([-2.5, 118], 5);
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+        const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+        // tampilan satelit gratis (Esri) + nama jalan di atasnya
+        const esri = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+        const sat = L.layerGroup([
+          L.tileLayer(esri + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19, attribution: 'Citra © Esri' }),
+          L.tileLayer(esri + 'Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19 }),
+          L.tileLayer(esri + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 20, maxNativeZoom: 19 }),
+        ]);
+        L.control.layers({ 'Peta': osm, 'Satelit': sat }, null, { collapsed: false, position: 'topright' }).addTo(map);
         map.on('moveend', reverse);
       }
       setTimeout(() => map.invalidateSize(), 60);
