@@ -643,11 +643,16 @@
   const shipCost = () => { const o = shipOpts()[co.ship]; return o ? shipPrice(o) + (co.ins && insFee() ? insFee() : 0) : 0; };
   const addrOk = () => { const f = $('#checkoutForm'); return f.area.value.trim().length >= 3 && f.city.value.trim().length >= 5; };
   const cheapest = () => { const l = shipOpts(); let k = -1; l.forEach((o, i) => { if (k < 0 || shipPrice(o) < shipPrice(l[k])) k = i; }); return k; };
+  // kurir pilihan pembeli (ongkir dicek admin): [kunci, nama, warna latar, warna teks, logo]
+  const KURIR = [['jnt', 'J&T Express', '#E3001B', '#fff', 'J&amp;T', 'EZ (2 - 4 hari)'], ['jne', 'JNE', '#00428D', '#fff', 'JNE', 'Reguler (2 - 4 hari)'], ['gosend', 'GoSend', '#00AA13', '#fff', 'GoSend', 'Instan / Sameday (hari ini, dalam kota)'], ['lion', 'Lion Parcel', '#E31E24', '#fff', 'LION', 'Reg Pack (2 - 3 hari)']];
+  co.kurir = (() => { try { return sessionStorage.getItem('alawa_kurir') || ''; } catch (e) { return ''; } })();
+  const kurirName = () => (KURIR.find((x) => x[0] === co.kurir) || [])[1] || '';
   function renderShip() {
     const l = shipOpts(), box = $('#shipBox');
     if (co.ship >= l.length) co.ship = -1;
     if (!addrOk()) box.innerHTML = '<div class="co-hint">Lengkapi rincian alamat untuk melihat metode pengiriman yang tersedia.</div>';
-    else if (!l.length) box.innerHTML = `<div class="co-hint">${freeShip() ? 'Pesananmu <b>gratis ongkir</b> 🎉' : 'Ongkir akan dikonfirmasi admin lewat WhatsApp setelah pesanan masuk.'}</div>`;
+    else if (!l.length) box.innerHTML = `<div class="kurir-list">${KURIR.map(([k, n, bg, fg, t, eta]) => `<button type="button" class="kurir-row ${co.kurir === k ? 'on' : ''}" data-kurir="${k}"><span class="radio"></span><i class="kurir-logo" style="background:${bg};color:${fg}">${t}</i><span class="ship-txt"><b>${n}</b><small>${eta}</small></span><span class="kurir-cek">Ongkir dicek admin</span></button>`).join('')}</div>
+      <div class="co-hint">${freeShip() ? 'Pesananmu <b>gratis ongkir</b> 🎉' : 'Berat & ongkir akan dicek dan dikonfirmasi admin lewat WhatsApp setelah pesanan masuk.'}</div>`;
     else {
       if (co.ship < 0) co.ship = cheapest();
       const o = l[co.ship];
@@ -750,17 +755,18 @@
     const count = items.reduce((a, i) => a + i.qty, 0);
     const pay = payList().find((m) => m.key === co.pay) || null;
     const so = shipOpts()[co.ship], ship = so && addrOk() ? shipCost() : 0;
+    if (!so && !kurirName()) { toast('Pilih kurir pengiriman dulu'); $('#shipBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const courier = so ? `${so.name}${so.service ? ' ' + so.service : ''}${co.ins && insFee() ? ' + asuransi' : ''}` : '';
     const buyer = { name: f.get('name'), phone: f.get('phone'), city: (() => { const g = (k) => String(f.get(k) || '').trim(), rt = g('rt'), rw = g('rw'); return [g('city'), rt || rw ? `RT ${rt || '-'}/RW ${rw || '-'}` : '', g('area'), g('zip')].filter(Boolean).join(', '); })(), note: f.get('note') || '' };
     const pinV = String(f.get('pin') || '');
     const mbr = member(), usedModes = [...new Set(cart.map(modeOf).filter((m) => m !== 'ecer'))];
     const partnerNote = mbr && usedModes.length ? `Mitra ${mbr.regType || ''}${mbr.first && mbr.first.length ? ' (order pertama)' : ''} beli harga ${usedModes.map((m) => REG_TYPE[m]).join(' + ')}`.replace(/\s+/g, ' ') : '';
-    const noteOut = [partnerNote, pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : '', buyer.note, pinV ? `Peta: https://maps.google.com/?q=${pinV}` : ''].filter(Boolean).join(' · ');
+    const noteOut = [partnerNote, pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : kurirName() ? `Kurir: ${kurirName()} (ongkir dicek admin)` : '', buyer.note, pinV ? `Peta: https://maps.google.com/?q=${pinV}` : ''].filter(Boolean).join(' · ');
     const freeShip = !!(s.freeShipMin && count >= s.freeShipMin) || !!courier;
 
     let res = null;
     if (s.orderApi) {
-      try { res = await sendOnline(s.orderApi, { ...buyer, note: noteOut, payMethod: pay ? pay.name : '', courier, shipping: ship, items, total: total + ship }); }
+      try { res = await sendOnline(s.orderApi, { ...buyer, note: noteOut, payMethod: pay ? pay.name : '', courier: courier || kurirName(), shipping: ship, items, total: total + ship }); }
       catch (err) { console.warn('Pesanan online gagal:', err); }
     }
     const ref = res ? res.code : 'WEB-' + Date.now().toString(36).toUpperCase().slice(-6);
@@ -769,7 +775,7 @@
       `No. pesanan: ${ref}`, '',
       ...items.map((i, n) => `${n + 1}. ${i.name} — ${i.color} x${i.qty} = ${rupiah(i.price * i.qty)}`), '',
       courier ? `Subtotal: ${rupiah(total)} (${count} pcs)` : `Total: ${rupiah(total)} (${count} pcs)${s.freeShipMin && count >= s.freeShipMin ? ' — gratis ongkir' : ''}`,
-      courier ? `Ongkir (${courier}): ${ship ? rupiah(ship) : 'Gratis'}` : '', courier ? `Total: ${rupiah(total + ship)}` : '', '',
+      courier ? `Ongkir (${courier}): ${ship ? rupiah(ship) : 'Gratis'}` : '', courier ? `Total: ${rupiah(total + ship)}` : '', !courier && kurirName() ? `Kurir: ${kurirName()} (ongkir dicek admin)` : '', '',
       `Nama: ${buyer.name}`, `WA: ${buyer.phone}`, `Alamat: ${buyer.city}`,
       pay ? `Pembayaran: ${pay.name}` : '',
       buyer.note ? `Catatan: ${buyer.note}` : ''
@@ -1048,6 +1054,7 @@
       if (e.target.closest('[data-pay-more]')) { co.more = !co.more; drawPayPop(); return; }
       { const g = e.target.closest('[data-pay-group]'); if (g) { co.payOpen = co.payOpen || {}; const k = g.dataset.payGroup; co.payOpen[k] = !g.parentElement.classList.contains('open'); drawPayPop(); return; } }
       if (e.target.closest('[data-pay-ok]')) { if (co.pick) co.pay = co.pick; $('#payPop').hidden = true; syncPay(); return; }
+      { const kt = e.target.closest('[data-kurir]'); if (kt) { co.kurir = kt.dataset.kurir; try { sessionStorage.setItem('alawa_kurir', co.kurir); } catch (x) {} renderShip(); return; } }
       if (e.target.closest('#shipPick')) { co.shipPick = co.ship; co.insPick = co.ins; drawShipPop(); $('#shipPop').hidden = false; return; }
       if (e.target.closest('[data-ship-close]') || e.target.id === 'shipPop') { $('#shipPop').hidden = true; return; }
       if (e.target.closest('[data-ins]')) { if (e.target.matches('input')) { co.insPick = e.target.checked; } return; }
@@ -1139,7 +1146,7 @@
       f().area.value = [nice(x.name), nice(sel.kec.name), nice(sel.kota.name), nice(sel.prov.name)].join(', ');
       fillZip(x.name, sel.kec.name);
       f().pin.value = ''; pinLabel(); label(); close();
-      f().dispatchEvent(new Event('input', { bubbles: true }));
+      f().area.dispatchEvent(new Event('input', { bubbles: true }));
     });
     q.addEventListener('input', draw);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
