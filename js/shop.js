@@ -1085,31 +1085,31 @@
     const nice = (s) => String(s).toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()).replace(/^Kabupaten /, 'Kab. ').replace(/\bDki\b/, 'DKI').replace(/\bDi\b/, 'DI');
     const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
     const f = () => $('#checkoutForm');
-    const sel = { prov: null, kota: null, kec: null };
+    const sel = { prov: null, kota: null, kec: null, kel: null };
     let step = 0, items = [];
     const pop = document.createElement('div'); pop.className = 'rg-pop'; pop.hidden = true;
     pop.innerHTML = `<div class="rg-box"><div class="rg-head"><b>Pilih Alamat</b><button type="button" class="rg-x" aria-label="Tutup">✕</button></div>
-      <div class="rg-tabs"><button type="button" data-s="0">Provinsi</button><button type="button" data-s="1">Kota/Kabupaten</button><button type="button" data-s="2">Kecamatan</button></div>
+      <div class="rg-tabs"><button type="button" data-s="0">Provinsi</button><button type="button" data-s="1">Kota/Kabupaten</button><button type="button" data-s="2">Kecamatan</button><button type="button" data-s="3">Kelurahan/Desa</button></div>
       <input class="rg-q" placeholder="Cari…" autocomplete="off" /><div class="rg-list"></div></div>`;
     document.body.appendChild(pop);
     const list = pop.querySelector('.rg-list'), q = pop.querySelector('.rg-q');
     const draw = () => {
-      pop.querySelectorAll('.rg-tabs button').forEach((b, i) => { b.classList.toggle('on', i === step); b.disabled = i > 0 && !(i === 1 ? sel.prov : sel.kota); });
-      const t = q.value.trim().toLowerCase(), cur = [sel.prov, sel.kota, sel.kec][step];
+      pop.querySelectorAll('.rg-tabs button').forEach((b, i) => { b.classList.toggle('on', i === step); b.disabled = i > 0 && ![sel.prov, sel.kota, sel.kec][i - 1]; });
+      const t = q.value.trim().toLowerCase(), cur = [sel.prov, sel.kota, sel.kec, sel.kel][step];
       const rows = items.filter((x) => !t || nice(x.name).toLowerCase().includes(t));
       list.innerHTML = rows.length ? rows.map((x) => `<button type="button" data-id="${x.id}" class="${cur && cur.id === x.id ? 'on' : ''}">${esc(nice(x.name))}</button>`).join('') : '<p class="rg-empty">Tidak ditemukan</p>';
     };
     const load = (s) => {
-      step = s; q.value = ''; q.placeholder = ['Cari provinsi…', 'Cari kota / kabupaten…', 'Cari kecamatan…'][s];
+      step = s; q.value = ''; q.placeholder = ['Cari provinsi…', 'Cari kota / kabupaten…', 'Cari kecamatan…', 'Cari kelurahan / desa…'][s];
       list.innerHTML = '<p class="rg-empty">Memuat…</p>'; items = [];
       draw.call(); list.innerHTML = '<p class="rg-empty">Memuat…</p>';
-      const u = s === 0 ? 'provinces.json' : s === 1 ? `regencies/${sel.prov.id}.json` : `districts/${sel.kota.id}.json`;
+      const u = s === 0 ? 'provinces.json' : s === 1 ? `regencies/${sel.prov.id}.json` : s === 2 ? `districts/${sel.kota.id}.json` : `villages/${sel.kec.id}.json`;
       get(u).then((d) => { if (step !== s) return; items = d; draw(); })
         .catch(() => { list.innerHTML = '<p class="rg-empty">Gagal memuat daftar wilayah. Periksa internet lalu coba lagi.</p>'; });
     };
     const label = () => {
       const b = $('#coRegion'), v = f().area.value;
-      b.querySelector('span').textContent = v || 'Provinsi, Kota/Kabupaten, Kecamatan'; b.classList.toggle('filled', !!v);
+      b.querySelector('span').textContent = v || 'Provinsi, Kota/Kabupaten, Kecamatan, Kelurahan/Desa'; b.classList.toggle('filled', !!v);
     };
     const pinLabel = () => {
       const v = f().pin.value, b = $('#coPin');
@@ -1117,22 +1117,33 @@
       b.querySelector('span').innerHTML = v ? 'Lokasi sudah ditandai di peta · <u>ubah</u>' : 'Tandai lokasi di peta <em>(opsional)</em>';
     };
     const close = () => { pop.hidden = true; };
-    $('#coRegion').addEventListener('click', () => { pop.hidden = false; load(sel.kec ? 2 : 0); setTimeout(() => q.focus(), 50); });
+    // kode pos otomatis dari kelurahan/desa (kodepos.vercel.app, data Pos Indonesia)
+    const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
+    const fillZip = (kel, kec) => {
+      const z = f().zip; z.value = ''; z.placeholder = 'Mencari kode pos…';
+      fetch('https://kodepos.vercel.app/search/?q=' + encodeURIComponent(kel + ' ' + kec)).then((r) => r.json()).then((d) => {
+        const rows = (d && d.data) || [], hit = rows.find((r) => norm(r.village) === norm(kel) && norm(r.district) === norm(kec)) || rows.find((r) => norm(r.village) === norm(kel));
+        if (hit && !z.value) { z.value = String(hit.code); f().dispatchEvent(new Event('input', { bubbles: true })); }
+      }).catch(() => {}).finally(() => { z.placeholder = 'Kode pos'; });
+    };
+    $('#coRegion').addEventListener('click', () => { pop.hidden = false; load(sel.kel ? 3 : 0); setTimeout(() => q.focus(), 50); });
     pop.addEventListener('click', (e) => {
       if (e.target === pop || e.target.closest('.rg-x')) return close();
       const tab = e.target.closest('.rg-tabs button'); if (tab) return load(+tab.dataset.s);
       const it = e.target.closest('.rg-list button'); if (!it) return;
       const x = items.find((y) => y.id === it.dataset.id); if (!x) return;
-      if (step === 0) { sel.prov = x; sel.kota = sel.kec = null; return load(1); }
-      if (step === 1) { sel.kota = x; sel.kec = null; return load(2); }
-      sel.kec = x;
-      f().area.value = [nice(x.name), nice(sel.kota.name), nice(sel.prov.name)].join(', ');
+      if (step === 0) { sel.prov = x; sel.kota = sel.kec = sel.kel = null; return load(1); }
+      if (step === 1) { sel.kota = x; sel.kec = sel.kel = null; return load(2); }
+      if (step === 2) { sel.kec = x; sel.kel = null; return load(3); }
+      sel.kel = x;
+      f().area.value = [nice(x.name), nice(sel.kec.name), nice(sel.kota.name), nice(sel.prov.name)].join(', ');
+      fillZip(x.name, sel.kec.name);
       f().pin.value = ''; pinLabel(); label(); close();
       f().dispatchEvent(new Event('input', { bubbles: true }));
     });
     q.addEventListener('input', draw);
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !pop.hidden) close(); });
-    f().addEventListener('reset', () => setTimeout(() => { sel.prov = sel.kota = sel.kec = null; label(); pinLabel(); try { sessionStorage.removeItem('alawa_co_form'); } catch (e) {} }));
+    f().addEventListener('reset', () => setTimeout(() => { sel.prov = sel.kota = sel.kec = sel.kel = null; label(); pinLabel(); try { sessionStorage.removeItem('alawa_co_form'); } catch (e) {} }));
     ['rt', 'rw', 'zip'].forEach((k) => f()[k].addEventListener('input', (e) => { const v = e.target.value.replace(/\D/g, ''); if (v !== e.target.value) e.target.value = v; }));
     f().addEventListener('alawa-restore', () => { label(); pinLabel(); $('#addrCount').textContent = `${f().city.value.length} / 250`; });
 
