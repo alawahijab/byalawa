@@ -537,7 +537,7 @@
     if (!added) return toast('Stok warna yang dipilih sudah habis di keranjang');
     toast(cut ? 'Sebagian jumlah disesuaikan dengan stok tersedia' : `${added} pcs ${p.name}${names.length === 1 ? ' · ' + names[0] : ` (${names.length} warna)`} masuk keranjang`);
     saveCart();
-    if (mode === 'ecer' && buy !== true) { loadSel(); renderProductColor(); return; } // Alawa: tetap di halaman produk, bisa pilih warna lain
+    if (buy !== true) { loadSel(); renderProductColor(); return; } // tetap di halaman produk; isi keranjang tampil & bisa diubah
     hideProduct();
     if (history.state && history.state.pd) history.back();
     if (buy === true) { openCart(); if (!shortOf().length) cartStep(2); }
