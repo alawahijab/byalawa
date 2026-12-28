@@ -9,8 +9,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261228070006" id="cssShop" />
-  <link rel="stylesheet" href="css/admin.css?v=20261228070006" id="cssAdmin" />
+  <link rel="stylesheet" href="css/style.css?v=20261228070826" id="cssShop" />
+  <link rel="stylesheet" href="css/admin.css?v=20261228070826" id="cssAdmin" />
   <script>
     // Pilih stylesheet sebelum halaman tampil (toko vs login/dashboard)
     (function () {
@@ -333,8 +333,10 @@
       <form id="checkoutForm" class="cart-step" hidden>
         <div class="drawer-body co-body">
           <div class="co-main">
-          <h4 class="co-title">Detail Penerima</h4>
+          <h4 class="co-title">Detail Alamat</h4>
+          <div class="addr-card" id="coAddrCard" hidden></div>
           <div class="co-fields">
+            <div class="co-fields" id="coAddrFields">
             <input name="name" placeholder="Nama penerima" required autocomplete="off" />
             <input name="phone" placeholder="No. WhatsApp" required inputmode="tel" autocomplete="off" />
             <input type="hidden" name="area" /><input type="hidden" name="pin" />
@@ -343,6 +345,7 @@
             <div class="co-ta"><textarea name="city" rows="4" placeholder="Detail Alamat (nama jalan, no. rumah, blok)" required autocomplete="off" maxlength="250"></textarea><small id="addrCount">0 / 250</small></div>
             <div class="co-row3"><input name="rt" placeholder="RT" inputmode="numeric" maxlength="3" autocomplete="off" /><input name="rw" placeholder="RW" inputmode="numeric" maxlength="3" autocomplete="off" /><input name="zip" placeholder="Kode pos" inputmode="numeric" maxlength="5" autocomplete="off" /></div>
             <button type="button" class="co-pin" id="coPin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Tandai lokasi di peta <em>(opsional)</em></span></button>
+            </div>
             <textarea name="note" rows="2" placeholder="Catatan (opsional)" maxlength="250"></textarea>
             <select name="admin" id="adminSelect"></select>
           </div>
@@ -363,6 +366,20 @@
             <div class="pay-pop-head"><span></span><b>Metode Pembayaran</b><button type="button" class="pay-pop-x" data-pay-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
             <div id="payList"></div>
             <button type="button" class="co-confirm" data-pay-ok>Konfirmasi</button>
+          </div>
+        </div>
+        <div class="pay-pop addr-pop" id="addrPop" hidden>
+          <div class="pay-pop-card">
+            <div class="pay-pop-head"><span></span><b>Pilih Informasi Pengiriman</b><button type="button" class="pay-pop-x addr-x" data-addr-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+            <div id="addrList"></div>
+            <button type="button" class="addr-new" data-addr-new>＋ Buat Baru</button>
+          </div>
+        </div>
+        <div class="pay-pop addr-pop" id="addrEditPop" hidden>
+          <div class="pay-pop-card">
+            <div class="pay-pop-head"><span></span><b id="addrEditTitle">Ubah Alamat</b><button type="button" class="pay-pop-x addr-x" data-addr-edit-close aria-label="Tutup"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+            <div id="addrEditBody"></div>
+            <button type="button" class="co-confirm" data-addr-save>Simpan</button>
           </div>
         </div>
         <div class="pay-pop ship-pop" id="shipPop" hidden>
@@ -514,15 +531,15 @@
 
 </div>
 
-  <script src="js/config.js?v=20261228070006"></script>
-  <script src="js/texts.js?v=20261228070006"></script>
-  <script src="js/db.js?v=20261228070006"></script>
-  <script src="js/cloud.js?v=20261228070006"></script>
-  <script src="js/xlsx.js?v=20261228070006"></script>
-  <script src="js/colors.js?v=20261228070006"></script>
-  <script src="js/charts.js?v=20261228070006"></script>
-  <script src="js/shop.js?v=20261228070006"></script>
-  <script src="js/admin.js?v=20261228070006"></script>
-  <script src="js/app.js?v=20261228070006"></script>
+  <script src="js/config.js?v=20261228070826"></script>
+  <script src="js/texts.js?v=20261228070826"></script>
+  <script src="js/db.js?v=20261228070826"></script>
+  <script src="js/cloud.js?v=20261228070826"></script>
+  <script src="js/xlsx.js?v=20261228070826"></script>
+  <script src="js/colors.js?v=20261228070826"></script>
+  <script src="js/charts.js?v=20261228070826"></script>
+  <script src="js/shop.js?v=20261228070826"></script>
+  <script src="js/admin.js?v=20261228070826"></script>
+  <script src="js/app.js?v=20261228070826"></script>
 </body>
 </html>

@@ -768,6 +768,7 @@
     const count = items.reduce((a, i) => a + i.qty, 0);
     const pay = payList().find((m) => m.key === co.pay) || null;
     const so = shipOpts()[co.ship], ship = so && addrOk() ? shipCost() : 0;
+    if (window.alawaAddrAutoSave) window.alawaAddrAutoSave();
     if (!so && !kurirName()) { toast('Pilih kurir pengiriman dulu'); $('#shipBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
     const courier = so ? `${so.name}${so.service ? ' ' + so.service : ''}${co.ins && insFee() ? ' + asuransi' : ''}` : '';
     const buyer = { name: f.get('name'), phone: f.get('phone'), city: (() => { const g = (k) => String(f.get(k) || '').trim(), rt = g('rt'), rw = g('rw'); return [g('city'), rt || rw ? `RT ${rt || '-'}/RW ${rw || '-'}` : '', g('area'), g('zip')].filter(Boolean).join(', '); })(), note: f.get('note') || '' };
@@ -1100,6 +1101,69 @@
       saveCoForm();
       if (e.target.name === 'city' || e.target.name === 'area') renderShip();
     });
+
+  /* ---------- Buku alamat (disimpan di perangkat pembeli): kartu alamat + popup pilih / ubah / buat baru ---------- */
+  const AB_KEY = 'alawa_addr_book', AB_SEL = 'alawa_addr_sel', AB_F = ['name', 'phone', 'area', 'pin', 'city', 'rt', 'rw', 'zip'];
+  const abLoad = () => { try { return JSON.parse(localStorage.getItem(AB_KEY) || '[]'); } catch (e) { return []; } };
+  const abSave = (b) => { try { localStorage.setItem(AB_KEY, JSON.stringify(b)); } catch (e) {} };
+  const abSelId = () => { try { return localStorage.getItem(AB_SEL) || ''; } catch (e) { return ''; } };
+  const abSetSel = (id) => { try { localStorage.setItem(AB_SEL, id); } catch (e) {} };
+  const abForm = () => $('#checkoutForm');
+  const abRead = () => { const f = abForm(), o = {}; AB_F.forEach((k) => { o[k] = String(f.elements[k].value || '').trim(); }); return o; };
+  const abFill = (a) => { const f = abForm(); AB_F.forEach((k) => { f.elements[k].value = a ? a[k] || '' : ''; }); f.dispatchEvent(new Event('alawa-restore')); f.area.dispatchEvent(new Event('input', { bubbles: true })); };
+  const abLine = (a) => [a.city, a.rt || a.rw ? `RT ${a.rt || '-'}/RW ${a.rw || '-'}` : '', a.area, a.zip].filter(Boolean).join(', ');
+  const abCur = () => { const b = abLoad(); return b.find((x) => x.id === abSelId()) || b[0] || null; };
+  const abInfo = (a) => `<b class="addr-name">${esc(a.name)}</b><div class="addr-phone">${esc(a.phone)}</div>
+    ${a.pin ? '<div class="addr-pin">Titik Lokasi Sudah Ditentukan <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></div>' : ''}
+    <div class="addr-line">${esc(abLine(a))}</div>`;
+  let abEditId = null;
+  function abRender() {
+    const b = abLoad(), a = abCur(), card = $('#coAddrCard'), fields = $('#coAddrFields');
+    if (!b.length) { card.hidden = true; if (fields.parentElement.id === 'addrEditBody') card.nextElementSibling.prepend(fields); return; }
+    if (fields.parentElement.id !== 'addrEditBody' && $('#addrEditPop').hidden) $('#addrEditBody').appendChild(fields);
+    card.hidden = false;
+    card.innerHTML = `<button type="button" class="addr-card-btn" data-addr-open>${abInfo(a)}<span class="pay-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span></button>`;
+  }
+  function abList() {
+    const b = abLoad(), cur = abCur();
+    $('#addrList').innerHTML = b.map((a) => `<div class="addr-item ${cur && cur.id === a.id ? 'on' : ''}" data-addr-pick="${a.id}">
+      ${abInfo(a)}<span class="addr-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m6 12 4 4 8-8"/></svg></span>
+      <div class="addr-acts"><button type="button" data-addr-del="${a.id}" ${cur && cur.id === a.id ? 'disabled' : ''}>Hapus</button><button type="button" data-addr-edit="${a.id}">Ubah</button></div></div>`).join('');
+  }
+  function abOpenEdit(id) {
+    abEditId = id; const a = id ? abLoad().find((x) => x.id === id) : null;
+    $('#addrEditBody').appendChild($('#coAddrFields'));
+    abFill(a); $('#addrEditTitle').textContent = id ? 'Ubah Alamat' : 'Alamat Baru';
+    $('#addrPop').hidden = true; $('#addrEditPop').hidden = false;
+  }
+  // pesanan pertama: alamat yang diisi otomatis masuk buku alamat
+  function addrAutoSave() {
+    const o = abRead(); if (!o.name || !o.phone || !o.city) return;
+    const b = abLoad(); if (b.length) return;
+    const id = 'a' + Date.now().toString(36); b.push({ id, ...o }); abSave(b); abSetSel(id);
+  }
+  window.alawaAddrAutoSave = addrAutoSave;
+  (function addrBook() {
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('[data-addr-open]')) { abList(); $('#addrPop').hidden = false; return; }
+      if (e.target.closest('[data-addr-close]') || e.target.id === 'addrPop') { $('#addrPop').hidden = true; return; }
+      const del = e.target.closest('[data-addr-del]'); if (del) { abSave(abLoad().filter((x) => x.id !== del.dataset.addrDel)); abList(); abRender(); return; }
+      const ed = e.target.closest('[data-addr-edit]'); if (ed) return abOpenEdit(ed.dataset.addrEdit);
+      if (e.target.closest('[data-addr-new]')) return abOpenEdit(null);
+      const pk = e.target.closest('[data-addr-pick]'); if (pk) { abSetSel(pk.dataset.addrPick); abFill(abCur()); abRender(); $('#addrPop').hidden = true; return; }
+      if (e.target.closest('[data-addr-edit-close]') || e.target.id === 'addrEditPop') { $('#addrEditPop').hidden = true; abFill(abCur()); abList(); $('#addrPop').hidden = false; return; }
+      if (e.target.closest('[data-addr-save]')) {
+        const f = abForm(), o = abRead();
+        for (const k of ['name', 'phone', 'city']) if (!f.elements[k].reportValidity()) return;
+        if (!o.area) return toast('Pilih Provinsi, Kota, Kecamatan & Kelurahan dulu');
+        const b = abLoad(); let id = abEditId;
+        if (id) { const i = b.findIndex((x) => x.id === id); if (i >= 0) b[i] = { id, ...o }; } else { id = 'a' + Date.now().toString(36); b.push({ id, ...o }); }
+        abSave(b); abSetSel(id); $('#addrEditPop').hidden = true; abFill(abCur()); abRender(); toast('Alamat disimpan');
+      }
+    });
+    const start = () => { if (!abForm()) return; abRender(); const a = abCur(); if (a) abFill(a); };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else setTimeout(start, 0);
+  })();
 
   /* ---------- Alamat ala Shopee: pilih Provinsi > Kota/Kabupaten > Kecamatan + tandai di peta ---------- */
   (function addressPicker() {
