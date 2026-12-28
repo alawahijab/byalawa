@@ -647,7 +647,7 @@
   const KURIR = [['jnt', 'J&T Express', '#E3001B', '#fff', 'J&amp;T', 'EZ (2 - 4 hari)'], ['jne', 'JNE', '#00428D', '#fff', 'JNE', 'Reguler (2 - 4 hari)'], ['gosend', 'GoSend', '#00AA13', '#fff', 'GoSend', 'Instan / Sameday (hari ini)'], ['lion', 'Lion Parcel', '#E31E24', '#fff', 'LION', 'Reg Pack (2 - 3 hari)']];
   co.kurir = (() => { try { return sessionStorage.getItem('alawa_kurir') || ''; } catch (e) { return ''; } })();
   const kurirName = () => (KURIR.find((x) => x[0] === co.kurir) || [])[1] || '';
-  const kurirLogo = (k) => `<i class="kurir-logo" style="background:${k[2]};color:${k[3]}">${k[4]}</i>`;
+  const kurirLogo = (k) => `<span class="kurir-logo kurir-img"><img src="img/kurir/${k[0]}.png" alt="${k[1]}" /></span>`;
   const kurirRow = (k, rec) => `<div class="ship-opt kurir-opt ${co.kurirPick === k[0] ? 'on' : ''}" data-kurir-opt="${k[0]}"><span class="radio"></span>${kurirLogo(k)}
       <span class="ship-txt"><b>${k[1]}</b><small>${k[5]}</small>${rec ? '<i class="ship-rec">Rekomendasi</i>' : ''}</span><span class="ship-price">Dicek admin</span></div>`;
   function drawKurirPop() {
