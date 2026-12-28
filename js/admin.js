@@ -3024,6 +3024,8 @@
         <section class="set-section">
           <div class="set-intro"><h3>Aturan toko</h3><p>Pengaturan untuk keranjang belanja dan peringatan stok.</p></div>
           <div class="set-fields form-grid">
+            <label class="field">Titik lokasi toko (untuk GoSend)<input class="input" name="storePin" value="${esc(s.storePin || '')}" placeholder="Tempel link Google Maps toko, atau -6.9175,107.6191" /><span class="field-hint">Buka Google Maps → tekan lama di lokasi toko → salin koordinat / link, lalu tempel di sini.</span></label>
+            <label class="field">Jarak maksimal GoSend (km)<input class="input" type="number" min="1" name="gosendMaxKm" value="${+s.gosendMaxKm || 10}" /><span class="field-hint">Di luar jarak ini, pilihan GoSend disembunyikan dari pembeli.</span></label>
             <label class="field">Gratis ongkir minimal (pcs)<input class="input" type="number" min="0" name="freeShipMin" value="${s.freeShipMin}" /><span class="field-hint">Isi 0 bila tidak ada promo gratis ongkir.</span></label>
             <label class="field">Batas stok menipis (pcs)<input class="input" type="number" min="0" name="lowStockDefault" value="${s.lowStockDefault}" /><span class="field-hint">Untuk produk baru. Bisa diubah per produk.</span></label>
           </div>
@@ -3172,6 +3174,8 @@
           delete d.showStandard; delete d.showPartner; delete d.showAbout;
         }
         ['partnerMinReseller', 'partnerMinNonLabel', 'partnerMinPL'].forEach((k) => { if (k in d) d[k] = Math.max(1, +d[k] || 0) || undefined; });
+        if ('storePin' in d) { const v = d.storePin.trim(), m = v.match(/(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{2,3}\.\d{3,})/); if (v && !m) return toast('Titik lokasi toko tidak dikenali. Tempel link Google Maps atau koordinat seperti -6.9175,107.6191'); d.storePin = m ? `${(+m[1]).toFixed(6)},${(+m[2]).toFixed(6)}` : ''; }
+        if ('gosendMaxKm' in d) d.gosendMaxKm = +d.gosendMaxKm || 10;
         Object.assign(s, d, { freeShipMin: +d.freeShipMin || 0, lowStockDefault: +d.lowStockDefault || 0 });
         showMe();
         if ('orderApi' in d) {

@@ -647,11 +647,32 @@
   const KURIR = [['jnt', 'J&T Express', '#E3001B', '#fff', 'J&amp;T', 'EZ (2 - 4 hari)'], ['jne', 'JNE', '#00428D', '#fff', 'JNE', 'Reguler (2 - 4 hari)'], ['gosend', 'GoSend', '#00AA13', '#fff', 'GoSend', 'Instan / Sameday (hari ini)'], ['lion', 'Lion Parcel', '#E31E24', '#fff', 'LION', 'Reg Pack (2 - 3 hari)']];
   co.kurir = (() => { try { return sessionStorage.getItem('alawa_kurir') || ''; } catch (e) { return ''; } })();
   const kurirName = () => (KURIR.find((x) => x[0] === co.kurir) || [])[1] || '';
+  /* GoSend hanya untuk alamat dalam jarak tertentu dari toko (Pengaturan → titik lokasi toko & jarak maks) */
+  const gsDist = {};
+  const gsKey = () => { const f = $('#checkoutForm'); return f.elements.pin.value || f.elements.area.value; };
+  function gsCheck() {
+    const sp = catalog.settings.storePin, key = gsKey();
+    if (!sp || !key || key in gsDist) return;
+    gsDist[key] = null; // sedang dihitung
+    const [sa, so] = sp.split(',').map(Number);
+    const coords = /^-?\d+\.\d+,-?\d+\.\d+$/.test(key) ? Promise.resolve(key.split(',').map(Number))
+      : fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=id&q=${encodeURIComponent(key.replace(/Kab\. /, ''))}`).then((r) => r.json()).then((d) => (d && d[0] ? [+d[0].lat, +d[0].lon] : null));
+    coords.then((c) => {
+      if (!c) return Infinity;
+      const R = 6371, rad = (x) => x * Math.PI / 180, dLa = rad(c[0] - sa), dLo = rad(c[1] - so);
+      const air = 2 * R * Math.asin(Math.sqrt(Math.sin(dLa / 2) ** 2 + Math.cos(rad(sa)) * Math.cos(rad(c[0])) * Math.sin(dLo / 2) ** 2));
+      // jarak jalan (OSRM); bila gagal pakai jarak lurus x 1.3
+      return fetch(`https://router.project-osrm.org/route/v1/driving/${so},${sa};${c[1]},${c[0]}?overview=false`).then((r) => r.json())
+        .then((j) => (j && j.routes && j.routes[0] ? j.routes[0].distance / 1000 : air * 1.3)).catch(() => air * 1.3);
+    }).catch(() => Infinity).then((km) => { gsDist[key] = km; renderShip(); });
+  }
+  const gsOk = () => { const km = gsDist[gsKey()]; return typeof km === 'number' && km <= (+catalog.settings.gosendMaxKm || 10); };
+  const kurirAvail = () => KURIR.filter((k) => k[0] !== 'gosend' || gsOk());
   const kurirLogo = (k) => `<span class="kurir-logo kurir-img"><img src="img/kurir/${k[0]}.png" alt="${k[1]}" /></span>`;
   const kurirRow = (k, rec) => `<div class="ship-opt kurir-opt ${co.kurirPick === k[0] ? 'on' : ''}" data-kurir-opt="${k[0]}"><span class="radio"></span>${kurirLogo(k)}
       <span class="ship-txt"><b>${k[1]}</b><small>${k[5]}</small>${rec ? '<i class="ship-rec">Rekomendasi</i>' : ''}</span><span class="ship-price">Dicek admin</span></div>`;
   function drawKurirPop() {
-    const [first, ...rest] = KURIR;
+    const [first, ...rest] = kurirAvail();
     $('#shipList').innerHTML = `<p class="ship-sec">Direkomendasikan untukmu!</p>${kurirRow(first, true)}
       <button type="button" class="ship-more ${co.more ? 'open' : ''}" data-kurir-more>Lainnya <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>${co.more ? `<div class="ship-rest">${rest.map((k) => kurirRow(k)).join('')}</div>` : ''}`;
     $('#shipPop [data-ship-ok]').disabled = !co.kurirPick;
@@ -660,6 +681,7 @@
     const l = shipOpts(), box = $('#shipBox');
     if (co.ship >= l.length) co.ship = -1;
     if (!l.length) {
+      gsCheck(); if (co.kurir === 'gosend' && !gsOk()) co.kurir = '';
       const k = KURIR.find((x) => x[0] === co.kurir);
       box.innerHTML = `<button type="button" class="pay-pick ship-pick kurir-pick" id="kurirPick">${k ? kurirLogo(k) : '<span class="ship-ico"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg></span>'}
         <span class="ship-txt"><small class="kurir-cap">Metode Pengiriman</small><b>${k ? k[1] : 'Pilih kurir'}</b>${k ? `<small>${k[5]}</small>` : ''}</span>
@@ -1331,7 +1353,7 @@
         const ta = f().city;
         if (!ta.value.trim() && lastRev) { ta.value = lastRev.split(',').slice(0, 3).join(',').trim().slice(0, 250); $('#addrCount').textContent = `${ta.value.length} / 250`; }
         if (!f().zip.value && lastZip) f().zip.value = lastZip;
-        pinLabel(); mp.hidden = true; f().dispatchEvent(new Event('input', { bubbles: true }));
+        pinLabel(); mp.hidden = true; f().area.dispatchEvent(new Event('input', { bubbles: true }));
       }
     });
   })();
