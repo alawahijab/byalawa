@@ -644,15 +644,28 @@
   const addrOk = () => { const f = $('#checkoutForm'); return f.area.value.trim().length >= 3 && f.city.value.trim().length >= 5; };
   const cheapest = () => { const l = shipOpts(); let k = -1; l.forEach((o, i) => { if (k < 0 || shipPrice(o) < shipPrice(l[k])) k = i; }); return k; };
   // kurir pilihan pembeli (ongkir dicek admin): [kunci, nama, warna latar, warna teks, logo]
-  const KURIR = [['jnt', 'J&T Express', '#E3001B', '#fff', 'J&amp;T', 'EZ (2 - 4 hari)'], ['jne', 'JNE', '#00428D', '#fff', 'JNE', 'Reguler (2 - 4 hari)'], ['gosend', 'GoSend', '#00AA13', '#fff', 'GoSend', 'Instan / Sameday (hari ini, dalam kota)'], ['lion', 'Lion Parcel', '#E31E24', '#fff', 'LION', 'Reg Pack (2 - 3 hari)']];
+  const KURIR = [['jnt', 'J&T Express', '#E3001B', '#fff', 'J&amp;T', 'EZ (2 - 4 hari)'], ['jne', 'JNE', '#00428D', '#fff', 'JNE', 'Reguler (2 - 4 hari)'], ['gosend', 'GoSend', '#00AA13', '#fff', 'GoSend', 'Instan / Sameday (hari ini)'], ['lion', 'Lion Parcel', '#E31E24', '#fff', 'LION', 'Reg Pack (2 - 3 hari)']];
   co.kurir = (() => { try { return sessionStorage.getItem('alawa_kurir') || ''; } catch (e) { return ''; } })();
   const kurirName = () => (KURIR.find((x) => x[0] === co.kurir) || [])[1] || '';
+  const kurirLogo = (k) => `<i class="kurir-logo" style="background:${k[2]};color:${k[3]}">${k[4]}</i>`;
+  const kurirRow = (k, rec) => `<div class="ship-opt kurir-opt ${co.kurirPick === k[0] ? 'on' : ''}" data-kurir-opt="${k[0]}"><span class="radio"></span>${kurirLogo(k)}
+      <span class="ship-txt"><b>${k[1]}</b><small>${k[5]}</small>${rec ? '<i class="ship-rec">Rekomendasi</i>' : ''}</span><span class="ship-price">Dicek admin</span></div>`;
+  function drawKurirPop() {
+    const [first, ...rest] = KURIR;
+    $('#shipList').innerHTML = `<p class="ship-sec">Direkomendasikan untukmu!</p>${kurirRow(first, true)}
+      <button type="button" class="ship-more ${co.more ? 'open' : ''}" data-kurir-more>Lainnya <svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>${co.more ? `<div class="ship-rest">${rest.map((k) => kurirRow(k)).join('')}</div>` : ''}`;
+    $('#shipPop [data-ship-ok]').disabled = !co.kurirPick;
+  }
   function renderShip() {
     const l = shipOpts(), box = $('#shipBox');
     if (co.ship >= l.length) co.ship = -1;
-    if (!addrOk()) box.innerHTML = '<div class="co-hint">Lengkapi rincian alamat untuk melihat metode pengiriman yang tersedia.</div>';
-    else if (!l.length) box.innerHTML = `<div class="kurir-list">${KURIR.map(([k, n, bg, fg, t, eta]) => `<button type="button" class="kurir-row ${co.kurir === k ? 'on' : ''}" data-kurir="${k}"><span class="radio"></span><i class="kurir-logo" style="background:${bg};color:${fg}">${t}</i><span class="ship-txt"><b>${n}</b><small>${eta}</small></span><span class="kurir-cek">Ongkir dicek admin</span></button>`).join('')}</div>
-      <div class="co-hint">${freeShip() ? 'Pesananmu <b>gratis ongkir</b> 🎉' : 'Berat & ongkir akan dicek dan dikonfirmasi admin lewat WhatsApp setelah pesanan masuk.'}</div>`;
+    if (!l.length) {
+      const k = KURIR.find((x) => x[0] === co.kurir);
+      box.innerHTML = `<button type="button" class="pay-pick ship-pick kurir-pick" id="kurirPick">${k ? kurirLogo(k) : '<span class="ship-ico"><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.6"/><circle cx="17" cy="17.5" r="1.6"/></svg></span>'}
+        <span class="ship-txt"><small class="kurir-cap">Metode Pengiriman</small><b>${k ? k[1] : 'Pilih kurir'}</b>${k ? `<small>${k[5]}</small>` : ''}</span>
+        <span class="ship-price">${k ? 'Dicek admin' : ''}</span><span class="pay-chev" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></span></button>`;
+    }
+    else if (!addrOk()) box.innerHTML = '<div class="co-hint">Lengkapi rincian alamat untuk melihat metode pengiriman yang tersedia.</div>';
     else {
       if (co.ship < 0) co.ship = cheapest();
       const o = l[co.ship];
@@ -664,7 +677,7 @@
   }
   function renderSummary() {
     const l = shipOpts(), o = l[co.ship], cost = shipCost();
-    const shipTxt = !l.length ? (freeShip() ? 'Gratis' : 'dikonfirmasi admin') : !addrOk() || !o ? 'Lengkapi alamat' : cost ? rupiah(cost) : 'Gratis';
+    const shipTxt = !l.length ? (kurirName() ? 'Dicek admin' : '-') : !addrOk() || !o ? 'Lengkapi alamat' : cost ? rupiah(cost) : 'Gratis';
     $('#coSummary').innerHTML = `<div class="co-items">${co.lines}</div>
       <button type="button" class="link-btn co-edit" id="coEdit">Ubah pesanan</button>
       <div class="co-row"><span>Subtotal · ${co.pcs} barang</span><span>${rupiah(co.total)}</span></div>
@@ -1054,7 +1067,11 @@
       if (e.target.closest('[data-pay-more]')) { co.more = !co.more; drawPayPop(); return; }
       { const g = e.target.closest('[data-pay-group]'); if (g) { co.payOpen = co.payOpen || {}; const k = g.dataset.payGroup; co.payOpen[k] = !g.parentElement.classList.contains('open'); drawPayPop(); return; } }
       if (e.target.closest('[data-pay-ok]')) { if (co.pick) co.pay = co.pick; $('#payPop').hidden = true; syncPay(); return; }
-      { const kt = e.target.closest('[data-kurir]'); if (kt) { co.kurir = kt.dataset.kurir; try { sessionStorage.setItem('alawa_kurir', co.kurir); } catch (x) {} renderShip(); return; } }
+      if (e.target.closest('#kurirPick')) { co.kurirPop = true; co.kurirPick = co.kurir; co.more = true; drawKurirPop(); $('#shipPop').hidden = false; return; }
+      { const kt = e.target.closest('[data-kurir-opt]'); if (kt) { co.kurirPick = kt.dataset.kurirOpt; drawKurirPop(); return; } }
+      if (e.target.closest('[data-kurir-more]')) { co.more = !co.more; drawKurirPop(); return; }
+      if (co.kurirPop && e.target.closest('[data-ship-ok]')) { co.kurir = co.kurirPick; try { sessionStorage.setItem('alawa_kurir', co.kurir); } catch (x) {} co.kurirPop = false; $('#shipPop').hidden = true; renderShip(); return; }
+      if (e.target.closest('#shipPick')) co.kurirPop = false;
       if (e.target.closest('#shipPick')) { co.shipPick = co.ship; co.insPick = co.ins; drawShipPop(); $('#shipPop').hidden = false; return; }
       if (e.target.closest('[data-ship-close]') || e.target.id === 'shipPop') { $('#shipPop').hidden = true; return; }
       if (e.target.closest('[data-ins]')) { if (e.target.matches('input')) { co.insPick = e.target.checked; } return; }
