@@ -587,7 +587,8 @@
   }
 
   /* Keranjang 2 langkah: 1 = daftar pesanan, 2 = data penerima + pembayaran */
-  const payList = () => Alawa.payMethods(catalog.settings).filter((m) => m.on);
+  // hanya metode yang sudah ada nomor rekening / gambar QRIS-nya (supaya pembeli tahu harus transfer ke mana)
+  const payList = () => Alawa.payMethods(catalog.settings).filter((m) => m.on && (m.kind === 'qris' ? !!m.qris : !!String(m.number || '').trim()));
   function cartStep(n) {
     $('#cartStep1').hidden = n !== 1;
     $('#checkoutForm').hidden = n !== 2;
@@ -750,7 +751,7 @@
       <div class="pay-amount"><span>Bayar via <b style="font-size:inherit">${esc(m.name)}</b></span><b>${rupiah(total)}</b></div>
       ${qr}${acc}
       ${!qr && !acc ? '<p class="pay-note">Admin akan mengirim nomor rekening / QRIS lewat WhatsApp.</p>' : ''}
-      <p class="pay-note">${freeShip ? 'Sudah gratis ongkir.' : 'Total di atas <b>belum termasuk ongkir</b>. Admin akan mengonfirmasi ongkir lewat WhatsApp — bayar setelah total akhir dikonfirmasi.'}</p>
+      <p class="pay-note">${freeShip ? 'Total di atas sudah termasuk ongkir.' : 'Total di atas <b>belum termasuk ongkir</b>. Admin akan mengonfirmasi ongkir lewat WhatsApp — bayar setelah total akhir dikonfirmasi.'}</p>
       ${waAdmin ? `<a class="btn btn-ghost btn-block" target="_blank" rel="noopener" href="${waAdmin}" style="margin:0;min-width:0">Kirim bukti bayar via WhatsApp</a>` : ''}
     </div>`;
   }
@@ -798,7 +799,7 @@
     const mbr = member(), usedModes = [...new Set(cart.map(modeOf).filter((m) => m !== 'ecer'))];
     const partnerNote = mbr && usedModes.length ? `Mitra ${mbr.regType || ''}${mbr.first && mbr.first.length ? ' (order pertama)' : ''} beli harga ${usedModes.map((m) => REG_TYPE[m]).join(' + ')}`.replace(/\s+/g, ' ') : '';
     const noteOut = [partnerNote, pay ? `Bayar via ${pay.name}` : '', courier ? `Kirim: ${courier} ${ship ? rupiah(ship) : 'gratis'}` : kurirName() ? `Kurir: ${kurirName()} (ongkir dicek admin)` : '', buyer.note, pinV ? `Peta: https://maps.google.com/?q=${pinV}` : ''].filter(Boolean).join(' · ');
-    const freeShip = !!(s.freeShipMin && count >= s.freeShipMin) || !!courier;
+    const freeShip = !!courier; // ongkir sudah dihitung (kurir berharga); selain itu ongkir dicek admin
 
     let res = null;
     if (s.orderApi) {
@@ -810,7 +811,7 @@
       `Assalamu'alaikum ${s.storeName}, saya mau pesan:`,
       `No. pesanan: ${ref}`, '',
       ...items.map((i, n) => `${n + 1}. ${i.name} — ${i.color} x${i.qty} = ${rupiah(i.price * i.qty)}`), '',
-      courier ? `Subtotal: ${rupiah(total)} (${count} pcs)` : `Total: ${rupiah(total)} (${count} pcs)${s.freeShipMin && count >= s.freeShipMin ? ' — gratis ongkir' : ''}`,
+      courier ? `Subtotal: ${rupiah(total)} (${count} pcs)` : `Total: ${rupiah(total)} (${count} pcs) — belum termasuk ongkir`,
       courier ? `Ongkir (${courier}): ${ship ? rupiah(ship) : 'Gratis'}` : '', courier ? `Total: ${rupiah(total + ship)}` : '', !courier && kurirName() ? `Kurir: ${kurirName()} (ongkir dicek admin)` : '', '',
       `Nama: ${buyer.name}`, `WA: ${buyer.phone}`, `Alamat: ${buyer.city}`,
       pay ? `Pembayaran: ${pay.name}` : '',
