@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T09:40:57.386Z",
+  "generatedAt": "2026-12-29T06:15:00.576Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -19,7 +19,80 @@
     "freeShipMin": 3,
     "announcement": "Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs",
     "lowStockDefault": 5,
-    "partnerSourceSlug": ""
+    "partnerSourceSlug": "",
+    "texts": {
+      "skBody": "Kamu resmi menjadi mitra {brand} setelah pembelian pertama sesuai minimal di bawah ini (boleh campur produk & warna).\n- Reseller — minimal pembelian pertama {minReseller} pcs. Jual produk {brand} dengan harga khusus reseller.\n- Non Label — minimal pembelian pertama {minNonLabel} pcs. Hijab tanpa label / merek.\n- Private Label — minimal pembelian pertama {minPL} pcs, memakai label brand kamu sendiri. Tidak perlu cetak label 100 pcs: cukup beli minimal 20 pcs hijab, langsung kami pasangkan label (relabel) brand kamu. Setelah itu, order berikutnya tidak wajib 20 pcs lagi.\n- Khusus produk Paket Usaha: sudah termasuk label.\nSetelah pembelian pertama dikonfirmasi admin, kamu resmi jadi mitra dan dapat harga mitra tanpa syarat minimal pertama lagi. Khusus mitra Private Label (brand sendiri), kamu juga mendapat akun & link katalog sendiri untuk berjualan dengan brand kamu."
+    },
+    "hideStandard": false,
+    "hidePartner": false,
+    "hideAbout": false,
+    "partnerMinReseller": 3,
+    "partnerMinNonLabel": 3,
+    "partnerMinPL": 3,
+    "shopee": "",
+    "tiktok": "",
+    "tokopedia": "",
+    "shipInsurance": 0,
+    "storePin": "-7.061090,107.734469",
+    "gosendMaxKm": 10,
+    "payments": [
+      {
+        "key": "qris",
+        "on": false,
+        "number": "",
+        "holder": "",
+        "qris": ""
+      },
+      {
+        "key": "seabank",
+        "on": true,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "bca",
+        "on": true,
+        "number": "8730688211",
+        "holder": "Aulia Zahrotunnisa"
+      },
+      {
+        "key": "bsi",
+        "on": false,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "shopeepay",
+        "on": true,
+        "number": "081770921422",
+        "holder": "Owaz Food"
+      },
+      {
+        "key": "gopay",
+        "on": false,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "ovo",
+        "on": false,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "dana",
+        "on": true,
+        "number": "0895332618611",
+        "holder": "Aulia Zahrotunnisa"
+      },
+      {
+        "key": "linkaja",
+        "on": false,
+        "number": "",
+        "holder": ""
+      }
+    ],
+    "shipping": []
   },
   "categories": [
     "Pashmina Voile",
@@ -43,18 +116,18 @@
       "active": true,
       "colors": [
         {
-          "name": "Sand",
           "hex": "#cdb99c",
+          "name": "Sand",
           "stock": 26
         },
         {
-          "name": "Dusty Blue",
           "hex": "#8fa1b3",
+          "name": "Dusty Blue",
           "stock": 14
         },
         {
-          "name": "Terracotta",
           "hex": "#b0674d",
+          "name": "Terracotta",
           "stock": 6
         }
       ],
@@ -70,6 +143,7 @@
       "noRetail": false,
       "nonLabel": false,
       "plPoDays": 0,
+      "stockOff": false,
       "createdAt": "2026-06-01",
       "sellAlawa": true,
       "updatedAt": "2026-12-27T09:40:52.630Z",
@@ -83,8 +157,7 @@
       "updatedRole": "owner",
       "privateLabel": false,
       "nonLabelPrice": 0,
-      "resellerPrice": 75000,
-      "stockOff": false
+      "resellerPrice": 75000
     },
     {
       "id": "p7",
