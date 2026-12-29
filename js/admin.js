@@ -1603,7 +1603,7 @@
               <tr><td colspan="4">Total</td><td class="num">${rupiah(o.total)}</td></tr>
             </tfoot>
           </table></div>
-          ${noteTxt ? `<p><strong>Catatan:</strong> ${esc(noteTxt)}</p>` : ''}
+          ${noteTxt ? `<p><strong>Catatan:</strong><br>${noteTxt.split(/\s*·\s*(?=Bayar via |Kurir: |Kirim: )/).map(esc).join('<br>')}</p>` : ''}
           ${o.resi ? `<p><strong>Pengiriman:</strong> ${esc(o.courier || '')} · resi ${esc(o.resi)}</p>` : ''}
           ${(o.history || []).length ? `<p class="muted no-print" style="font-size:.85rem"><strong>Riwayat:</strong> ${o.history.map((h) => `${esc(h.status)} (${fmtDate(h.at)}${h.by ? ' · ' + esc(h.by) : ''})`).join(' → ')}</p>` : ''}
           ${canFinance ? `<p class="muted no-print" style="font-size:.85rem">HPP ${rupiah(hpp(o))} · Laba kotor ${rupiah(netSales(o) - hpp(o))} · Stok ${o.stockApplied ? 'sudah dipotong' : 'belum dipotong'}</p>` : ''}
