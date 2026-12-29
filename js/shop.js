@@ -619,8 +619,10 @@
     renderShip(); syncPay();
     $('#checkoutForm .drawer-body').scrollTop = 0;
     const mb = member();
-    if (mb) { if (!form.name.value && mb.name) form.name.value = mb.name; if (!form.phone.value && mb.phone) form.phone.value = mb.phone; }
-    setTimeout(() => (form.name.value ? form.city : form.name).focus(), 60);
+    if (window.alawaAbRender) window.alawaAbRender();
+    const fe = form.elements;
+    if (mb) { if (!fe.name.value && mb.name) fe.name.value = mb.name; if (!fe.phone.value && mb.phone) fe.phone.value = mb.phone; }
+    setTimeout(() => { const t = fe.name.value ? fe.city : fe.name; if (t && t.offsetParent) t.focus(); }, 60);
   }
 
   /* ---------- Checkout: pengiriman, pembayaran, ringkasan ---------- */
@@ -840,7 +842,10 @@
       DB.save();
     }
     statusCache = null;
-    cart = []; saveCart(); form.reset(); co.ship = -1; co.ins = false; $('#addrCount').textContent = '0 / 250'; closeCart();
+    // order selesai: checkout kosong lagi untuk order berikutnya (mitra yang login diisi ulang dari akunnya)
+    cart = []; saveCart(); form.reset(); ['area', 'pin'].forEach((k) => { form.elements[k].value = ''; });
+    try { sessionStorage.removeItem(CO_KEY); sessionStorage.removeItem('alawa_kurir'); } catch (x) {}
+    co.ship = -1; co.ins = false; co.kurir = ''; $('#addrCount').textContent = '0 / 250'; form.dispatchEvent(new Event('alawa-restore')); closeCart();
 
     const proof = admin && pay && `https://wa.me/${admin.number}?text=${encodeURIComponent(
       `Assalamu'alaikum ${s.storeName}, saya ${buyer.name} (${buyer.phone}) sudah membayar pesanan sebesar ${rupiah(total)} via ${pay.name}. Berikut bukti pembayarannya:`)}`;
@@ -1127,10 +1132,12 @@
 
   /* ---------- Buku alamat (disimpan di perangkat pembeli): kartu alamat + popup pilih / ubah / buat baru ---------- */
   const AB_KEY = 'alawa_addr_book', AB_SEL = 'alawa_addr_sel', AB_F = ['name', 'phone', 'area', 'pin', 'city', 'rt', 'rw', 'zip'];
-  const abLoad = () => { try { return JSON.parse(localStorage.getItem(AB_KEY) || '[]'); } catch (e) { return []; } };
-  const abSave = (b) => { try { localStorage.setItem(AB_KEY, JSON.stringify(b)); } catch (e) {} };
-  const abSelId = () => { try { return localStorage.getItem(AB_SEL) || ''; } catch (e) { return ''; } };
-  const abSetSel = (id) => { try { localStorage.setItem(AB_SEL, id); } catch (e) {} };
+  // hanya untuk mitra yang login (Reseller / Private Label), disimpan per no. HP; pembeli biasa selalu isi baru
+  const abWho = () => { const m = member(); const ph = m && String(m.phone || '').replace(/\D/g, ''); return ph ? ':' + ph : ''; };
+  const abLoad = () => { const w = abWho(); if (!w) return []; try { return JSON.parse(localStorage.getItem(AB_KEY + w) || '[]'); } catch (e) { return []; } };
+  const abSave = (b) => { const w = abWho(); if (w) try { localStorage.setItem(AB_KEY + w, JSON.stringify(b)); } catch (e) {} };
+  const abSelId = () => { try { return localStorage.getItem(AB_SEL + abWho()) || ''; } catch (e) { return ''; } };
+  const abSetSel = (id) => { try { localStorage.setItem(AB_SEL + abWho(), id); } catch (e) {} };
   const abForm = () => $('#checkoutForm');
   const abRead = () => { const f = abForm(), o = {}; AB_F.forEach((k) => { o[k] = String(f.elements[k].value || '').trim(); }); return o; };
   const abFill = (a) => { const f = abForm(); AB_F.forEach((k) => { f.elements[k].value = a ? a[k] || '' : ''; }); f.dispatchEvent(new Event('alawa-restore')); f.area.dispatchEvent(new Event('input', { bubbles: true })); };
@@ -1161,11 +1168,12 @@
   }
   // pesanan pertama: alamat yang diisi otomatis masuk buku alamat
   function addrAutoSave() {
-    const o = abRead(); if (!o.name || !o.phone || !o.city) return;
+    if (!abWho()) return; const o = abRead(); if (!o.name || !o.phone || !o.city) return;
     const b = abLoad(); if (b.length) return;
     const id = 'a' + Date.now().toString(36); b.push({ id, ...o }); abSave(b); abSetSel(id);
   }
   window.alawaAddrAutoSave = addrAutoSave;
+  window.alawaAbRender = () => { if (!abForm()) return; abRender(); const a = abCur(); if (a) abFill(a); };
   (function addrBook() {
     document.addEventListener('click', (e) => {
       if (e.target.closest('[data-addr-open]')) { abList(); $('#addrPop').hidden = false; return; }
