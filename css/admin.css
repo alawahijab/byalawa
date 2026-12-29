@@ -456,8 +456,6 @@ select.select option { color: var(--ink); }
   .kpis { grid-template-columns: 1fr 1fr; gap: 10px; }
   .kpi { padding: 14px; }
   .kpi-value { font-size: 1.2rem; }
-  .tabs { overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; }
-  .tabs .tab { flex: none; }
 }
 
 /* Kartu angka: jumlah kolom mengikuti jumlah kartu, tidak ada kartu tersisa sendirian */
@@ -705,4 +703,19 @@ details.txt-group > .form-grid { padding: 4px 16px 16px; }
 @media (max-width: 720px) {
   table.tcard .tc-v { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; min-width: 0; }
   table.tcard td[colspan] { justify-content: center; text-align: center; }
+}
+
+/* semua ukuran HP: bagian atas menyesuaikan lebar layar (tombol Keluar tidak keluar layar) */
+@media (max-width: 720px) {
+  .topbar { gap: 10px; padding: 12px 14px; }
+  .topbar > :not(.topbar-right) { min-width: 0; }
+  .topbar h1 { font-size: clamp(1.2rem, 5.6vw, 1.75rem); overflow-wrap: anywhere; }
+  .topbar p { font-size: clamp(.72rem, 3.3vw, .85rem); }
+  .topbar-right { flex: none; gap: 8px; }
+  .topbar-right .btn, #logoutBtn { padding: 6px 10px; font-size: .8rem; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+}
+@media (max-width: 380px) {
+  .topbar p { display: none; }
+  .topbar-right [class*="avatar"], .topbar-right .user-chip { display: none; }
 }
