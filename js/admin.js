@@ -1578,6 +1578,9 @@
     const s = D().settings;
     const sub = subtotal(o);
     const wa = (o.phone || '').replace(/\D/g, '').replace(/^0/, '62');
+    // link peta dari catatan ditampilkan di bawah alamat, tidak ditulis ulang di catatan
+    const mapUrl = ((o.note || '').match(/Peta:\s*(https?:\/\/\S+)/) || [])[1] || '';
+    const noteTxt = (o.note || '').replace(/\s*·?\s*Peta:\s*https?:\/\/\S+/, '').replace(/^\s*·\s*/, '').trim();
     const dlg = openModal({
       title: `Pesanan ${esc(o.code)}`, wide: true,
       body: `
@@ -1586,7 +1589,9 @@
             <div><div class="brand">${esc(s.storeName)}</div><small class="muted">${esc(s.subtitle)} · ${esc(s.city)}<br>${(s.whatsapp || []).map((w) => esc(w.number)).join(' / ')}</small></div>
             <div style="text-align:right"><strong>INVOICE</strong><br>${esc(o.code)}<br><small class="muted">${fmtDate(o.date)}</small><br>${statusBadge(o.status)} ${o.status === 'Batal' ? '' : payBadge(o.payment)}</div>
           </div>
-          <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}<br><span class="muted">${esc(o.city || '')} · Channel: ${esc(o.channel)}${o.payMethod ? ' · Bayar via ' + esc(o.payMethod) : ''}${o.ref && o.ref !== o.code ? ' · Ref: ' + esc(o.ref) : ''}</span></p>
+          <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}</p>
+          ${o.city ? `<p class="inv-addr" style="text-align:left;max-width:360px;line-height:1.5">${esc(o.city)}${mapUrl ? `<br><a class="no-print" href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Lihat lokasi di peta</a>` : ''}</p>` : ''}
+          <p class="muted small">Channel: ${esc(o.channel)}${o.payMethod ? ' · Bayar via ' + esc(o.payMethod) : ''}${o.ref && o.ref !== o.code ? ' · Ref: ' + esc(o.ref) : ''}</p>
           <div class="table-wrap invoice-table"><table class="table">
             <thead><tr><th>Produk</th><th>Warna</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
             <tbody>${o.items.map((it) => `<tr><td>${esc(it.name)}</td><td>${esc(it.color)}</td><td class="num">${it.qty}</td><td class="num">${rupiah(it.price)}</td><td class="num">${rupiah(it.qty * it.price)}</td></tr>`).join('')}</tbody>
@@ -1598,7 +1603,7 @@
               <tr><td colspan="4">Total</td><td class="num">${rupiah(o.total)}</td></tr>
             </tfoot>
           </table></div>
-          ${o.note ? `<p><strong>Catatan:</strong> ${esc(o.note)}</p>` : ''}
+          ${noteTxt ? `<p><strong>Catatan:</strong> ${esc(noteTxt)}</p>` : ''}
           ${o.resi ? `<p><strong>Pengiriman:</strong> ${esc(o.courier || '')} · resi ${esc(o.resi)}</p>` : ''}
           ${(o.history || []).length ? `<p class="muted no-print" style="font-size:.85rem"><strong>Riwayat:</strong> ${o.history.map((h) => `${esc(h.status)} (${fmtDate(h.at)}${h.by ? ' · ' + esc(h.by) : ''})`).join(' → ')}</p>` : ''}
           ${canFinance ? `<p class="muted no-print" style="font-size:.85rem">HPP ${rupiah(hpp(o))} · Laba kotor ${rupiah(netSales(o) - hpp(o))} · Stok ${o.stockApplied ? 'sudah dipotong' : 'belum dipotong'}</p>` : ''}
