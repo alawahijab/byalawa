@@ -837,3 +837,13 @@ select:invalid { color: var(--ink-2); }
 .proof-pick { display: grid; place-items: center; gap: 8px; border: 1.5px dashed #cdbfb2; border-radius: 12px; padding: 14px; cursor: pointer; background: #fff; color: var(--ink-2); font-size: .92rem; }
 .proof-img { max-height: 160px; max-width: 100%; border-radius: 8px; object-fit: contain; }
 #thanksModal [data-close-thanks].btn:disabled { opacity: .45; cursor: not-allowed; }
+/* navigasi halaman katalog */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin: 22px 0 6px; }
+.pager button { min-width: 38px; height: 38px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; color: var(--ink); }
+.pager button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pager button:disabled { opacity: .4; cursor: default; }
+.pager span { color: var(--ink-2); padding: 0 2px; }
+.pager small { width: 100%; text-align: center; color: var(--ink-2); }
+/* tidak ada deretan yang digeser ke samping: kategori & foto kecil turun baris */
+#katalog .chips { flex-wrap: wrap !important; overflow-x: visible !important; }
+.pd-thumbs, #productModal .pd-thumbs { flex-wrap: wrap !important; overflow-x: visible !important; }

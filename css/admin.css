@@ -719,3 +719,10 @@ details.txt-group > .form-grid { padding: 4px 16px 16px; }
   .topbar p { display: none; }
   .topbar-right [class*="avatar"], .topbar-right .user-chip { display: none; }
 }
+/* navigasi halaman tabel */
+.pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-top: 14px; }
+.pager button { min-width: 36px; height: 36px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; color: var(--ink); }
+.pager button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+.pager button:disabled { opacity: .4; cursor: default; }
+.pager span { color: var(--ink-2); padding: 0 2px; }
+.pager small { width: 100%; text-align: center; color: var(--ink-2); }

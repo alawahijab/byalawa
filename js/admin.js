@@ -3617,6 +3617,22 @@
       if (td.childNodes.length > 1) { const w = document.createElement('div'); w.className = 'tc-v'; while (td.firstChild) w.appendChild(td.firstChild); td.appendChild(w); }
     }));
   });
-  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(label, 30); }).observe(document.body, { childList: true, subtree: true });
-  label();
+  /* navigasi halaman: maks. PER baris per halaman; halaman diingat per menu + tabel */
+  const PER = 10, pageOf = {};
+  const paginate = () => document.querySelectorAll('.table-wrap:not(.invoice-table) table.table').forEach((tb, ti) => {
+    const wrap = tb.closest('.table-wrap'), rows = [...tb.tBodies[0] ? tb.tBodies[0].rows : []].filter((r) => !r.querySelector('td[colspan]'));
+    let nav = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains('pager') ? wrap.nextElementSibling : null;
+    const pages = Math.ceil(rows.length / PER);
+    if (pages <= 1) { rows.forEach((r) => { r.style.display = ''; }); if (nav) nav.remove(); return; }
+    const key = location.hash.split('?')[0] + '#' + ti;
+    let cur = Math.min(pageOf[key] || 1, pages);
+    rows.forEach((r, i) => { r.style.display = i >= (cur - 1) * PER && i < cur * PER ? '' : 'none'; });
+    if (!nav) { nav = document.createElement('div'); nav.className = 'pager no-print'; wrap.after(nav); }
+    const nums = []; for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - cur) <= 1) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+    const html = `<button type="button" data-pg="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="Sebelumnya">‹</button>${nums.map((n) => n === '…' ? '<span>…</span>' : `<button type="button" data-pg="${n}" class="${n === cur ? 'on' : ''}">${n}</button>`).join('')}<button type="button" data-pg="${cur + 1}" ${cur === pages ? 'disabled' : ''} aria-label="Berikutnya">›</button><small>${(cur - 1) * PER + 1}–${Math.min(cur * PER, rows.length)} dari ${rows.length}</small>`;
+    if (nav.innerHTML !== html) nav.innerHTML = html;
+    nav.onclick = (e) => { const b = e.target.closest('[data-pg]'); if (!b || b.disabled) return; pageOf[key] = +b.dataset.pg; paginate(); wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  });
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { label(); paginate(); }, 30); }).observe(document.body, { childList: true, subtree: true });
+  label(); paginate();
 })();

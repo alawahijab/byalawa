@@ -207,6 +207,15 @@
     return list.sort(sorters[state.sort]);
   }
 
+  const PER_PAGE = 12; let gridPage = 1, gridSig = '';
+  function renderGridPager(pages, total) {
+    let nav = $('#gridPager');
+    if (!nav) { nav = document.createElement('div'); nav.id = 'gridPager'; nav.className = 'pager'; $('#productGrid').after(nav);
+      nav.addEventListener('click', (e) => { const b = e.target.closest('[data-pg]'); if (!b || b.disabled) return; gridPage = +b.dataset.pg; renderGrid(); $('#katalog').scrollIntoView({ behavior: 'smooth', block: 'start' }); }); }
+    nav.hidden = pages <= 1; if (pages <= 1) return;
+    const cur = gridPage, nums = []; for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - cur) <= 1) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
+    nav.innerHTML = `<button type="button" data-pg="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="Sebelumnya">‹</button>${nums.map((n) => n === '…' ? '<span>…</span>' : `<button type="button" data-pg="${n}" class="${n === cur ? 'on' : ''}">${n}</button>`).join('')}<button type="button" data-pg="${cur + 1}" ${cur === pages ? 'disabled' : ''} aria-label="Berikutnya">›</button><small>${(cur - 1) * PER_PAGE + 1}–${Math.min(cur * PER_PAGE, total)} dari ${total} produk</small>`;
+  }
   function renderGrid() {
     setTimeout(syncUrl, 0);
     const list = filtered();
@@ -219,7 +228,12 @@
     $('#emptyState p').textContent = catalog.products.length
       ? 'Produk tidak ditemukan. Coba ubah filter atau kata kunci.'
       : 'Koleksi baru segera hadir. Hubungi kami lewat WhatsApp untuk info produk terbaru.';
-    $('#productGrid').innerHTML = list.map((p) => {
+    // navigasi halaman katalog: maks. PER_PAGE produk per halaman (kembali ke hal. 1 bila filter berubah)
+    const sig = JSON.stringify([state.category, state.color, state.q, state.sort, state.onlyAvailable, state.best]);
+    if (sig !== gridSig) { gridSig = sig; gridPage = 1; }
+    const pages = Math.max(1, Math.ceil(list.length / PER_PAGE)); gridPage = Math.min(gridPage, pages);
+    renderGridPager(pages, list.length);
+    $('#productGrid').innerHTML = list.slice((gridPage - 1) * PER_PAGE, gridPage * PER_PAGE).map((p) => {
       const color = state.color && p.colors.some((c) => c.name === state.color) ? state.color : p.colors[0]?.name;
       const st = p.stockOff ? { key: 'ok', label: 'Cek stok via WA' } : status(totalStock(p), p.minStock);
       return `
