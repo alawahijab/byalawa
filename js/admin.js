@@ -3604,3 +3604,19 @@
   setInterval(syncOrders, 60000); // cek pesanan baru tiap 1 menit
   }
 })();
+
+/* HP: tabel jadi kartu (tanpa geser ke samping). Setiap sel diberi label dari judul kolomnya. */
+(function tableCards() {
+  const label = () => document.querySelectorAll('.table-wrap:not(.invoice-table) table.table').forEach((t) => {
+    const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent.trim());
+    t.classList.add('tcard');
+    t.querySelectorAll('tbody tr').forEach((tr) => [...tr.children].forEach((td, i) => {
+      if (td.hasAttribute('data-label')) return;
+      td.setAttribute('data-label', td.colSpan > 1 ? '' : heads[i] || '');
+      // isi sel dibungkus satu kotak agar bertumpuk rapi di kanan (event listener tetap ikut)
+      if (td.childNodes.length > 1) { const w = document.createElement('div'); w.className = 'tc-v'; while (td.firstChild) w.appendChild(td.firstChild); td.appendChild(w); }
+    }));
+  });
+  let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(label, 30); }).observe(document.body, { childList: true, subtree: true });
+  label();
+})();
