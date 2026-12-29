@@ -754,7 +754,10 @@
       ${qr}${acc}
       ${!qr && !acc ? '<p class="pay-note">Admin akan mengirim nomor rekening / QRIS lewat WhatsApp.</p>' : ''}
       <p class="pay-note">${freeShip ? 'Total di atas sudah termasuk ongkir.' : 'Total di atas <b>belum termasuk ongkir</b>. Admin akan mengonfirmasi ongkir lewat WhatsApp — bayar setelah total akhir dikonfirmasi.'}</p>
-      ${waAdmin ? `<a class="btn btn-ghost btn-block" target="_blank" rel="noopener" href="${waAdmin}" style="margin:0;min-width:0">Kirim bukti bayar via WhatsApp</a>` : ''}
+      ${waAdmin ? `<div class="proof">
+        <label class="proof-pick"><input type="file" accept="image/*" data-proof-file hidden /><span class="proof-ph">📷 Upload foto bukti bayar</span><img class="proof-img" alt="Bukti bayar" hidden /></label>
+        <button type="button" class="btn btn-primary btn-block" data-proof-send data-wa="${esc(waAdmin)}" disabled style="margin:0;min-width:0">Kirim bukti ke WhatsApp admin</button>
+      </div>` : ''}
     </div>`;
   }
 
@@ -773,9 +776,32 @@
     $('#thanksIcon').textContent = warn ? '!' : '✓';
     $('#thanksIcon').classList.toggle('warn', !!warn);
     $('#thanksModal').hidden = false; document.body.style.overflow = 'hidden';
+    thanksLock(!!$('#thanksBody [data-proof-send]'));
     setTimeout(() => $('#thanksModal [data-close-thanks].btn').focus(), 50);
   }
-  const closeThanks = () => { $('#thanksModal').hidden = true; document.body.style.overflow = ''; };
+  // popup terkunci sampai pembeli mengirim foto bukti bayar
+  function thanksLock(on) {
+    const m = $('#thanksModal'), b = $('#thanksModal [data-close-thanks].btn');
+    m.classList.toggle('locked', on); b.disabled = on; b.textContent = on ? 'Kirim bukti bayar dulu' : 'Oke, lanjut belanja';
+  }
+  const closeThanks = () => { if ($('#thanksModal').classList.contains('locked')) return; $('#thanksModal').hidden = true; document.body.style.overflow = ''; };
+  let proofFile = null;
+  document.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-proof-file]')) return;
+    proofFile = e.target.files && e.target.files[0]; if (!proofFile) return;
+    const box = e.target.closest('.proof'), img = box.querySelector('.proof-img');
+    img.src = URL.createObjectURL(proofFile); img.hidden = false; box.querySelector('.proof-ph').textContent = 'Ganti foto';
+    box.querySelector('[data-proof-send]').disabled = false;
+  });
+  document.addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-proof-send]'); if (!btn || !proofFile) return;
+    const wa = btn.dataset.wa, text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' '));
+    // HP: bagikan foto + pesan langsung ke WhatsApp; laptop: buka chat WA admin, foto dilampirkan manual
+    if (navigator.canShare && navigator.canShare({ files: [proofFile] })) {
+      try { await navigator.share({ files: [proofFile], text }); } catch (err) { if (err && err.name === 'AbortError') return; window.open(wa, '_blank'); }
+    } else { window.open(wa, '_blank'); toast('Lampirkan foto bukti bayar di chat WhatsApp admin ya'); }
+    btn.textContent = '✓ Bukti dikirim · kirim ulang'; thanksLock(false);
+  });
 
   async function checkout(e) {
     e.preventDefault();
