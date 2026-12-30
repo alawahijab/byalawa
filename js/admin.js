@@ -650,7 +650,26 @@
     res: { q: '', status: '' },
     set: { tab: 'toko' }
   };
-  const UI0 = JSON.stringify(ui); // keadaan awal tiap menu (tab pertama, tanpa filter)
+  const UI0 = JSON.stringify(ui);
+  // baris sosial media di Pengaturan: [ikon] [pilih sosmed] [nama akun / link] [×]
+  const socPh = (p) => p.kind === 'user' ? 'nama akun (tanpa @)' : p.kind === 'email' ? 'email@contoh.com' : 'https://…';
+  const socRow = (x) => { const p = AlawaSocials.BY[x.k] || AlawaSocials.LIST[0];
+    return `<div class="soc-row"><span class="soc-ico">${p.icon}</span>
+      <select class="select" data-soc-k>${AlawaSocials.LIST.map((o) => `<option value="${o.k}" ${o.k === p.k ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>
+      <input class="input" data-soc-v value="${esc(x.v || '')}" placeholder="${socPh(p)}" autocomplete="off" />
+      <button type="button" class="btn btn-ghost btn-sm" data-soc-del title="Hapus">×</button></div>`; };
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('#socAdd')) { const m = $('#socMenu'); m.hidden = !m.hidden; return; }
+    const pick = e.target.closest('[data-soc-pick]');
+    if (pick) { $('#socList').insertAdjacentHTML('beforeend', socRow({ k: pick.dataset.socPick, v: '' })); $('#socMenu').hidden = true; const rows = $$('#socList .soc-row'); $('[data-soc-v]', rows[rows.length - 1]).focus(); return; }
+    const del = e.target.closest('[data-soc-del]'); if (del) { del.closest('.soc-row').remove(); return; }
+    if (!e.target.closest('.soc-add') && $('#socMenu')) $('#socMenu').hidden = true;
+  });
+  document.addEventListener('change', (e) => {
+    const sel = e.target.closest('[data-soc-k]'); if (!sel) return;
+    const p = AlawaSocials.BY[sel.value], row = sel.closest('.soc-row');
+    $('.soc-ico', row).innerHTML = p.icon; $('[data-soc-v]', row).placeholder = socPh(p);
+  }); // keadaan awal tiap menu (tab pertama, tanpa filter)
   let lastPage = null;
 
   function route() {
@@ -3072,10 +3091,12 @@
           <div class="set-intro"><h3>Kontak & sosial media</h3><p>Tampil di bagian bawah (footer) website. Kosongkan yang tidak dipakai.</p></div>
           <div class="set-fields form-grid">
             <label class="field">Kota<input class="input" name="city" value="${esc(s.city)}" /></label>
-            <label class="field">Instagram (tanpa @)<input class="input" name="instagram" value="${esc(s.instagram)}" /></label>
-            <label class="field">Link Shopee<input class="input" name="shopee" type="url" placeholder="https://shopee.co.id/namatoko" value="${esc(s.shopee || '')}" /></label>
-            <label class="field">TikTok (tanpa @)<input class="input" name="tiktok" value="${esc(s.tiktok || '')}" /></label>
-            <label class="field">Link Tokopedia<input class="input" name="tokopedia" type="url" placeholder="https://tokopedia.com/namatoko" value="${esc(s.tokopedia || '')}" /></label>
+            <div class="field full">Sosial media &amp; marketplace
+              <div id="socList" class="soc-list">${AlawaSocials.of(s).map(socRow).join('')}</div>
+              <div class="soc-add"><button type="button" class="btn btn-ghost btn-sm" id="socAdd">+ Tambah sosial media</button>
+                <div class="soc-menu" id="socMenu" hidden>${AlawaSocials.LIST.map((p) => `<button type="button" data-soc-pick="${p.k}">${p.icon}<span>${esc(p.name)}</span></button>`).join('')}</div></div>
+              <span class="field-hint">Pilih sosial medianya, ikon muncul otomatis, lalu isi nama akun (tanpa @) atau link toko.</span>
+            </div>
             <label class="field full">Jam operasional<input class="input" name="hours" value="${esc(s.hours)}" /></label>
           </div>
         </section>
@@ -3247,6 +3268,13 @@
         e.preventDefault();
         const d = Object.fromEntries(new FormData(e.target));
         ['instagram', 'tiktok'].forEach((k) => { if (k in d) d[k] = d[k].trim().replace(/^@/, ''); }); ['shopee', 'tokopedia'].forEach((k) => { if (k in d) d[k] = d[k].trim(); });
+        if ($('#socList', e.target)) {
+          d.socials = $$('#socList .soc-row', e.target).map((r) => { const k = $('[data-soc-k]', r).value; return { k, v: AlawaSocials.clean(AlawaSocials.BY[k], $('[data-soc-v]', r).value) }; }).filter((x) => x.v);
+          const bad = d.socials.find((x) => AlawaSocials.BY[x.k].kind === 'url' && !/^https?:\/\//i.test(x.v));
+          if (bad) return toast(`Isi link lengkap untuk ${AlawaSocials.BY[bad.k].name}, diawali https://`);
+          // kolom lama diisi dari daftar baru (cadangan untuk tampilan lama)
+          ['instagram', 'tiktok', 'shopee', 'tokopedia'].forEach((k) => { d[k] = (d.socials.find((x) => x.k === k) || {}).v || ''; });
+        }
         if ('txt_' + ((window.ALAWA_TEXTS || [])[0] || {}).k in d) {
           // teks sama dengan bawaan -> tidak disimpan (tetap ikut nama toko / angka minimal bila berubah)
           const tx = {}; Object.keys(d).filter((k) => k.startsWith('txt_')).forEach((k) => { const v = d[k].trim(), el = e.target.elements[k], def = el ? String(el.dataset.def || '').trim() : '';
@@ -3704,6 +3732,8 @@
         Object.entries(pub.settings).forEach(([k, v]) => { const cur = s[k]; if (cur === undefined || cur === '' || cur === null || (Array.isArray(cur) && !cur.length)) { s[k] = v; fixed++; } });
       }
       (pub.categories || []).forEach((c) => { if (c && !D().categories.includes(c)) { D().categories.push(c); fixed++; } });
+      // link Google Sheet toko ini ada di website -> berarti milik toko ini sendiri (penanda ikut terhapus)
+      if (DB.isTrial() && pub.settings.orderApi && !s.orderApiOwn && (!s.orderApi || s.orderApi === pub.settings.orderApi)) { s.orderApi = pub.settings.orderApi; s.orderApiOwn = true; fixed++; }
       recovered = true;
       if (fixed) { sortCats(); save(); render(); toast('Pengaturan & kategori toko dipulihkan dari data website terakhir'); }
     } catch (e) { /* belum pernah tampil di website */ }
