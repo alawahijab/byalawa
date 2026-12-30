@@ -3635,7 +3635,24 @@
   routeFn = route;
   setupLayout();
   // ada draf produk yang belum disimpan (mis. halaman ter-refresh) -> buka lagi pop up-nya
-  setTimeout(() => {
+  setTimeout(async () => {
+    // ?pulih=<id produk> : foto yang sudah terunggah tapi produknya belum sempat disimpan -> jadi draf Tambah Produk
+    const rid = (new URLSearchParams(location.search).get('pulih') || '').replace(/[^\w-]/g, '');
+    if (rid && canEditCatalog && !pdLoad() && !DB.product(rid)) {
+      try {
+        const g = D().settings.github || {}, owner = g.owner || 'alawahijab', repo = g.repo || 'byalawa';
+        const list = await (await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/media?ref=${g.branch || 'main'}`, { cache: 'no-store' })).json();
+        const files = (Array.isArray(list) ? list : []).map((f) => f.path).filter((x) => x.startsWith(`media/${rid}-`)).sort();
+        if (files.length) {
+          localStorage.setItem(PDRAFT, JSON.stringify({ key: 'new', existing: false, cover: files[0], f: {},
+            media: files.map((src) => ({ t: /\.(mp4|webm|mov)$/i.test(src) ? 'video' : 'img', src })),
+            p: { id: rid, sku: '', name: '', category: '', material: '', size: '', price: 0, cost: 0, description: '', image: files[0],
+              colors: [{ name: '', hex: '#d9c2a0', stock: 0 }], minStock: D().settings.lowStockDefault || 5, active: true, featured: false, isNew: true, createdAt: todayISO() } }));
+          toast(`${files.length} foto produk yang belum tersimpan berhasil dipulihkan`);
+        } else toast('Foto untuk dipulihkan tidak ditemukan', 'error');
+      } catch (e) { toast('Gagal memulihkan foto: ' + e.message, 'error'); }
+      history.replaceState(null, '', location.pathname + location.hash);
+    }
     const d = canEditCatalog && pdLoad(); if (!d) return;
     if (d.key !== 'new' && !DB.product(d.key)) return pdClear();
     if (location.hash !== '#admin/produk') location.hash = '#admin/produk';
