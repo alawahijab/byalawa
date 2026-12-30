@@ -834,7 +834,7 @@
       try {
         const image = await shrink(proofFile);
         const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
-        const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'proof', code: o.code, phone: o.buyer.phone, image }), signal: ctl.signal }).finally(() => clearTimeout(tm));
+        const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'proof', code: o.code, phone: o.buyer.phone, channel: 'Website', sku: [...new Set((o.items || []).map((i) => i.sku).filter(Boolean))].join('+'), image }), signal: ctl.signal }).finally(() => clearTimeout(tm));
         const j = await r.json(); if (!j.ok || !j.url) throw new Error(j.error || 'gagal');
         const text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' ')) + `\n${j.url}\n(No. pesanan ${o.code})`;
         const link = wa.split('?')[0] + '?text=' + encodeURIComponent(text);
@@ -936,7 +936,7 @@
     showOrderPage({
       code: res ? res.code : ref, at: Date.now(), exp: Date.now() + PAY_WINDOW_H * 3600e3, total, wa: proof || '', proofSent: false,
       pay: { name: pay.name, kind: pay.kind, number: pay.number || '', holder: pay.holder || '', qris: pay.qris || '' },
-      items: items.map((i) => { const p = catalog.products.find((x) => x.id === i.productId); return { name: i.name, color: i.color, qty: i.qty, price: i.price, img: p ? img(p, i.color) : '' }; }),
+      items: items.map((i) => { const p = catalog.products.find((x) => x.id === i.productId); return { name: i.name, color: i.color, qty: i.qty, price: i.price, sku: p ? p.sku || '' : '', img: p ? img(p, i.color) : '' }; }),
       courier: courier || kurirName(), buyer: { name: buyer.name, phone: buyer.phone, city: buyer.city }
     });
   }

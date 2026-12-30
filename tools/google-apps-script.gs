@@ -266,7 +266,11 @@ function proof_(b) {
     const bytes = Utilities.base64Decode(m[2]);
     if (bytes.length > 4 * 1024 * 1024) return json_({ ok: false, error: 'Foto terlalu besar' });
     const ext = m[1] === 'image/png' ? 'png' : m[1] === 'image/webp' ? 'webp' : 'jpg';
-    const file = folderBukti_().createFile(Utilities.newBlob(bytes, m[1], `${code} ${d.name || ''}.${ext}`.trim()));
+    // nama file: SKU - channel - nama pembeli (mis. "ALW-INN-KCD - Website - Nurfadilah.jpg"); no. pesanan di keterangan file
+    const safe = (v) => clean_(v, 60).replace(/[\\/:*?"<>|]/g, '-');
+    const sku = safe(b.sku) || code, channel = safe(b.channel) || 'Website';
+    const file = folderBukti_().createFile(Utilities.newBlob(bytes, m[1], `${sku} - ${channel} - ${safe(d.name) || 'Pembeli'}.${ext}`));
+    file.setDescription('No. pesanan ' + code);
     const url = file.getUrl();
     d.proof = url;
     const row = i + 2;
