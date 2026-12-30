@@ -3709,7 +3709,7 @@
     if (!nav) { nav = document.createElement('div'); nav.className = 'pager no-print'; wrap.after(nav); }
     const nums = []; for (let i = 1; i <= pages; i++) if (i === 1 || i === pages || Math.abs(i - cur) <= 1) nums.push(i); else if (nums[nums.length - 1] !== '…') nums.push('…');
     const html = `<button type="button" data-pg="${cur - 1}" ${cur === 1 ? 'disabled' : ''} aria-label="Sebelumnya">‹</button>${nums.map((n) => n === '…' ? '<span>…</span>' : `<button type="button" data-pg="${n}" class="${n === cur ? 'on' : ''}">${n}</button>`).join('')}<button type="button" data-pg="${cur + 1}" ${cur === pages ? 'disabled' : ''} aria-label="Berikutnya">›</button><small>${(cur - 1) * PER + 1}–${Math.min(cur * PER, rows.length)} dari ${rows.length}</small>`;
-    if (nav.innerHTML !== html) nav.innerHTML = html;
+    if (nav._html !== html) { nav._html = html; nav.innerHTML = html; } // bandingkan dgn teks asli (innerHTML browser beda format -> loop tanpa henti)
     nav.onclick = (e) => { const b = e.target.closest('[data-pg]'); if (!b || b.disabled) return; pageOf[key] = +b.dataset.pg; paginate(); wrap.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   });
   let t = 0; new MutationObserver(() => { clearTimeout(t); t = setTimeout(() => { label(); paginate(); }, 30); }).observe(document.body, { childList: true, subtree: true });
