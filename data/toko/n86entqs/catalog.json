@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T15:57:43.229Z",
+  "generatedAt": "2026-12-30T16:04:58.607Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -112,6 +112,7 @@
     "Bergo",
     "Inner",
     "Label",
+    "Mukena",
     "Pashmina",
     "Pashmina Syar'i",
     "Scrunchie",
@@ -2484,28 +2485,28 @@
       "active": true,
       "colors": [
         {
-          "name": "Graphite",
           "hex": "#a8a8a7",
-          "stock": 0,
-          "image": "media/pmya48hdg7ky6-myabig0pnlm.webp"
+          "name": "Graphite",
+          "image": "media/pmya48hdg7ky6-myabig0pnlm.webp",
+          "stock": 0
         },
         {
-          "name": "Moss",
           "hex": "#171717",
-          "stock": 0,
-          "image": "media/pmya48hdg7ky6-myabik66pq3.webp"
+          "name": "Moss",
+          "image": "media/pmya48hdg7ky6-myabik66pq3.webp",
+          "stock": 0
         },
         {
-          "name": "Plum",
           "hex": "#6e3b5a",
-          "stock": 0,
-          "image": "media/pmya48hdg7ky6-myabinklt5m.webp"
+          "name": "Plum",
+          "image": "media/pmya48hdg7ky6-myabinklt5m.webp",
+          "stock": 0
         },
         {
-          "name": "Rosy",
           "hex": "#181818",
-          "stock": 0,
-          "image": "media/pmya48hdg7ky6-myabirhq0r1.webp"
+          "name": "Rosy",
+          "image": "media/pmya48hdg7ky6-myabirhq0r1.webp",
+          "stock": 0
         }
       ],
       "ecerPo": false,
