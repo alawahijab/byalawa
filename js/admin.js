@@ -3672,8 +3672,21 @@
     recovering = true;
     const s = D().settings;
     try {
-      const url = DB.isTrial() ? `./data/toko/${DB.shareSlug()}/catalog.json` : './data/catalog.json';
-      const pub = await (await fetch(url + '?r=' + Date.now(), { cache: 'no-store' })).json();
+      const getJ = async (u) => { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
+      let pub = null;
+      if (!DB.isTrial()) pub = await getJ('./data/catalog.json');
+      else {
+        // kode link toko bisa ikut terhapus -> cari katalog toko ini di website lewat produk yang sama
+        const ids = new Set(D().products.map((p) => p.id));
+        const tryOne = async (slug) => { try { const c = await getJ(`./data/toko/${slug}/catalog.json`); return { c, slug, score: (c.products || []).filter((p) => ids.has(p.id)).length }; } catch (e) { return null; } };
+        let best = s.shareSlug ? await tryOne(s.shareSlug) : null;
+        if (!best || !best.score) {
+          const list = await getJ('https://api.github.com/repos/alawahijab/byalawa/contents/data/toko');
+          const found = (await Promise.all((Array.isArray(list) ? list : []).filter((x) => x.type === 'dir').map((x) => tryOne(x.name)))).filter((x) => x && x.score > 0);
+          found.sort((a, b) => b.score - a.score); best = found[0] || best;
+        }
+        if (best && best.score) { pub = best.c; if (!s.storeName && s.shareSlug !== best.slug) s.shareSlug = best.slug; }
+      }
       if (!pub || !pub.settings) throw new Error('kosong');
       let fixed = 0;
       if (!s.storeName && pub.settings.storeName) {
