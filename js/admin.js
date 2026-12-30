@@ -3764,6 +3764,8 @@
       (pub.categories || []).forEach((c) => { if (c && !D().categories.includes(c)) { D().categories.push(c); fixed++; } });
       // link Google Sheet toko ini ada di website -> berarti milik toko ini sendiri (penanda ikut terhapus)
       if (DB.isTrial() && pub.settings.orderApi && !s.orderApiOwn && (!s.orderApi || s.orderApi === pub.settings.orderApi)) { s.orderApi = pub.settings.orderApi; s.orderApiOwn = true; fixed++; }
+      // katalog toko ini sudah pernah dibagikan (ada di website) -> nyalakan lagi pembaruan otomatis ke website
+      if (DB.isTrial() && !s.shareOn) { s.shareOn = true; fixed++; }
       recovered = true;
       if (fixed) { sortCats(); save(); render(); toast('Pengaturan & kategori toko dipulihkan dari data website terakhir'); }
     } catch (e) { /* belum pernah tampil di website */ }
