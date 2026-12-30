@@ -3060,6 +3060,15 @@
           </div>
         </section>
         <section class="set-section">
+          <div class="set-intro"><h3>Halaman login</h3><p>Tulisan di halaman <b>Masuk</b> dashboard (kotak cokelat sebelah kiri). <a href="./${DB.isTrial() && s.shareSlug ? '?toko=' + esc(s.shareSlug) : ''}#login" target="_blank" rel="noopener">Lihat ↗</a></p></div>
+          <div class="set-fields form-grid">
+            <label class="field">Nama besar<input class="input" name="loginTitle" value="${esc(s.loginTitle || 'ALAWA')}" /></label>
+            <label class="field">Tulisan kecil di bawahnya<input class="input" name="loginSub" value="${esc(s.loginSub || 'Seller Studio')}" /></label>
+            <label class="field full">Kalimat pembuka<textarea class="input" name="loginQuote" rows="2">${esc(s.loginQuote || 'Kelola katalog, stok, pesanan, dan keuangan butik hijab kamu dalam satu tempat.')}</textarea></label>
+            <label class="field full">Daftar keunggulan (1 baris = 1 poin)<textarea class="input" name="loginPoints" rows="3">${esc(s.loginPoints || 'Dashboard penjualan real-time\nLaporan keuangan & laba rugi\nLaporan inventori per warna')}</textarea></label>
+          </div>
+        </section>
+        <section class="set-section">
           <div class="set-intro"><h3>Kontak & sosial media</h3><p>Tampil di bagian bawah (footer) website. Kosongkan yang tidak dipakai.</p></div>
           <div class="set-fields form-grid">
             <label class="field">Kota<input class="input" name="city" value="${esc(s.city)}" /></label>
