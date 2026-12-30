@@ -754,3 +754,6 @@ details.txt-group > .form-grid { padding: 4px 16px 16px; }
 .soc-menu button:hover { background: var(--bg, #f6f1ec); }
 .soc-menu svg, .soc-row svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
 @media (max-width: 720px) { .soc-row { grid-template-columns: 38px minmax(0, 1fr) auto; } .soc-row [data-soc-v] { grid-column: 1 / -1; } .soc-menu { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Pengaturan: tanpa paragraf keterangan panjang di kiri (cukup judul) */
+.set-intro p { display: none; }

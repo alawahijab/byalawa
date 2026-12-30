@@ -3706,13 +3706,13 @@
   routeFn = route;
   // PEMULIHAN: profil toko / kategori di server sempat terhapus -> isi lagi dari katalog yang terakhir tampil di website
   let recovered = false, recovering = false;
-  const recoverFromPublished = async () => {
-    if (!canEditCatalog || recovering || (recovered && D().settings.storeName)) return;
+  const recoverFromPublished = async (force) => {
+    if (!canEditCatalog || recovering || (recovered && D().settings.storeName && force !== true)) return;
     recovering = true;
     const s = D().settings;
     try {
       const getJ = async (u) => { const r = await fetch(u + (u.includes('?') ? '&' : '?') + 'r=' + Date.now(), { cache: 'no-store' }); if (!r.ok) throw new Error(r.status); return r.json(); };
-      let pub = null;
+      let pub = null, recFix = 0;
       if (!DB.isTrial()) pub = await getJ('./data/catalog.json');
       else {
         // kode link toko bisa ikut terhapus -> cari katalog toko ini di website lewat produk yang sama
@@ -3724,10 +3724,14 @@
           const found = (await Promise.all((Array.isArray(list) ? list : []).filter((x) => x.type === 'dir').map((x) => tryOne(x.name)))).filter((x) => x && x.score > 0);
           found.sort((a, b) => b.score - a.score); best = found[0] || best;
         }
-        if (best && best.score) { pub = best.c; if (!s.storeName && s.shareSlug !== best.slug) s.shareSlug = best.slug; }
+        if (best && best.score) {
+          pub = best.c;
+          // kode link toko sekarang tidak punya katalog di website -> kembalikan kode link lama (link ?toko= yang sudah dibagikan tetap jalan)
+          if (s.shareSlug !== best.slug) { const cur = s.shareSlug ? await tryOne(s.shareSlug) : null; if (!cur || !cur.score) { s.shareSlug = best.slug; recFix++; } }
+        }
       }
       if (!pub || !pub.settings) throw new Error('kosong');
-      let fixed = 0;
+      let fixed = recFix;
       if (!s.storeName && pub.settings.storeName) {
         Object.entries(pub.settings).forEach(([k, v]) => { const cur = s[k]; if (cur === undefined || cur === '' || cur === null || (Array.isArray(cur) && !cur.length)) { s[k] = v; fixed++; } });
       }
