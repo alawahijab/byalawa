@@ -952,7 +952,7 @@
   };
   const fmtLeft = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 3600)}j ${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}m ${String(t % 60).padStart(2, '0')}d`; };
   const fmtWhen = (ms) => new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  function showOrderPage(o) { odSave(o); renderOrderPage(); }
+  function showOrderPage(o) { odSave(o); try { history.pushState({ od: 1 }, '', location.href); } catch (e) {} renderOrderPage(); }
   function renderOrderPage() {
     const o = odLoad(), el = $('#orderDone'); clearInterval(odTimer);
     if (!o) { el.hidden = true; document.body.classList.remove('od-open'); return; }
@@ -1006,6 +1006,11 @@
     odSave(null); renderOrderPage();
   });
   setTimeout(() => { const o = odLoad(); if (o) odSave(o); renderOrderPage(); }, 0);
+  // tombol Kembali / geser-kembali di HP tidak menutup halaman pembayaran: hanya "Lanjutkan berbelanja" yang menutupnya
+  window.addEventListener('popstate', () => {
+    const o = odLoad(); if (!o) return;
+    odSave(o); history.pushState({ od: 1 }, '', location.href); renderOrderPage();
+  });
 
   const openCart = () => {
     cartStep(1);
