@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T06:14:13.588Z",
+  "generatedAt": "2026-12-30T15:33:56.373Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -9,64 +9,75 @@
     },
     "shopee": "https://shopee.co.id/hijabbyalawa",
     "tiktok": "",
+    "socials": [
+      {
+        "k": "instagram",
+        "v": "alawahijab"
+      },
+      {
+        "k": "shopee",
+        "v": "https://shopee.co.id/hijabbyalawa"
+      }
+    ],
     "tagline": "Keanggunan Lembut dalam Setiap Helai Kain",
     "heroText": "Hijab premium dengan kain ringan, adem, dan mudah dibentuk — untuk kamu yang ingin tampil rapi sepanjang hari.",
+    "loginSub": "Seller Studio",
     "orderApi": "https://script.google.com/macros/s/AKfycbyqfzudXWOlwxdyIhA3ig5DWX5GCJ3-z5icnn78jcZV-ecN7Ed71YbB4tc6_xEfnM-_/exec",
     "payments": [
       {
+        "on": false,
         "key": "qris",
-        "on": false,
-        "number": "",
+        "qris": "",
         "holder": "",
-        "qris": ""
+        "number": ""
       },
       {
+        "on": true,
         "key": "seabank",
-        "on": true,
-        "number": "901601214291",
-        "holder": "Aulia Zahrotunnisa"
+        "holder": "Aulia Zahrotunnisa",
+        "number": "901601214291"
       },
       {
+        "on": true,
         "key": "bca",
-        "on": true,
-        "number": "8730688211",
-        "holder": "Aulia Zahrotunnisa"
+        "holder": "Aulia Zahrotunnisa",
+        "number": "8730688211"
       },
       {
+        "on": true,
         "key": "bsi",
-        "on": true,
-        "number": "",
-        "holder": ""
+        "holder": "",
+        "number": ""
       },
       {
+        "on": true,
         "key": "shopeepay",
-        "on": true,
-        "number": "081770921422",
-        "holder": "Owaz Food"
+        "holder": "Owaz Food",
+        "number": "081770921422"
       },
       {
+        "on": false,
         "key": "gopay",
-        "on": false,
-        "number": "",
-        "holder": ""
+        "holder": "",
+        "number": ""
       },
       {
+        "on": false,
         "key": "ovo",
-        "on": false,
-        "number": "",
-        "holder": ""
+        "holder": "",
+        "number": ""
       },
       {
-        "key": "dana",
         "on": true,
-        "number": "0895332618611",
-        "holder": "Aulia Zahrotunnisa"
+        "key": "dana",
+        "holder": "Aulia Zahrotunnisa",
+        "number": "0895332618611"
       },
       {
-        "key": "linkaja",
         "on": false,
-        "number": "",
-        "holder": ""
+        "key": "linkaja",
+        "holder": "",
+        "number": ""
       }
     ],
     "shipping": [],
@@ -83,9 +94,12 @@
     "shareSlug": "n86entqs",
     "storeName": "ALAWA",
     "tokopedia": "",
+    "loginQuote": "Kelola katalog, stok, pesanan, dan keuangan butik hijab kamu dalam satu tempat.",
+    "loginTitle": "ALAWA",
     "freeShipMin": 3,
     "gosendMaxKm": 10,
     "hidePartner": false,
+    "loginPoints": "Dashboard penjualan real-time\nLaporan keuangan & laba rugi\nLaporan inventori per warna",
     "announcement": "Serenity Series 2026 telah rilis · Gratis ongkir min. belanja 3 pcs",
     "hideStandard": false,
     "partnerMinPL": 3,
@@ -2283,6 +2297,420 @@
       "privateLabel": true,
       "nonLabelPrice": 0,
       "resellerPrice": 1000
+    },
+    {
+      "id": "pmya3twf0smj8",
+      "sku": "ALW-INN-KCD",
+      "name": "Khaira Ciput Dagu",
+      "nlPo": true,
+      "plPo": true,
+      "size": "All Size Dewasa",
+      "image": "media/pmya3twf0smj8-mya3u7v9sjz.webp",
+      "isNew": true,
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3u2zydu8.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3u4p6ab3.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3u6aw9n1.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3u7v9sjz.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3u9eow0e.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3ualt4wp.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3ubv9hxp.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3ud8o5z8.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3ueiim6j.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya3twf0smj8-mya3ug2kmub.webp"
+        }
+      ],
+      "plMin": 4,
+      "price": 25000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#1f1d1d",
+          "name": "Black",
+          "image": "media/pmya3twf0smj8-mya3u2zydu8.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#6f4e37",
+          "name": "Coffee",
+          "image": "media/pmya3twf0smj8-mya3u4p6ab3.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#d6b5ab",
+          "name": "Coksu",
+          "image": "media/pmya3twf0smj8-mya3u6aw9n1.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#9b9a99",
+          "name": "Grey",
+          "image": "media/pmya3twf0smj8-mya3u9eow0e.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#c3c2c2",
+          "name": "Light Grey",
+          "image": "media/pmya3twf0smj8-mya3ualt4wp.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#323a51",
+          "name": "Navy",
+          "image": "media/pmya3twf0smj8-mya3ubv9hxp.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#d6b9a3",
+          "name": "Nudebrown",
+          "image": "media/pmya3twf0smj8-mya3ud8o5z8.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#f7f5f2",
+          "name": "Offwhite",
+          "image": "media/pmya3twf0smj8-mya3ueiim6j.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#e7dfd4",
+          "name": "Vanilla",
+          "image": "media/pmya3twf0smj8-mya3ug2kmub.webp",
+          "stock": 0
+        }
+      ],
+      "ecerPo": false,
+      "alawaPo": false,
+      "plPrice": 27500,
+      "category": "Inner",
+      "featured": false,
+      "material": "Rayon Premium",
+      "minOrder": 1,
+      "minStock": 5,
+      "nlPoDays": 3,
+      "noRetail": true,
+      "nonLabel": true,
+      "plPoDays": 5,
+      "stockOff": true,
+      "createdAt": "2026-12-30",
+      "sellAlawa": false,
+      "updatedAt": "2026-12-30T13:35:47.494Z",
+      "updatedBy": "Aulia Zahrotunnisa",
+      "ecerPoDays": 0,
+      "sellRetail": false,
+      "alawaPoDays": 0,
+      "description": "team pakai inner wajib banget pilih yang nyaman, anti pusing, dan pastinya adem 💆‍♀️💨\n\ninner dengan desain inovatif ini nggak gampang gerak atau lepas saat dipakai, karena menutup sampai bagian dagu loh! jadi lebih secure dan rapi seharian✨\n\ndilengkapi karet super elastis yang bisa menyesuaikan bentuk kepala kamu 🤍\ndipadukan dengan bahan rayon premium yang adem dan menyerap keringat, dijamin nyaman banget buat dipakai daily!",
+      "nonLabelMin": 4,
+      "resellerMin": 1,
+      "updatedRole": "owner",
+      "privateLabel": true,
+      "nonLabelPrice": 25000,
+      "resellerPrice": 0
+    },
+    {
+      "id": "pmya48hdg7ky6",
+      "sku": "ALW-PAS-LVM",
+      "name": "Lunara Viscose Motif",
+      "nlPo": true,
+      "plPo": true,
+      "size": "175 x 70 cm",
+      "image": "media/pmya48hdg7ky6-mya49klvmvy.webp",
+      "isNew": true,
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya48wc6qt4.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya48y2qhk7.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya48zpxppf.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya491en9vt.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya49klvmvy.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya49mvzu7t.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya49ouqwjl.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya48hdg7ky6-mya49qucm3p.webp"
+        },
+        {
+          "t": "video",
+          "src": "media/pmya48hdg7ky6-mya4aleh.mp4"
+        }
+      ],
+      "plMin": 2,
+      "price": 50000,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#a8a8a7",
+          "name": "Graphite",
+          "image": "media/pmya48hdg7ky6-mya48wc6qt4.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#171717",
+          "name": "Moss",
+          "image": "media/pmya48hdg7ky6-mya48y2qhk7.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#6e3b5a",
+          "name": "Plum",
+          "image": "media/pmya48hdg7ky6-mya48zpxppf.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#181818",
+          "name": "Rosy",
+          "image": "media/pmya48hdg7ky6-mya491en9vt.webp",
+          "stock": 0
+        }
+      ],
+      "ecerPo": false,
+      "alawaPo": false,
+      "plPrice": 54000,
+      "category": "Pashmina",
+      "featured": false,
+      "material": "Viscose Modal",
+      "minOrder": 1,
+      "minStock": 5,
+      "nlPoDays": 2,
+      "noRetail": true,
+      "nonLabel": true,
+      "plPoDays": 5,
+      "stockOff": true,
+      "createdAt": "2026-12-30",
+      "sellAlawa": false,
+      "updatedAt": "2026-12-30T13:38:16.777Z",
+      "updatedBy": "Aulia Zahrotunnisa",
+      "ecerPoDays": 0,
+      "sellRetail": false,
+      "alawaPoDays": 0,
+      "description": "Pashmina motif yang bikin look kamu kelihatan lebih polished tanpa effort berlebih.🤍 Hadir dengan 4 pilihan motif yang cantik dan easy to style. \nCocok buat kamu yang suka tampilan hijab motif, tapi tetap ingin look yang clean dan nggak terlalu ramai. \n\nDibuat dari Viscose Modal yang lembut, ringan, adem, dan flowy saat dipakai. Nyaman untuk daily wear sampai special occasion. ✨\nFinishing : Double Stitch",
+      "nonLabelMin": 2,
+      "resellerMin": 1,
+      "updatedRole": "owner",
+      "privateLabel": true,
+      "nonLabelPrice": 50000,
+      "resellerPrice": 0
+    },
+    {
+      "id": "pmya4dc1b15eh",
+      "sku": "ALW-PAS-LVH",
+      "name": "Lumina Viscose Highlight",
+      "nlPo": true,
+      "plPo": true,
+      "size": "175 x 70 cm",
+      "image": "media/pmya4dc1b15eh-mya4eq13qa5.webp",
+      "isNew": true,
+      "media": [
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4eq13qa5.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4esfp3iv.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4eukmnfn.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4ewd966m.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4exzuyu4.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4f026klx.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4f1ycf9b.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4f4d75nf.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4f6fus3k.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4fa1dijm.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4fcze7eu.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4ffd42y1.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4fhw8qvy.webp"
+        },
+        {
+          "t": "img",
+          "src": "media/pmya4dc1b15eh-mya4fkfrm7n.webp"
+        }
+      ],
+      "plMin": 2,
+      "price": 48900,
+      "active": true,
+      "colors": [
+        {
+          "hex": "#cebbad",
+          "name": "Almond",
+          "image": "media/pmya4dc1b15eh-mya4eukmnfn.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#1f1d1d",
+          "name": "Black",
+          "image": "media/pmya4dc1b15eh-mya4ewd966m.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#6e314a",
+          "name": "Burgundy",
+          "image": "media/pmya4dc1b15eh-mya4exzuyu4.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#d8dadc",
+          "name": "Chesnut",
+          "image": "media/pmya4dc1b15eh-mya4f026klx.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#709bc8",
+          "name": "Denim",
+          "image": "media/pmya4dc1b15eh-mya4f1ycf9b.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#9b9a99",
+          "name": "Grey",
+          "image": "media/pmya4dc1b15eh-mya4f4d75nf.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#d6d7d9",
+          "name": "Idlewood",
+          "image": "media/pmya4dc1b15eh-mya4f6fus3k.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#b6a5a9",
+          "name": "Litelac",
+          "image": "media/pmya4dc1b15eh-mya4fa1dijm.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#383a45",
+          "name": "Midnight",
+          "image": "media/pmya4dc1b15eh-mya4fcze7eu.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#d6b9a3",
+          "name": "Nude",
+          "image": "media/pmya4dc1b15eh-mya4ffd42y1.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#563b46",
+          "name": "Raven",
+          "image": "media/pmya4dc1b15eh-mya4fhw8qvy.webp",
+          "stock": 0
+        },
+        {
+          "hex": "#e7e9ea",
+          "name": "Wallnut",
+          "image": "media/pmya4dc1b15eh-mya4fkfrm7n.webp",
+          "stock": 0
+        }
+      ],
+      "ecerPo": false,
+      "alawaPo": false,
+      "plPrice": 49900,
+      "category": "Pashmina",
+      "featured": false,
+      "material": "Viscose Highlight",
+      "minOrder": 1,
+      "minStock": 5,
+      "nlPoDays": 2,
+      "noRetail": true,
+      "nonLabel": true,
+      "plPoDays": 5,
+      "stockOff": true,
+      "createdAt": "2026-12-30",
+      "sellAlawa": false,
+      "updatedAt": "2026-12-30T13:38:05.240Z",
+      "updatedBy": "Aulia Zahrotunnisa",
+      "ecerPoDays": 0,
+      "sellRetail": false,
+      "alawaPoDays": 0,
+      "description": "Hadir dengan tampilan yang lebih fresh & elegan ✨\nWarna-warna highlight-nya cantik banget, bikin look kamu makin standout tapi tetap classy untuk daily maupun semi formal 😍\n\nMenggunakan material Viscose Highlight serat bamboo yang super adem, lembut, dan ringan saat dipakai.\nBahannya jatuh, flowy, mudah dibentuk, serta tetap nyaman dipakai seharian 💃🏻\n\nFinishing: Jahit rapi\nBerat: ±320gr",
+      "nonLabelMin": 2,
+      "resellerMin": 1,
+      "updatedRole": "owner",
+      "privateLabel": true,
+      "nonLabelPrice": 48900,
+      "resellerPrice": 0
     }
   ]
 }
