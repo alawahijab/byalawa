@@ -272,8 +272,6 @@
           <span class="card-cat">Segera hadir</span>
           <h3 class="card-title">${esc(T('soonTitle'))}</h3>
           <p class="soon-text">${esc(T('soonText'))}</p>
-          <div class="soon-lines"><span></span><span></span></div>
-          <div class="card-foot"><div class="swatches">${'<span class="swatch soon-dot"></span>'.repeat(5)}</div></div>
         </div>
       </article>`;
   }

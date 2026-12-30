@@ -894,3 +894,6 @@ body.od-open { overflow: hidden; }
 .soon-dot { background: #ece3da !important; border-color: #ece3da !important; }
 @keyframes soonShine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 @media (prefers-reduced-motion: reduce) { .card-soon .soon-media::after, .soon-lines span { animation: none; } }
+
+/* Coming Soon tanpa efek loading */
+.card-soon .soon-media::after { display: none; }
