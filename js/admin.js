@@ -774,7 +774,7 @@
      ========================================================= */
   const NOTIF_MAX = 80;
   const canOpen = (pg) => { const m = PAGES[pg]; return !!m && (!m.roles || m.roles.includes(ROLE)); };
-  const notifData = () => { const d = D(); if (!d.notif) d.notif = { list: [], known: null, read: {} }; if (!d.notif.read) d.notif.read = {}; return d.notif; };
+  const notifData = () => { const d = D(); if (!d.notif) d.notif = { list: [], known: null, read: {} }; if (!d.notif.read) d.notif.read = {}; if (!d.notif.gone) d.notif.gone = {}; return d.notif; };
   const isWebOrder = (o) => o.channel === 'Website';
   const isWebPartner = (r) => /website/i.test(r.note || '');
   function scanNotif() {
@@ -808,9 +808,10 @@
     if (n.list.length > NOTIF_MAX) n.list.length = NOTIF_MAX;
     const ids = new Set(n.list.map((x) => x.id));
     Object.keys(n.read).forEach((u) => { n.read[u] = n.read[u].filter((id) => ids.has(id)); });
+    Object.keys(n.gone).forEach((u) => { n.gone[u] = n.gone[u].filter((id) => ids.has(id)); });
     return changed;
   }
-  const myNotifs = () => notifData().list.filter((x) => canOpen(x.page));
+  const myNotifs = () => { const n = notifData(), gone = new Set(n.gone[session.userId] || []); return n.list.filter((x) => canOpen(x.page) && !gone.has(x.id)); };
   const isRead = (x) => (notifData().read[session.userId] || []).includes(x.id);
   const ago = (t) => { const m = Math.floor((Date.now() - t) / 60000);
     return m < 1 ? 'baru saja' : m < 60 ? m + ' mnt lalu' : m < 1440 ? Math.floor(m / 60) + ' jam lalu' : Math.floor(m / 1440) + ' hari lalu'; };
@@ -833,6 +834,7 @@
         <span class="notif-ico ${x.type}">${NOTIF_ICON[x.type] || '•'}</span>
         <span class="notif-text"><b>${esc(x.text)}</b><small>${esc(x.sub || '')}</small></span>
         <span class="notif-time">${ago(x.at)}</span>
+        <span class="notif-del" role="button" tabindex="0" data-ndel="${x.id}" title="Hapus notifikasi" aria-label="Hapus notifikasi">×</span>
       </button>`).join('') : '<div class="notif-empty">Belum ada notifikasi.<br>Pesanan & pendaftar baru dari website serta stok menipis akan muncul di sini.</div>';
   }
   function markRead(ids) {
@@ -849,6 +851,14 @@
     $('#notifBtn').onclick = (e) => { e.stopPropagation(); toggleNotif(); };
     $('#notifAll').onclick = (e) => { e.stopPropagation(); markRead(myNotifs().map((x) => x.id)); drawNotifs(); };
     $('#notifList').onclick = (e) => {
+      const del = e.target.closest('[data-ndel]');
+      if (del) { // hapus 1 notifikasi (hanya untuk akun ini)
+        e.stopPropagation();
+        const n = notifData(), mine = new Set(n.gone[session.userId] || []); mine.add(del.dataset.ndel); n.gone[session.userId] = [...mine];
+        const item = del.closest('.notif-item'); item.classList.add('notif-out');
+        setTimeout(() => { DB.save(); updateBell(); drawNotifs(); }, 180);
+        return;
+      }
       const b = e.target.closest('[data-notif]'); if (!b) return;
       const x = notifData().list.find((y) => y.id === b.dataset.notif); if (!x) return;
       markRead([x.id]); toggleNotif(false);
@@ -2428,6 +2438,7 @@
               <td class="num" title="Minimal stok ${lowMin(p)}"><strong>${c.stock}</strong></td>
               <td>${stockBadge(c.stock, lowMin(p))}</td>
               ${canFinance ? `<td class="num">${rupiah(c.stock * p.cost)}</td>` : ''}
+              <td></td>
               <td class="actions">
                 <button class="btn btn-ghost btn-sm" data-action="stockMove" data-id="${p.id}" data-color="${esc(c.name)}" data-type="in">+ Masuk</button>
                 <button class="btn btn-ghost btn-sm" data-action="stockMove" data-id="${p.id}" data-color="${esc(c.name)}" data-type="out">− Keluar</button>
@@ -2437,12 +2448,25 @@
             </tr>`;
       $('#invTable').innerHTML = `
         <table class="table">
-          <thead><tr><th>Produk</th><th>Warna</th><th class="num">Stok</th><th>Status</th>${canFinance ? '<th class="num">Nilai HPP</th>' : ''}<th></th></tr></thead>
+          <thead><tr><th>Produk</th><th>Warna</th><th class="num">Stok</th><th>Status</th>${canFinance ? '<th class="num">Nilai HPP</th>' : ''}<th>Terakhir diubah</th><th></th></tr></thead>
           <tbody>${(() => {
             const groups = new Map();
             rows.forEach((r) => { if (!groups.has(r.p.id)) groups.set(r.p.id, []); groups.get(r.p.id).push(r); });
             const open = ui.inv.open || (ui.inv.open = new Set()), all = !!(ui.inv.q.trim() || ui.inv.state);
-            return [...groups.values()].map((g) => {
+            // terakhir diubah: mutasi stok terbaru produk ini atau edit produk, mana yang paling baru
+            const lastUpd = (p) => {
+              const when = (m) => m.at ? new Date(m.at).getTime() : m.date ? new Date(m.date + 'T00:00:00').getTime() : 0;
+              const m = D().stockMoves.filter((x) => x.productId === p.id).sort((a, b) => when(b) - when(a))[0];
+              const cands = [];
+              if (m) cands.push({ t: when(m), hasTime: !!m.at, by: m.by, role: m.role });
+              if (p.updatedAt) cands.push({ t: new Date(p.updatedAt).getTime(), hasTime: true, by: p.updatedBy, role: p.updatedRole });
+              const x = cands.sort((a, b) => b.t - a.t)[0];
+              if (!x || !x.t) return '<span class="muted">-</span>';
+              const d = new Date(x.t);
+              return `${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}${x.hasTime ? `<br><small class="muted">${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB</small>` : ''}${x.by ? `<br><small class="upd-by">oleh ${whoText(x.by, x.role)}</small>` : ''}`;
+            };
+            const byName = (a, b) => String(a[0].p.name || '').localeCompare(String(b[0].p.name || ''), 'id', { sensitivity: 'base', numeric: true });
+            return [...groups.values()].sort(byName).map((g) => {
               const p = g[0].p, isOpen = all || open.has(p.id), tot = g.reduce((s, x) => s + x.c.stock, 0);
               const low = g.filter((x) => x.c.stock <= lowMin(p)).length;
               return `<tr class="inv-grp${isOpen ? ' open' : ''}" data-action="invToggle" data-id="${p.id}">
@@ -2450,9 +2474,9 @@
                 <td><span class="inv-car">${isOpen ? '▾' : '▸'}</span> ${g.length} warna <span class="inv-dots">${g.slice(0, 8).map((x) => `<span class="dot" style="background:${esc(x.c.hex)}"></span>`).join('')}</span></td>
                 <td class="num"><strong>${tot}</strong></td>
                 <td>${low ? `<span class="badge low">${low} warna menipis</span>` : '<span class="badge ok">Aman</span>'}</td>
-                ${canFinance ? `<td class="num">${rupiah(tot * p.cost)}</td>` : ''}<td></td></tr>` + (isOpen ? g.map(row).join('') : '');
+                ${canFinance ? `<td class="num">${rupiah(tot * p.cost)}</td>` : ''}<td class="upd-cell">${lastUpd(p)}</td><td></td></tr>` + (isOpen ? g.map(row).join('') : '');
             }).join('');
-          })() || '<tr><td colspan="7" class="empty-row">Tidak ada varian.</td></tr>'}
+          })() || '<tr><td colspan="8" class="empty-row">Tidak ada varian.</td></tr>'}
           </tbody>
         </table>`;
     } else {
