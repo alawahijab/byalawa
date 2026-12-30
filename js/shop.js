@@ -777,7 +777,9 @@
 
   /* Kirim ke Google Sheets -> { ok, code: 'WEB-0001' } */
   async function sendOnline(api, body) {
-    const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    // maks. 25 detik: bila Google lambat, pesanan tetap lanjut lewat WhatsApp (tidak menunggu lama)
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 25000);
+    const res = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), signal: ctl.signal }).finally(() => clearTimeout(t));
     const j = await res.json();
     if (!j.ok) throw new Error(j.error || 'gagal');
     return j;
