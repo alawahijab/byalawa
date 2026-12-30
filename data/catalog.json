@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T13:24:11.118Z",
+  "generatedAt": "2026-12-30T14:59:49.113Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -14,59 +14,59 @@
     "orderApi": "https://script.google.com/macros/s/AKfycbzvZIh0qbUhwsRULrIugyYasyQmh5Jg8rAQUCbNFp4G6BRrkYhTvgcT9WPfJkZOX11r/exec",
     "payments": [
       {
-        "on": false,
         "key": "qris",
-        "qris": "",
+        "on": false,
+        "number": "",
         "holder": "",
-        "number": ""
+        "qris": ""
       },
       {
-        "on": true,
         "key": "seabank",
-        "holder": "",
-        "number": ""
+        "on": true,
+        "number": "",
+        "holder": ""
       },
       {
-        "on": true,
         "key": "bca",
-        "holder": "Aulia Zahrotunnisa",
-        "number": "8730688211"
+        "on": true,
+        "number": "8730688211",
+        "holder": "Aulia Zahrotunnisa"
       },
       {
-        "on": false,
         "key": "bsi",
-        "holder": "",
-        "number": ""
+        "on": false,
+        "number": "",
+        "holder": ""
       },
       {
-        "on": true,
         "key": "shopeepay",
-        "holder": "Owaz Food",
-        "number": "081770921422"
-      },
-      {
-        "on": false,
-        "key": "gopay",
-        "holder": "",
-        "number": ""
-      },
-      {
-        "on": false,
-        "key": "ovo",
-        "holder": "",
-        "number": ""
-      },
-      {
         "on": true,
-        "key": "dana",
-        "holder": "Aulia Zahrotunnisa",
-        "number": "0895332618611"
+        "number": "081770921422",
+        "holder": "Owaz Food"
       },
       {
+        "key": "gopay",
         "on": false,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "ovo",
+        "on": false,
+        "number": "",
+        "holder": ""
+      },
+      {
+        "key": "dana",
+        "on": true,
+        "number": "0895332618611",
+        "holder": "Aulia Zahrotunnisa"
+      },
+      {
         "key": "linkaja",
-        "holder": "",
-        "number": ""
+        "on": false,
+        "number": "",
+        "holder": ""
       }
     ],
     "shipping": [],
@@ -92,7 +92,17 @@
     "lowStockDefault": 5,
     "partnerSourceSlug": "",
     "partnerMinNonLabel": 3,
-    "partnerMinReseller": 3
+    "partnerMinReseller": 3,
+    "loginTitle": "ALAWA",
+    "loginSub": "Seller Studio",
+    "loginQuote": "Kelola katalog, stok, pesanan, dan keuangan butik hijab kamu dalam satu tempat.",
+    "loginPoints": "Dashboard penjualan real-time\nLaporan keuangan & laba rugi\nLaporan inventori per warna",
+    "socials": [
+      {
+        "k": "instagram",
+        "v": "alawa.official"
+      }
+    ]
   },
   "categories": [
     "Pashmina Voile",
