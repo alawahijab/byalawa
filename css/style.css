@@ -875,3 +875,7 @@ body.od-open { overflow: hidden; }
 .od-sep { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; }
 .od-grand { border-top: 1px solid var(--line); padding-top: 10px; font-size: 1.05rem; }
 .od-continue:disabled { opacity: .45; cursor: not-allowed; }
+.proof-ask { display: grid; gap: 10px; background: #fbf4ee; border: 1px solid #ecdccf; border-radius: 12px; padding: 12px 14px; text-align: center; }
+.proof-ask p { margin: 0; font-size: .92rem; line-height: 1.5; }
+.proof-ask > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.proof-ask .btn { margin: 0; min-width: 0; padding: 10px 8px; font-size: .88rem; }

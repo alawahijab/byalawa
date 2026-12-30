@@ -807,14 +807,27 @@
     img.src = URL.createObjectURL(proofFile); img.hidden = false; box.querySelector('.proof-ph').textContent = 'Ganti foto';
     box.querySelector('[data-proof-send]').disabled = false;
   });
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('[data-proof-yes]')) { thanksLock(false); if (window.alawaProofSent) window.alawaProofSent(); return; }
+    const no = e.target.closest('[data-proof-no]'); if (!no) return;
+    const box = no.closest('.proof'), send = box.querySelector('[data-proof-send]');
+    box.querySelector('.proof-ask').remove(); send.hidden = false; send.click();
+  });
   document.addEventListener('click', async (e) => {
     const btn = e.target.closest('[data-proof-send]'); if (!btn || !proofFile) return;
     const wa = btn.dataset.wa, text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' '));
     // HP: bagikan foto + pesan langsung ke WhatsApp; laptop: buka chat WA admin, foto dilampirkan manual
-    if (navigator.canShare && navigator.canShare({ files: [proofFile] })) {
+    // menu Bagikan hanya di HP (di laptop Windows muncul menu "Share" Windows, bukan WhatsApp)
+    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+    if (mobile && navigator.canShare && navigator.canShare({ files: [proofFile] })) {
       try { await navigator.share({ files: [proofFile], text }); } catch (err) { if (err && err.name === 'AbortError') return; window.open(wa, '_blank'); }
-    } else { window.open(wa, '_blank'); toast('Lampirkan foto bukti bayar di chat WhatsApp admin ya'); }
-    btn.textContent = '✓ Bukti dikirim · kirim ulang'; thanksLock(false); if (window.alawaProofSent) window.alawaProofSent();
+    } else { window.open(wa, '_blank'); }
+    // website tidak bisa tahu pesan WA benar-benar terkirim: minta pembeli konfirmasi dulu
+    const box = btn.closest('.proof');
+    box.querySelector('.proof-ask')?.remove();
+    box.insertAdjacentHTML('beforeend', `<div class="proof-ask"><p>${mobile ? 'Pastikan foto sudah <b>terkirim</b> di chat WhatsApp admin.' : 'Di chat WhatsApp yang terbuka, <b>lampirkan foto bukti bayar</b> lalu tekan <b>Kirim</b>.'}<br>Sudah terkirim?</p>
+      <div><button type="button" class="btn btn-ghost" data-proof-no>Belum, buka lagi</button><button type="button" class="btn btn-primary" data-proof-yes>Sudah terkirim</button></div></div>`);
+    btn.hidden = true;
   });
 
   async function checkout(e) {
