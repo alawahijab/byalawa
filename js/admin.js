@@ -645,7 +645,7 @@
     products: { tab: 'list', q: '', category: '', state: '', supplier: '' },
     inv: { tab: 'stok', q: '', state: '', category: '', mtype: '', period: { key: 'this-month' } },
     fin: { tab: 'expense', category: '', period: { key: 'this-month' } },
-    rep: { tab: 'pl', period: { key: 'this-month' } },
+    rep: { tab: 'pl', period: { key: 'this-month' }, plMonths: '6' },
     res: { q: '', status: '' },
     set: { tab: 'toko' }
   };
@@ -2720,7 +2720,8 @@
 
   function repPL() {
     const r = range(ui.rep.period), d = plData(r);
-    const months = lastMonths(6);
+    const nM = [3, 6, 12, 24].includes(+ui.rep.plMonths) ? +ui.rep.plMonths : 6;
+    const months = lastMonths(nM);
     const mData = months.map((k) => {
       const [y, m] = k.split('-').map(Number);
       return plData([`${k}-01`, localISO(new Date(y, m, 0))]);
@@ -2752,7 +2753,8 @@
           <p class="field-hint" style="margin-top:12px">Ongkir tidak dihitung sebagai pendapatan (titipan ke kurir). Pesanan Pending & Batal tidak dihitung.</p>
         </div>
         <div class="card">
-          <div class="card-head"><div><h3>Penjualan bersih vs total biaya</h3><p>6 bulan terakhir (biaya = HPP + operasional)</p></div></div>
+          <div class="card-head"><div><h3>Penjualan bersih vs total biaya</h3><p>${nM} bulan terakhir (biaya = HPP + operasional)</p></div>
+            <select class="select" data-filter="rep.plMonths" aria-label="Rentang bulan" style="width:auto">${[3, 6, 12, 24].map((n) => `<option value="${n}" ${n === nM ? 'selected' : ''}>${n} bulan terakhir</option>`).join('')}</select></div>
           <div id="plChart"></div>
           <div class="table-wrap" style="margin-top:12px"><table class="table">
             <thead><tr><th>Bulan</th><th class="num">Penjualan</th><th class="num">Laba kotor</th><th class="num">Laba bersih</th></tr></thead>

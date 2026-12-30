@@ -51,7 +51,8 @@
     const iw = W - m.l - m.r, ih = H - m.t - m.b;
     const ticks = 4;
     // minimal = jumlah tick, agar grafik kosong tidak menampilkan label "1, 1, 1"
-    const max = niceMax(Math.max(ticks, ...series.flatMap((s) => s.values)));
+    let max = niceMax(Math.max(ticks, ...series.flatMap((s) => s.values)));
+    if (max < 100 && max % ticks) max = Math.ceil(max / ticks) * ticks; // angka kecil: garis bantu tetap bilangan bulat (0,1,2,3,4)
     const n = labels.length, k = series.length;
     const band = iw / n;
     const groupW = Math.min(band * 0.7, k * 34);
