@@ -1693,10 +1693,14 @@
   const ICO_VIEW = '<svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   REFRESH.produk = function () {
     if (!$('#productTable')) return;
-    const list = filteredProducts();
+    // urut abjad nama produk (A-Z)
+    const list = filteredProducts().slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true }));
+    const updText = (p) => { const iso = p.updatedAt || p.createdAt; if (!iso) return '<span class="muted">-</span>';
+      const d = new Date(iso); if (isNaN(d)) return '<span class="muted">-</span>';
+      return `${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}${p.updatedAt ? `<br><small class="muted">${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB</small>` : ''}`; };
     $('#productTable').innerHTML = `
       <table class="table">
-        <thead><tr><th>Produk</th><th>Kategori${canSupplier ? ' · Supplier' : ''}</th><th class="num">Harga</th><th>Warna</th><th>Stok</th><th class="num">Aksi</th></tr></thead>
+        <thead><tr><th>Produk</th><th>Kategori${canSupplier ? ' · Supplier' : ''}</th><th class="num">Harga</th><th>Warna</th><th>Stok</th><th>Terakhir diubah</th><th class="num">Aksi</th></tr></thead>
         <tbody>${list.map((p) => {
           const t = DB.totalStock(p);
           const worst = !p.stockOff && p.colors.some((c) => c.stock <= 0) ? 'Ada warna habis' : '';
@@ -1706,11 +1710,12 @@
             <td class="num">${(p.sellRetail !== undefined ? p.sellRetail : p.sellAlawa !== false && !p.noRetail) ? rupiah(p.price) + (p.minOrder > 1 ? `<br><small class="muted">min ${p.minOrder}</small>` : '') : '<span class="muted">-</span>'}${p.privateLabel ? `<br><small class="muted nw">Label ${rupiah(p.plPrice)} · min ${p.plMin}</small>` : ''}${p.nonLabel && p.nonLabelPrice ? `<br><small class="muted nw">Non label ${rupiah(p.nonLabelPrice)} · min ${p.nonLabelMin || 1}</small>` : ''}${p.sellAlawa !== false && p.resellerPrice ? `<br><small class="muted">Reseller ${rupiah(p.resellerPrice)} · min ${p.resellerMin || 1}</small>` : ''}</td>
             <td><div class="dots" title="${esc(p.colors.map((c) => `${c.name}: ${c.stock}`).join(', '))}">${p.colors.slice(0, 5).map((c) => `<span class="dot" style="background:${esc(c.hex)}"></span>`).join('')}${p.colors.length > 5 ? `<span class="dot-more">+${p.colors.length - 5}</span>` : ''}</div><small class="muted">${p.colors.length} warna</small></td>
             <td><b class="num">${p.stockOff ? '' : t + ' pcs'}</b>${p.stockOff ? '' : '<br>'}${p.stockOff ? '<span class="badge ok">Cek stok via WA</span>' : stockBadge(t, lowMin(p))}${worst ? `<br><small class="muted">${worst}</small>` : ''}${p.active ? '' : '<br><small class="muted">Disembunyikan dari website</small>'}</td>
+            <td class="upd-cell">${updText(p)}</td>
             <td class="actions num"><div class="row-actions">
               <button class="row-ico" data-action="editProduct" data-id="${p.id}" title="${canEditCatalog ? 'Edit' : 'Lihat'}" aria-label="${canEditCatalog ? 'Edit' : 'Lihat'} ${esc(p.name)}">${canEditCatalog ? ICO_EDIT : ICO_VIEW}</button>
               ${canDelete ? `<button class="row-ico danger" data-action="deleteProduct" data-id="${p.id}" title="Hapus" aria-label="Hapus ${esc(p.name)}">${ICO_DEL}</button>` : ''}
             </div></td></tr>`;
-        }).join('') || '<tr><td colspan="6" class="empty-row">Belum ada produk.</td></tr>'}
+        }).join('') || '<tr><td colspan="7" class="empty-row">Belum ada produk.</td></tr>'}
         </tbody>
       </table>`;
   };

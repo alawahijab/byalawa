@@ -739,3 +739,5 @@ details.txt-group > .form-grid { padding: 4px 16px 16px; }
 .txt-enter { animation: txtIn .5s ease both; }
 #pageSub.txt-enter { animation-delay: .08s; }
 @media (prefers-reduced-motion: reduce) { #view.view-enter *, #view.view-enter > *, .txt-enter { animation: none !important; } }
+
+.upd-cell { white-space: nowrap; font-size: .85rem; }
