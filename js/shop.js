@@ -938,8 +938,18 @@
   /* ---------- Halaman "pesanan selesai" (bukan popup): detail bayar, hitung mundur, upload bukti ---------- */
   const PAY_WINDOW_H = 2, OD_KEY = 'alawa_order_done';
   let odTimer = 0;
-  const odLoad = () => { try { return JSON.parse(localStorage.getItem(OD_KEY) || 'null'); } catch (e) { return null; } };
-  const odSave = (o) => { try { o ? localStorage.setItem(OD_KEY, JSON.stringify(o)) : localStorage.removeItem(OD_KEY); } catch (e) {} };
+  // halaman pembayaran disimpan di localStorage + cadangan di alamat (#bayar=...), jadi tetap tampil walau di-refresh
+  // (juga di browser HP yang membersihkan penyimpanan, mis. dibuka dari WhatsApp/Instagram)
+  const odHash = () => { const m = location.hash.match(/^#bayar=([A-Za-z0-9_-]+)$/); if (!m) return null;
+    try { return JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) { return null; } };
+  const odLoad = () => { let o = null; try { o = JSON.parse(localStorage.getItem(OD_KEY) || 'null'); } catch (e) {} return o || odHash(); };
+  const odSave = (o) => {
+    try { o ? localStorage.setItem(OD_KEY, JSON.stringify(o)) : localStorage.removeItem(OD_KEY); } catch (e) {}
+    try {
+      const h = o ? '#bayar=' + btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') : '';
+      if (o || location.hash.startsWith('#bayar=')) history.replaceState(history.state, '', location.pathname + location.search + h);
+    } catch (e) {}
+  };
   const fmtLeft = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 3600)}j ${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}m ${String(t % 60).padStart(2, '0')}d`; };
   const fmtWhen = (ms) => new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   function showOrderPage(o) { odSave(o); renderOrderPage(); }
@@ -995,7 +1005,7 @@
     const b = e.target.closest('[data-od-close]'); if (!b || b.disabled) return;
     odSave(null); renderOrderPage();
   });
-  setTimeout(renderOrderPage, 0);
+  setTimeout(() => { const o = odLoad(); if (o) odSave(o); renderOrderPage(); }, 0);
 
   const openCart = () => {
     cartStep(1);
