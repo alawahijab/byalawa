@@ -242,7 +242,15 @@ function partner_(b) {
   return json_({ ok: true });
 }
 
-/* Pembeli sudah mengirim bukti bayar lewat WhatsApp -> kolom Bayar jadi "Lunas" (kode + no. WA harus cocok) */
+/* Bukti bayar dari pembeli: foto disimpan di Google Drive (folder "Bukti Bayar ALAWA", akses TERBATAS:
+   hanya pemilik Drive yang bisa membuka), lalu kolom Pembayaran jadi "Lunas". Kode + no. WA harus cocok. */
+function folderBukti_() {
+  const props = PropertiesService.getScriptProperties(), id = props.getProperty('folderBukti');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* folder terhapus -> buat lagi */ } }
+  const f = DriveApp.createFolder('Bukti Bayar ALAWA');
+  props.setProperty('folderBukti', f.getId());
+  return f;
+}
 function proof_(b) {
   const code = clean_(b.code, 20).toUpperCase(), phone = normPhone_(b.phone);
   const sh = sheet_('Pesanan');
@@ -253,11 +261,20 @@ function proof_(b) {
     if (String(r[P.kode - 1]).toUpperCase() !== code) continue;
     let d = {}; try { d = JSON.parse(r[P.data - 1]); } catch (e) { /* abaikan */ }
     if (normPhone_(d.phone) !== phone) return json_({ ok: false, error: 'Data tidak cocok' });
-    if (String(r[P.bayar - 1] || 'Belum Bayar') === 'Belum Bayar') {
-      sh.getRange(i + 2, P.bayar).setValue('Lunas');
-      sh.getRange(i + 2, P.diubah).setValue(new Date());
-    }
-    return json_({ ok: true });
+    const m = String(b.image || '').match(/^data:(image\/(?:jpeg|png|webp));base64,(.+)$/);
+    if (!m) return json_({ ok: false, error: 'Foto bukti tidak terbaca' });
+    const bytes = Utilities.base64Decode(m[2]);
+    if (bytes.length > 4 * 1024 * 1024) return json_({ ok: false, error: 'Foto terlalu besar' });
+    const ext = m[1] === 'image/png' ? 'png' : m[1] === 'image/webp' ? 'webp' : 'jpg';
+    const file = folderBukti_().createFile(Utilities.newBlob(bytes, m[1], `${code} ${d.name || ''}.${ext}`.trim()));
+    const url = file.getUrl();
+    d.proof = url;
+    const row = i + 2;
+    sh.getRange(row, P.data).setValue(JSON.stringify(d));
+    if (String(r[P.bayar - 1] || 'Belum Bayar') === 'Belum Bayar') sh.getRange(row, P.bayar).setValue('Lunas');
+    sh.getRange(row, P.catatan).setValue([String(r[P.catatan - 1] || ''), 'Bukti bayar: ' + url].filter(Boolean).join('\n'));
+    sh.getRange(row, P.diubah).setValue(new Date());
+    return json_({ ok: true, url });
   }
   return json_({ ok: false, error: 'Pesanan tidak ditemukan' });
 }
@@ -287,8 +304,9 @@ function doGet(e) {
   const p = e.parameter || {};
   const sh = sheet_('Pesanan');
   const rows = sh.getLastRow() > 1 ? sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.Pesanan.length).getValues() : [];
+  const proofOf = (r) => { try { return JSON.parse(r[P.data - 1]).proof || ''; } catch (e) { return ''; } };
   const state = (r) => ({ code: String(r[P.kode - 1]), status: String(r[P.status - 1] || 'Pending'), payment: String(r[P.bayar - 1] || 'Belum Bayar'),
-    courier: String(r[P.kurir - 1] || ''), resi: String(r[P.resi - 1] || '') });
+    courier: String(r[P.kurir - 1] || ''), resi: String(r[P.resi - 1] || ''), proof: proofOf(r) });
 
   if (p.action === 'track') {
     const code = clean_(p.code, 20).toUpperCase(), phone = normPhone_(p.phone);
@@ -296,7 +314,7 @@ function doGet(e) {
       if (String(r[P.kode - 1]).toUpperCase() !== code) continue;
       const d = JSON.parse(r[P.data - 1]);
       if (normPhone_(d.phone) !== phone) break;
-      const s = state(r);
+      const s = state(r); delete s.proof;
       const history = [{ status: 'Pending', at: d.date }];
       if (s.status !== 'Pending') history.push({ status: s.status, at: tgl_(r[P.diubah - 1] || new Date()) });
       return json_({ ok: true, order: Object.assign(s, { date: d.date, total: d.total, history,

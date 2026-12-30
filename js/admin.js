@@ -1591,6 +1591,7 @@
           </div>
           <p><strong>Kepada:</strong> ${esc(o.customer)} · ${esc(o.phone || '-')}</p>
           ${o.city ? `<p class="inv-addr" style="text-align:left;max-width:360px;line-height:1.5">${esc(o.city)}${mapUrl ? `<br><a class="no-print" href="${esc(mapUrl)}" target="_blank" rel="noopener">📍 Lihat lokasi di peta</a>` : ''}</p>` : ''}
+          ${o.proof ? `<p class="no-print"><a class="btn btn-ghost btn-sm" href="${esc(o.proof)}" target="_blank" rel="noopener">🧾 Lihat bukti bayar</a></p>` : ''}
           <p class="muted small">Channel: ${esc(o.channel)}${o.payMethod ? ' · Bayar via ' + esc(o.payMethod) : ''}${o.ref && o.ref !== o.code ? ' · Ref: ' + esc(o.ref) : ''}</p>
           <div class="table-wrap invoice-table"><table class="table">
             <thead><tr><th>Produk</th><th>Warna</th><th class="num">Qty</th><th class="num">Harga</th><th class="num">Jumlah</th></tr></thead>
@@ -3562,6 +3563,7 @@
       for (const st of j.states || []) {
         const o = D().orders.find((x) => x.code === st.code && isOnline(x));
         if (!o) continue;
+        if (st.proof && o.proof !== st.proof) { o.proof = st.proof; changed++; } // foto bukti bayar (Google Drive)
         const remote = sheetSig(st);
         if (o._sheetSig === undefined) o._sheetSig = remote;
         if (remote === o._sheetSig) continue;          // Sheet tidak berubah

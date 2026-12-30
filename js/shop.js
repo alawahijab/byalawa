@@ -800,6 +800,14 @@
   }
   const closeThanks = () => { if ($('#thanksModal').classList.contains('locked')) return; $('#thanksModal').hidden = true; document.body.style.overflow = ''; };
   let proofFile = null;
+  // perkecil foto (maks. 1280px, JPEG) supaya cepat diunggah & hemat Drive
+  const shrink = (file) => new Promise((ok, no) => {
+    const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 1280 / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+      ok(c.toDataURL('image/jpeg', 0.82)); URL.revokeObjectURL(im.src);
+    }; im.onerror = no; im.src = URL.createObjectURL(file);
+  });
   document.addEventListener('change', (e) => {
     if (!e.target.matches('[data-proof-file]')) return;
     proofFile = e.target.files && e.target.files[0]; if (!proofFile) return;
@@ -814,12 +822,29 @@
     box.querySelector('.proof-ask').remove(); send.hidden = false; send.click();
   });
   document.addEventListener('click', async (e) => {
-    const btn = e.target.closest('[data-proof-send]'); if (!btn || !proofFile) return;
-    const wa = btn.dataset.wa, text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' '));
-    // HP: bagikan foto + pesan langsung ke WhatsApp; laptop: buka chat WA admin, foto dilampirkan manual
-    // HP & laptop sama: langsung buka chat WhatsApp admin (pesan sudah terisi, foto dilampirkan di WA)
+    const btn = e.target.closest('[data-proof-send]'); if (!btn || !proofFile || btn.dataset.busy) return;
+    const wa = btn.dataset.wa, api = catalog.settings.orderApi, o = window.alawaOrder && window.alawaOrder();
+    // 1) foto diunggah ke Google Drive toko (lewat Apps Script); link fotonya ikut di pesan WhatsApp
+    if (api && o && /^WEB-\d+$/.test(o.code || '')) { // pesanan yang tercatat di Google Sheet
+      const tab = window.open('', '_blank'); // dibuka sekarang agar tidak diblokir browser
+      btn.dataset.busy = '1'; const label = btn.textContent; btn.textContent = 'Mengunggah bukti…'; btn.disabled = true;
+      try {
+        const image = await shrink(proofFile);
+        const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'proof', code: o.code, phone: o.buyer.phone, image }) });
+        const j = await r.json(); if (!j.ok || !j.url) throw new Error(j.error || 'gagal');
+        const text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' ')) + `\n${j.url}\n(No. pesanan ${o.code})`;
+        const link = wa.split('?')[0] + '?text=' + encodeURIComponent(text);
+        if (tab) tab.location.href = link; else window.open(link, '_blank');
+        thanksLock(false); if (window.alawaProofSent) window.alawaProofSent(true);
+      } catch (err) {
+        if (tab) tab.close();
+        toast(String(err.message || '').includes('Data') ? 'Data pesanan tidak cocok. Hubungi admin lewat WhatsApp.' : 'Gagal mengunggah bukti. Periksa internet lalu coba lagi.');
+        btn.textContent = label; btn.disabled = false;
+      }
+      delete btn.dataset.busy; return;
+    }
+    // 2) tanpa Google Sheet: buka chat WA admin, foto dilampirkan manual, lalu konfirmasi
     window.open(wa, '_blank');
-    // website tidak bisa tahu pesan WA benar-benar terkirim: minta pembeli konfirmasi dulu
     const box = btn.closest('.proof');
     box.querySelector('.proof-ask')?.remove();
     box.insertAdjacentHTML('beforeend', `<div class="proof-ask"><p>Di chat WhatsApp admin yang terbuka, <b>lampirkan foto bukti bayar</b> lalu tekan <b>Kirim</b>.<br>Sudah terkirim?</p>
@@ -962,13 +987,8 @@
     el.hidden = false; document.body.classList.add('od-open'); window.scrollTo(0, 0);
     if (!done && !expired) odTimer = setInterval(() => { const l = $('#odLeft'); if (Date.now() > o.exp) return renderOrderPage(); if (l) l.textContent = fmtLeft(o.exp - Date.now()); }, 1000);
   }
-  window.alawaProofSent = () => {
-    const o = odLoad(); if (!o) return;
-    o.proofSent = true; odSave(o); renderOrderPage();
-    // beri tahu Google Sheet -> status Bayar di dashboard jadi "Lunas"
-    const api = catalog.settings.orderApi;
-    if (api && o.code) fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'proof', code: o.code, phone: o.buyer.phone }) }).catch(() => {});
-  };
+  window.alawaOrder = odLoad;
+  window.alawaProofSent = () => { const o = odLoad(); if (!o) return; o.proofSent = true; odSave(o); renderOrderPage(); };
   document.addEventListener('click', (e) => {
     const cp = e.target.closest('#orderDone [data-copy-pay]');
     if (cp) { navigator.clipboard?.writeText(String(cp.dataset.copyPay).replace(/[^\dA-Za-z-]/g, '')); return toast('Disalin ✓'); }
