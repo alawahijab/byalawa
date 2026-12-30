@@ -967,7 +967,7 @@
     const status = done ? 'Bukti bayar terkirim' : expired ? 'Waktu bayar habis' : 'Belum dibayar';
     const m = o.pay, cp = (v) => `<button type="button" class="od-copy" data-copy-pay="${esc(v)}" aria-label="Salin">⧉</button>`;
     el.innerHTML = `<div class="od-wrap">
-      <div class="od-hero"><span class="od-heart">♡</span><h1>Terima kasih sudah berbelanja!</h1><p>Pesanan kamu di <b>${esc(catalog.settings.storeName)}</b> sudah kami terima ✨</p></div>
+      <div class="od-hero"><span class="od-heart">♡</span><h1>Terima kasih sudah berbelanja!</h1><p>Pesanan kamu di <b>${esc((catalog && catalog.settings && catalog.settings.storeName) || 'ALAWA')}</b> sudah kami terima ✨</p></div>
       <div class="od-card">
         <small class="muted">Order Saya</small>
         <div class="od-id">ID #${esc(o.code)} ${cp(o.code)}</div>
@@ -1012,7 +1012,8 @@
     const b = e.target.closest('[data-od-close]'); if (!b || b.disabled) return;
     odSave(null); renderOrderPage();
   });
-  setTimeout(() => { const o = odLoad(); if (o) odSave(o); renderOrderPage(); }, 0);
+  // saat halaman dibuka/di-refresh: tampilkan halaman pembayaran segera, lalu sekali lagi setelah katalog termuat
+  setTimeout(() => { const o = odLoad(); if (o) odSave(o); try { renderOrderPage(); } catch (e) {} ready.then(() => { if (odLoad()) renderOrderPage(); }); }, 0);
   // tombol Kembali / geser-kembali di HP tidak menutup halaman pembayaran: hanya "Lanjutkan berbelanja" yang menutupnya
   window.addEventListener('popstate', () => {
     const o = odLoad(); if (!o) return;
