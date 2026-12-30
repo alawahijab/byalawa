@@ -1795,8 +1795,15 @@
     downloadExcel(`produk-${todayISO()}.xlsx`, rows);
   };
 
+  /* Draf form produk: isi form (teks, harga, foto, warna) disimpan otomatis di perangkat ini,
+     jadi walau halaman di-refresh / tertutup, pop up Tambah/Edit Produk terbuka lagi dengan isinya. */
+  const PDRAFT = 'alawa_prod_draft';
+  const pdLoad = () => { try { return JSON.parse(localStorage.getItem(PDRAFT) || 'null'); } catch (e) { return null; } };
+  const pdClear = () => { try { localStorage.removeItem(PDRAFT); } catch (e) {} };
   function productForm(existing) {
-    const p = existing ? JSON.parse(JSON.stringify(existing)) : {
+    const dkey = existing ? existing.id : 'new';
+    const draft = canEditCatalog && (() => { const d = pdLoad(); return d && d.key === dkey ? d : null; })();
+    const p = draft ? draft.p : existing ? JSON.parse(JSON.stringify(existing)) : {
       id: uid('p'), sku: '', name: '', category: '', material: '', size: '', price: 0, cost: 0,
       description: '', image: '', colors: [{ name: '', hex: '#d9c2a0', stock: 0 }], minStock: D().settings.lowStockDefault || 5,
       active: true, featured: false, isNew: true, createdAt: todayISO()
@@ -1915,9 +1922,9 @@
     const form = $('#prodForm', dlg);
     const vbox = $('#variants', dlg);
     /* Galeri: [{ t: 'img' | 'video' | 'yt', src }], sampul = p.image */
-    const media = (p.media || []).map((m) => ({ ...m }));
-    if (p.image && !media.some((m) => m.src === p.image)) media.unshift({ t: 'img', src: p.image });
-    let cover = p.image || '';
+    const media = (draft ? draft.media : p.media || []).map((m) => ({ ...m }));
+    if (!draft && p.image && !media.some((m) => m.src === p.image)) media.unshift({ t: 'img', src: p.image });
+    let cover = draft ? draft.cover || '' : p.image || '';
     const drawMedia = () => {
       if (!cover || !media.some((m) => m.t === 'img' && m.src === cover)) cover = (media.find((m) => m.t === 'img') || {}).src || '';
       const edit = canEditCatalog;
@@ -2186,7 +2193,23 @@
     drawMedia();
     form.addEventListener('input', (e) => { if (['price', 'buyPrice', 'extraCost', 'resellerPrice', 'nonLabelPrice', 'plPrice'].includes(e.target.name)) preview(); });
     if (form.sellAlawa) ['sellRetail', 'sellAlawa', 'privateLabel', 'nonLabel', 'ecerPo', 'alawaPo', 'plPo', 'nlPo'].forEach((n) => form[n].addEventListener('change', preview));
+    if (draft) Object.entries(draft.f || {}).forEach(([n, v]) => { const el = form.elements[n]; if (!el || el.type === 'file') return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
     drawVariants(); preview();
+    if (draft) toast('Isian produk yang belum disimpan dikembalikan');
+    if (canEditCatalog) {
+      const snap = () => {
+        if (!document.body.contains(form)) return;
+        const f = {}; Array.from(form.elements).forEach((el) => { if (!el.name || el.type === 'file') return; f[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
+        const pc = JSON.parse(JSON.stringify(p)); pc.colors = (pc.colors || []).map((c) => { delete c._busy; return c; });
+        try { localStorage.setItem(PDRAFT, JSON.stringify({ key: dkey, existing: !!existing, p: pc, media: media.filter((m) => !m.busy), cover, f, at: Date.now() })); } catch (e) { /* penyimpanan penuh */ }
+      };
+      let snapT = 0; const later = () => { clearTimeout(snapT); snapT = setTimeout(snap, 300); };
+      ['input', 'change', 'click'].forEach((ev) => dlg.addEventListener(ev, later));
+      new MutationObserver(later).observe(dlg, { childList: true, subtree: true });
+      window.addEventListener('pagehide', snap);
+      // Batal / × = sengaja dibuang
+      $$('[data-close]', dlg).forEach((b) => b.addEventListener('click', () => { clearTimeout(snapT); pdClear(); }));
+    }
     // SKU otomatis: ALW-<kode kategori>-<kode nama>, mis. Segitiga / Square + Syahla Paris Jadul -> ALW-SS-SPJ
     let skuManual = !isNew && !!p.sku; // produk lama tetap memakai SKU-nya
     const fillSku = () => { form.sku.value = makeSku(form.name.value, form.category.value, p.id); };
@@ -2274,7 +2297,7 @@
         colors.forEach((c) => { if (!c._orig && c.stock > 0) DB.moveStock(target.id, c.name, c.stock, 'in', 'Stok awal warna baru'); });
       }
       try { save(); } catch { return; }
-      toast('Produk tersimpan'); closeModal(); render();
+      pdClear(); toast('Produk tersimpan'); closeModal(); render();
     };
   }
 
@@ -3611,6 +3634,13 @@
   /* ---------- Start ---------- */
   routeFn = route;
   setupLayout();
+  // ada draf produk yang belum disimpan (mis. halaman ter-refresh) -> buka lagi pop up-nya
+  setTimeout(() => {
+    const d = canEditCatalog && pdLoad(); if (!d) return;
+    if (d.key !== 'new' && !DB.product(d.key)) return pdClear();
+    if (location.hash !== '#admin/produk') location.hash = '#admin/produk';
+    setTimeout(() => { if ($('#modal').hidden) productForm(d.key === 'new' ? null : DB.product(d.key)); }, 150);
+  }, 300);
   syncOrders();
   setInterval(syncOrders, 60000); // cek pesanan baru tiap 1 menit
   }
