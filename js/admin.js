@@ -649,11 +649,16 @@
     res: { q: '', status: '' },
     set: { tab: 'toko' }
   };
+  const UI0 = JSON.stringify(ui); // keadaan awal tiap menu (tab pertama, tanpa filter)
+  let lastPage = null;
 
   function route() {
     const h = location.hash.replace(/^#admin\/?/, '') || 'dashboard';
     const meta = PAGES[h];
     page = meta && (!meta.roles || meta.roles.includes(ROLE)) ? h : 'dashboard';
+    // pindah menu sidebar -> semua menu kembali ke awal (sub menu pertama, halaman tabel 1, filter bawaan)
+    if (lastPage && lastPage !== page) { const fresh = JSON.parse(UI0); Object.keys(ui).forEach((k) => { ui[k] = fresh[k]; }); if (window.alawaPagerReset) window.alawaPagerReset(); }
+    lastPage = page;
     // dropdown teks di Pengaturan hanya tetap terbuka selama masih di halaman Pengaturan (mis. setelah Simpan)
     if (page !== 'pengaturan') { try { sessionStorage.removeItem('alawa_txt_open'); } catch (e) {} }
     $$('#sideNav a').forEach((a) => a.classList.toggle('active', a.dataset.page === page));
@@ -3703,6 +3708,7 @@
   });
   /* navigasi halaman: maks. PER baris per halaman; halaman diingat per menu + tabel */
   const PER = 10, pageOf = {};
+  window.alawaPagerReset = () => Object.keys(pageOf).forEach((k) => delete pageOf[k]);
   const paginate = () => document.querySelectorAll('.table-wrap:not(.invoice-table) table.table').forEach((tb, ti) => {
     const wrap = tb.closest('.table-wrap'), rows = [...tb.tBodies[0] ? tb.tBodies[0].rows : []].filter((r) => !r.querySelector('td[colspan]'));
     let nav = wrap.nextElementSibling && wrap.nextElementSibling.classList.contains('pager') ? wrap.nextElementSibling : null;
