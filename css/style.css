@@ -293,7 +293,7 @@ select:invalid { color: var(--ink-2); }
 .cart-empty { text-align: center; padding: 50px 0; color: var(--ink-2); }
 
 /* Toast */
-.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--ink); color: #fff; padding: .8em 1.4em; border-radius: 999px; z-index: 200; transition: .3s; font-size: .9rem; opacity: 0; }
+.toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--ink); color: #fff; padding: .8em 1.4em; border-radius: 999px; z-index: 500; transition: .3s; font-size: .9rem; opacity: 0; }
 .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
 /* HP: notifikasi di atas, agar tidak menutupi tombol "Kirim via WhatsApp" di keranjang */
 @media (max-width: 560px) {

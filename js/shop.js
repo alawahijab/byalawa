@@ -818,6 +818,8 @@
     box.querySelector('[data-proof-send]').disabled = false;
   });
   document.addEventListener('click', (e) => {
+    const rt = e.target.closest('[data-proof-retry]');
+    if (rt) { const box = rt.closest('.proof'), send = box.querySelector('[data-proof-send]'); box.querySelector('.proof-ask').remove(); send.hidden = false; send.click(); return; }
     if (e.target.closest('[data-proof-yes]')) { thanksLock(false); if (window.alawaProofSent) window.alawaProofSent(); return; }
     const no = e.target.closest('[data-proof-no]'); if (!no) return;
     const box = no.closest('.proof'), send = box.querySelector('[data-proof-send]');
@@ -831,15 +833,20 @@
       btn.dataset.busy = '1'; const label = btn.textContent; btn.textContent = 'Mengunggah bukti…'; btn.disabled = true;
       try {
         const image = await shrink(proofFile);
-        const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'proof', code: o.code, phone: o.buyer.phone, image }) });
+        const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 30000);
+        const r = await fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'proof', code: o.code, phone: o.buyer.phone, image }), signal: ctl.signal }).finally(() => clearTimeout(tm));
         const j = await r.json(); if (!j.ok || !j.url) throw new Error(j.error || 'gagal');
         const text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' ')) + `\n${j.url}\n(No. pesanan ${o.code})`;
         const link = wa.split('?')[0] + '?text=' + encodeURIComponent(text);
         // tombol jadi link WhatsApp asli: diketuk langsung oleh pembeli, jadi tidak pernah membuka halaman kosong (iPhone)
         thanksLock(false); if (window.alawaProofSent) window.alawaProofSent(true, link);
       } catch (err) {
-        toast(String(err.message || '').includes('Data') ? 'Data pesanan tidak cocok. Hubungi admin lewat WhatsApp.' : 'Gagal mengunggah bukti. Periksa internet lalu coba lagi.');
-        btn.textContent = label; btn.disabled = false;
+        // unggah ke Drive gagal (mis. internet / server) -> tetap bisa kirim manual lewat WhatsApp admin
+        btn.textContent = label; btn.disabled = false; btn.hidden = true;
+        const box = btn.closest('.proof'); box.querySelector('.proof-ask')?.remove();
+        box.insertAdjacentHTML('beforeend', `<div class="proof-ask"><p>Foto belum bisa diunggah otomatis. Ketuk tombol di bawah, <b>lampirkan foto bukti bayar</b> di chat WhatsApp admin, lalu tekan <b>Kirim</b>.</p>
+          <a class="btn btn-primary btn-block" href="${esc(wa)}" target="_blank" rel="noopener">Buka WhatsApp admin</a>
+          <div><button type="button" class="btn btn-ghost" data-proof-retry>Coba unggah lagi</button><button type="button" class="btn btn-primary" data-proof-yes>Sudah terkirim</button></div></div>`);
       }
       delete btn.dataset.busy; return;
     }
