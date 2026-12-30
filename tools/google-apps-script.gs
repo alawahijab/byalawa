@@ -204,6 +204,7 @@ function doPost(e) {
     const b = JSON.parse(e.postData.contents);
     if (b.kind === 'partner') return partner_(b);
     if (b.kind === 'update') return update_(b);
+    if (b.kind === 'proof') return proof_(b);
     const items = (Array.isArray(b.items) ? b.items : []).slice(0, 50).map((i) => ({
       productId: clean_(i.productId, 40), name: clean_(i.name, 80), color: clean_(i.color, 40),
       qty: Math.max(1, Math.min(999, parseInt(i.qty, 10) || 1)), price: Math.max(0, Number(i.price) || 0)
@@ -239,6 +240,26 @@ function partner_(b) {
   if (!d.name || normPhone_(d.phone).length < 9) return json_({ ok: false, error: 'Data pendaftaran tidak lengkap' });
   sheet_('Kemitraan').appendRow([new Date(), d.type, d.name, d.phone, d.city, d.store, 'Baru', '', JSON.stringify(d)]);
   return json_({ ok: true });
+}
+
+/* Pembeli sudah mengirim bukti bayar lewat WhatsApp -> kolom Bayar jadi "Lunas" (kode + no. WA harus cocok) */
+function proof_(b) {
+  const code = clean_(b.code, 20).toUpperCase(), phone = normPhone_(b.phone);
+  const sh = sheet_('Pesanan');
+  if (sh.getLastRow() < 2) return json_({ ok: false, error: 'Pesanan tidak ditemukan' });
+  const rows = sh.getRange(2, 1, sh.getLastRow() - 1, HEAD.Pesanan.length).getValues();
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (String(r[P.kode - 1]).toUpperCase() !== code) continue;
+    let d = {}; try { d = JSON.parse(r[P.data - 1]); } catch (e) { /* abaikan */ }
+    if (normPhone_(d.phone) !== phone) return json_({ ok: false, error: 'Data tidak cocok' });
+    if (String(r[P.bayar - 1] || 'Belum Bayar') === 'Belum Bayar') {
+      sh.getRange(i + 2, P.bayar).setValue('Lunas');
+      sh.getRange(i + 2, P.diubah).setValue(new Date());
+    }
+    return json_({ ok: true });
+  }
+  return json_({ ok: false, error: 'Pesanan tidak ditemukan' });
 }
 
 /* Dashboard -> Sheet: status/pembayaran/kurir/resi terbaru */

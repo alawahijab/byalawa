@@ -817,15 +817,12 @@
     const btn = e.target.closest('[data-proof-send]'); if (!btn || !proofFile) return;
     const wa = btn.dataset.wa, text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' '));
     // HP: bagikan foto + pesan langsung ke WhatsApp; laptop: buka chat WA admin, foto dilampirkan manual
-    // menu Bagikan hanya di HP (di laptop Windows muncul menu "Share" Windows, bukan WhatsApp)
-    const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
-    if (mobile && navigator.canShare && navigator.canShare({ files: [proofFile] })) {
-      try { await navigator.share({ files: [proofFile], text }); } catch (err) { if (err && err.name === 'AbortError') return; window.open(wa, '_blank'); }
-    } else { window.open(wa, '_blank'); }
+    // HP & laptop sama: langsung buka chat WhatsApp admin (pesan sudah terisi, foto dilampirkan di WA)
+    window.open(wa, '_blank');
     // website tidak bisa tahu pesan WA benar-benar terkirim: minta pembeli konfirmasi dulu
     const box = btn.closest('.proof');
     box.querySelector('.proof-ask')?.remove();
-    box.insertAdjacentHTML('beforeend', `<div class="proof-ask"><p>${mobile ? 'Pastikan foto sudah <b>terkirim</b> di chat WhatsApp admin.' : 'Di chat WhatsApp yang terbuka, <b>lampirkan foto bukti bayar</b> lalu tekan <b>Kirim</b>.'}<br>Sudah terkirim?</p>
+    box.insertAdjacentHTML('beforeend', `<div class="proof-ask"><p>Di chat WhatsApp admin yang terbuka, <b>lampirkan foto bukti bayar</b> lalu tekan <b>Kirim</b>.<br>Sudah terkirim?</p>
       <div><button type="button" class="btn btn-ghost" data-proof-no>Belum, buka lagi</button><button type="button" class="btn btn-primary" data-proof-yes>Sudah terkirim</button></div></div>`);
     btn.hidden = true;
   });
@@ -965,7 +962,13 @@
     el.hidden = false; document.body.classList.add('od-open'); window.scrollTo(0, 0);
     if (!done && !expired) odTimer = setInterval(() => { const l = $('#odLeft'); if (Date.now() > o.exp) return renderOrderPage(); if (l) l.textContent = fmtLeft(o.exp - Date.now()); }, 1000);
   }
-  window.alawaProofSent = () => { const o = odLoad(); if (o) { o.proofSent = true; odSave(o); renderOrderPage(); } };
+  window.alawaProofSent = () => {
+    const o = odLoad(); if (!o) return;
+    o.proofSent = true; odSave(o); renderOrderPage();
+    // beri tahu Google Sheet -> status Bayar di dashboard jadi "Lunas"
+    const api = catalog.settings.orderApi;
+    if (api && o.code) fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ kind: 'proof', code: o.code, phone: o.buyer.phone }) }).catch(() => {});
+  };
   document.addEventListener('click', (e) => {
     const cp = e.target.closest('#orderDone [data-copy-pay]');
     if (cp) { navigator.clipboard?.writeText(String(cp.dataset.copyPay).replace(/[^\dA-Za-z-]/g, '')); return toast('Disalin ✓'); }
