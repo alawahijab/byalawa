@@ -661,9 +661,18 @@
     $('#pageSub').textContent = PAGES[page].sub;
     document.title = `${PAGES[page].title} — ALAWA Seller Studio`;
     closeSidebar();
-    render();
+    render(); animView();
     window.scrollTo(0, 0);
   }
+  // efek transisi saat membuka menu / tab: judul, kartu, tabel & barisnya muncul berurutan (bukan saat sinkron otomatis)
+  function animView() {
+    const v = $('#view'); if (!v) return;
+    v.classList.toggle('view-enter', false); void v.offsetWidth; v.classList.add('view-enter');
+    $$('#pageTitle, #pageSub').forEach((el) => { el.classList.toggle('txt-enter', false); void el.offsetWidth; el.classList.add('txt-enter'); });
+    $$('#view tbody tr').forEach((tr, i) => tr.style.setProperty('--i', Math.min(i, 12)));
+    clearTimeout(animView.t); animView.t = setTimeout(() => v.classList.toggle('view-enter', false), 1200);
+  }
+  document.addEventListener('click', (e) => { if (e.target.closest('#view .tab, #view .pager button')) setTimeout(animView, 0); });
   function render() { $('#tooltip').hidden = true; RENDER[page](); }
 
   // nama terbaru dari daftar pengguna (bukan salinan saat login)
