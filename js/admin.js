@@ -1697,7 +1697,7 @@
     const list = filteredProducts().slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base', numeric: true }));
     const updText = (p) => { const iso = p.updatedAt || p.createdAt; if (!iso) return '<span class="muted">-</span>';
       const d = new Date(iso); if (isNaN(d)) return '<span class="muted">-</span>';
-      return `${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}${p.updatedAt ? `<br><small class="muted">${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB</small>` : ''}`; };
+      return `${d.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}${p.updatedAt ? `<br><small class="muted">${d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })} WIB</small>` : ''}${p.updatedBy ? `<br><small class="upd-by">oleh ${whoText(p.updatedBy, p.updatedRole)}</small>` : ''}`; };
     $('#productTable').innerHTML = `
       <table class="table">
         <thead><tr><th>Produk</th><th>Kategori${canSupplier ? ' · Supplier' : ''}</th><th class="num">Harga</th><th>Warna</th><th>Stok</th><th>Terakhir diubah</th><th class="num">Aksi</th></tr></thead>

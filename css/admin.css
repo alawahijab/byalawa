@@ -741,3 +741,4 @@ details.txt-group > .form-grid { padding: 4px 16px 16px; }
 @media (prefers-reduced-motion: reduce) { #view.view-enter *, #view.view-enter > *, .txt-enter { animation: none !important; } }
 
 .upd-cell { white-space: nowrap; font-size: .85rem; }
+.upd-cell .upd-by { color: var(--ink); font-weight: 500; }
