@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T15:33:56.373Z",
+  "generatedAt": "2026-12-30T15:57:43.229Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -2443,44 +2443,40 @@
       "nlPo": true,
       "plPo": true,
       "size": "175 x 70 cm",
-      "image": "media/pmya48hdg7ky6-mya49klvmvy.webp",
+      "image": "media/pmya48hdg7ky6-myabiibe70c.webp",
       "isNew": true,
       "media": [
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya48wc6qt4.webp"
+          "src": "media/pmya48hdg7ky6-myabig0pnlm.webp"
         },
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya48y2qhk7.webp"
+          "src": "media/pmya48hdg7ky6-myabiibe70c.webp"
         },
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya48zpxppf.webp"
+          "src": "media/pmya48hdg7ky6-myabik66pq3.webp"
         },
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya491en9vt.webp"
+          "src": "media/pmya48hdg7ky6-myabim8z03u.webp"
         },
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya49klvmvy.webp"
+          "src": "media/pmya48hdg7ky6-myabinklt5m.webp"
         },
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya49mvzu7t.webp"
+          "src": "media/pmya48hdg7ky6-myabipm2bje.webp"
         },
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya49ouqwjl.webp"
+          "src": "media/pmya48hdg7ky6-myabirhq0r1.webp"
         },
         {
           "t": "img",
-          "src": "media/pmya48hdg7ky6-mya49qucm3p.webp"
-        },
-        {
-          "t": "video",
-          "src": "media/pmya48hdg7ky6-mya4aleh.mp4"
+          "src": "media/pmya48hdg7ky6-myabitbrfiq.webp"
         }
       ],
       "plMin": 2,
@@ -2488,28 +2484,28 @@
       "active": true,
       "colors": [
         {
-          "hex": "#a8a8a7",
           "name": "Graphite",
-          "image": "media/pmya48hdg7ky6-mya48wc6qt4.webp",
-          "stock": 0
+          "hex": "#a8a8a7",
+          "stock": 0,
+          "image": "media/pmya48hdg7ky6-myabig0pnlm.webp"
         },
         {
-          "hex": "#171717",
           "name": "Moss",
-          "image": "media/pmya48hdg7ky6-mya48y2qhk7.webp",
-          "stock": 0
+          "hex": "#171717",
+          "stock": 0,
+          "image": "media/pmya48hdg7ky6-myabik66pq3.webp"
         },
         {
-          "hex": "#6e3b5a",
           "name": "Plum",
-          "image": "media/pmya48hdg7ky6-mya48zpxppf.webp",
-          "stock": 0
+          "hex": "#6e3b5a",
+          "stock": 0,
+          "image": "media/pmya48hdg7ky6-myabinklt5m.webp"
         },
         {
-          "hex": "#181818",
           "name": "Rosy",
-          "image": "media/pmya48hdg7ky6-mya491en9vt.webp",
-          "stock": 0
+          "hex": "#181818",
+          "stock": 0,
+          "image": "media/pmya48hdg7ky6-myabirhq0r1.webp"
         }
       ],
       "ecerPo": false,
@@ -2527,7 +2523,7 @@
       "stockOff": true,
       "createdAt": "2026-12-30",
       "sellAlawa": false,
-      "updatedAt": "2026-12-30T13:38:16.777Z",
+      "updatedAt": "2026-12-30T15:57:39.015Z",
       "updatedBy": "Aulia Zahrotunnisa",
       "ecerPoDays": 0,
       "sellRetail": false,
