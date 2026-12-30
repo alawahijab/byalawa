@@ -3053,8 +3053,8 @@
                 return `<details class="field full txt-group" data-g="${esc(g)}" ${openG.includes(g) ? 'open' : ''}><summary><b>${esc(g)}${changed ? ` <span class="badge ok">${changed} diubah</span>` : ''}</b><small>${esc(where)}</small>
                   ${anchor ? `<a class="txt-see" href="${esc(shopUrl.split('#')[0])}#${anchor}" target="_blank" rel="noopener">Lihat di website ↗</a>` : ''}</summary>
                   <div class="form-grid">${list.map((t) => `<label class="field ${t.d.length > 45 ? 'full' : ''}">${esc(t.l)}${t.d.length > 45
-                    ? `<textarea class="input" rows="${t.d.includes('\n') ? 9 : 2}" name="txt_${t.k}" placeholder="${esc(brandOf(t.d))}">${esc((s.texts || {})[t.k] || (t.d.includes('\n') ? t.d : ''))}</textarea>${t.d.includes('\n') ? '<small class="field-hint">Baris yang diawali tanda \"- \" tampil sebagai poin, baris lain sebagai paragraf biasa. {minReseller}, {minNonLabel}, {minPL} otomatis diganti angka minimal di bawah, {brand} jadi nama toko.</small>' : ''}`
-                    : `<input class="input" name="txt_${t.k}" placeholder="${esc(brandOf(t.d))}" value="${esc((s.texts || {})[t.k] || '')}" />`}</label>`).join('')}</div></details>`;
+                    ? `<textarea class="input" rows="${t.d.includes('\n') ? 9 : 2}" name="txt_${t.k}" data-def="${esc(brandOf(t.d))}">${esc((s.texts || {})[t.k] || brandOf(t.d))}</textarea>${t.d.includes('\n') ? '<small class="field-hint">Baris yang diawali tanda \"- \" tampil sebagai poin, baris lain sebagai paragraf biasa. {minReseller}, {minNonLabel}, {minPL} otomatis diganti angka minimal di bawah, {brand} jadi nama toko.</small>' : ''}`
+                    : `<input class="input" name="txt_${t.k}" data-def="${esc(brandOf(t.d))}" value="${esc((s.texts || {})[t.k] || brandOf(t.d))}" />`}</label>`).join('')}</div></details>`;
               }).join('');
             })()}
           </div>
@@ -3239,7 +3239,9 @@
         const d = Object.fromEntries(new FormData(e.target));
         ['instagram', 'tiktok'].forEach((k) => { if (k in d) d[k] = d[k].trim().replace(/^@/, ''); }); ['shopee', 'tokopedia'].forEach((k) => { if (k in d) d[k] = d[k].trim(); });
         if ('txt_' + ((window.ALAWA_TEXTS || [])[0] || {}).k in d) {
-          const tx = {}; Object.keys(d).filter((k) => k.startsWith('txt_')).forEach((k) => { const v = d[k].trim(); if (v) tx[k.slice(4)] = v; delete d[k]; });
+          // teks sama dengan bawaan -> tidak disimpan (tetap ikut nama toko / angka minimal bila berubah)
+          const tx = {}; Object.keys(d).filter((k) => k.startsWith('txt_')).forEach((k) => { const v = d[k].trim(), el = e.target.elements[k], def = el ? String(el.dataset.def || '').trim() : '';
+            if (v && v.replace(/\s+/g, ' ') !== def.replace(/\s+/g, ' ')) tx[k.slice(4)] = v; delete d[k]; });
           s.texts = tx; s.hideStandard = !d.showStandard; s.hidePartner = !d.showPartner; s.hideAbout = !d.showAbout;
           delete d.showStandard; delete d.showPartner; delete d.showAbout;
         }
