@@ -243,7 +243,11 @@
       }
       if (m.role !== 'staff') {
         const { pub, sec } = splitSettings(d.settings), meta = metaOf(d);
-        if (str(pub) !== snap.pub || str(meta) !== snap.meta) {
+        // JANGAN pernah menimpa profil toko / kategori di server sebelum perangkat ini pernah membacanya
+        // (perangkat/browser baru masih kosong -> dulu bisa menghapus pengaturan & kategori yang sudah diisi)
+        const known = snap.pub !== null && snap.meta !== null;
+        const emptyLocal = !(d.settings && d.settings.storeName) && !(d.categories || []).length;
+        if (known && !emptyLocal && (str(pub) !== snap.pub || str(meta) !== snap.meta)) {
           await patch(`stores?id=eq.${sid}`, { settings: pub, meta });
           snap.pub = str(pub); snap.meta = str(meta); saveCache();
         }

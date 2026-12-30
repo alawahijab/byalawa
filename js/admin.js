@@ -552,6 +552,7 @@
     }
     clearTimeout(autoT);
     autoT = setTimeout(async () => {
+      if (!D().settings.storeName) return; // profil toko kosong -> jangan timpa website
       if (autoBusy) return scheduleAutoPublish();
       autoBusy = true;
       try { await publishGithub(g); g.lastPublish = new Date().toISOString(); DB.save(); pubWarn(''); toast('Website ikut diperbarui'); }
@@ -727,7 +728,7 @@
     };
     setInterval(checkVersion, 120000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
-    DB.startSync(() => { if (canEditCatalog) { const n0 = (D().categories || []).length; allCats(); if (D().categories.length !== n0) save(); } scanNotif(); updateBadges(); if ($('#modal').hidden && !document.activeElement.closest('#view input, #view textarea, #view select')) render(); });
+    DB.startSync(() => { if (window.alawaRecover) window.alawaRecover(); if (canEditCatalog) { const n0 = (D().categories || []).length; allCats(); if (D().categories.length !== n0) save(); } scanNotif(); updateBadges(); if ($('#modal').hidden && !document.activeElement.closest('#view input, #view textarea, #view select')) render(); });
     let syncErrAt = 0;
     DB.onSyncError = (err) => {
       if (Date.now() - syncErrAt < 60000) return; syncErrAt = Date.now();
@@ -3664,6 +3665,28 @@
 
   /* ---------- Start ---------- */
   routeFn = route;
+  // PEMULIHAN: profil toko / kategori di server sempat terhapus -> isi lagi dari katalog yang terakhir tampil di website
+  let recovered = false, recovering = false;
+  const recoverFromPublished = async () => {
+    if (!canEditCatalog || recovering || (recovered && D().settings.storeName)) return;
+    recovering = true;
+    const s = D().settings;
+    try {
+      const url = DB.isTrial() ? `./data/toko/${DB.shareSlug()}/catalog.json` : './data/catalog.json';
+      const pub = await (await fetch(url + '?r=' + Date.now(), { cache: 'no-store' })).json();
+      if (!pub || !pub.settings) throw new Error('kosong');
+      let fixed = 0;
+      if (!s.storeName && pub.settings.storeName) {
+        Object.entries(pub.settings).forEach(([k, v]) => { const cur = s[k]; if (cur === undefined || cur === '' || cur === null || (Array.isArray(cur) && !cur.length)) { s[k] = v; fixed++; } });
+      }
+      (pub.categories || []).forEach((c) => { if (c && !D().categories.includes(c)) { D().categories.push(c); fixed++; } });
+      recovered = true;
+      if (fixed) { sortCats(); save(); render(); toast('Pengaturan & kategori toko dipulihkan dari data website terakhir'); }
+    } catch (e) { /* belum pernah tampil di website */ }
+    recovering = false;
+  };
+  window.alawaRecover = recoverFromPublished;
+  setTimeout(recoverFromPublished, 2500);
   // daftar kategori kosong/kurang padahal produk punya kategori -> isi lagi dari produk lalu simpan
   if (canEditCatalog) { const n0 = (D().categories || []).length; allCats(); if (D().categories.length !== n0) save(); }
   setupLayout();

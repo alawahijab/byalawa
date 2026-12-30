@@ -86,10 +86,14 @@
     text('#year', new Date().getFullYear());
     el('#footContact').innerHTML =
       (s.whatsapp || []).map((w) => `<li><a href="https://wa.me/${esc(w.number)}" target="_blank" rel="noopener">${ICON_WA}<span>WhatsApp<small>${esc(w.name)}</small></span></a></li>`).join('') +
-      (s.instagram ? `<li><a href="https://instagram.com/${esc(s.instagram)}" target="_blank" rel="noopener">${ICON_IG}<span>Instagram<small>@${esc(s.instagram)}</small></span></a></li>` : '') +
-      (s.tiktok ? `<li><a href="https://www.tiktok.com/@${esc(s.tiktok)}" target="_blank" rel="noopener">${ICON_TT}<span>TikTok<small>@${esc(s.tiktok)}</small></span></a></li>` : '') +
-      (/^https?:\/\//.test(s.shopee || '') ? `<li><a href="${esc(s.shopee)}" target="_blank" rel="noopener">${ICON_BAG}<span>Shopee<small>Belanja di Shopee</small></span></a></li>` : '') +
-      (/^https?:\/\//.test(s.tokopedia || '') ? `<li><a href="${esc(s.tokopedia)}" target="_blank" rel="noopener">${ICON_BAG}<span>Tokopedia<small>Belanja di Tokopedia</small></span></a></li>` : '');
+      AlawaSocials.of(s).map((x) => { const href = AlawaSocials.link(x), p = AlawaSocials.BY[x.k]; if (!href) return '';
+        return `<li><a href="${esc(href)}" target="_blank" rel="noopener">${p.icon}<span>${esc(p.name)}<small>${esc(AlawaSocials.label(x))}</small></span></a></li>`; }).join('');
+    // teks halaman login (Pengaturan -> Halaman login); nama brand mitra yang pernah login di perangkat ini tetap diutamakan
+    let partnerBrand = ''; try { partnerBrand = localStorage.getItem('alawa_brand_login') || ''; } catch (e) {}
+    if (!partnerBrand && s.loginTitle) { text('#loginBrand', s.loginTitle); el('#loginBrand').classList.toggle('long', s.loginTitle.length > 6); }
+    if (s.loginSub) text('#loginSub', s.loginSub);
+    if (s.loginQuote) text('#loginQuote', s.loginQuote);
+    if (s.loginPoints) { const ul = el('#loginPoints'); ul.innerHTML = ''; String(s.loginPoints).split('\n').map((x) => x.trim()).filter(Boolean).forEach((x) => { const li = document.createElement('li'); li.textContent = x; ul.appendChild(li); }); }
     el('#adminSelect').innerHTML = (s.whatsapp || []).map((w, i) => `<option value="${i}">Kirim ke ${esc(w.name)}</option>`).join('');
     el('#adminSelect').hidden = !!s.orderApi || (s.whatsapp || []).length < 2;
     text('#checkoutBtn', s.orderApi ? 'Order Sekarang' : 'Order via WhatsApp');
