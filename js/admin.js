@@ -3075,6 +3075,7 @@
               <label class="check"><input type="checkbox" name="showStandard" ${s.hideStandard ? '' : 'checked'} /> Tampilkan bagian Kualitas</label>
               <label class="check"><input type="checkbox" name="showPartner" ${s.hidePartner ? '' : 'checked'} /> Tampilkan Kemitraan (menu &amp; formulir daftar)</label>
               <label class="check"><input type="checkbox" name="showAbout" ${s.hideAbout ? '' : 'checked'} /> Tampilkan bagian Tentang</label>
+              <label class="check"><input type="checkbox" name="showSoon" ${s.hideSoon ? '' : 'checked'} /> Tampilkan kartu Coming Soon</label>
             </div>
             ${(() => {
               const WHERE = {
@@ -3304,6 +3305,7 @@
           const tx = {}; Object.keys(d).filter((k) => k.startsWith('txt_')).forEach((k) => { const v = d[k].trim(), el = e.target.elements[k], def = el ? String(el.dataset.def || '').trim() : '';
             if (v && v.replace(/\s+/g, ' ') !== def.replace(/\s+/g, ' ')) tx[k.slice(4)] = v; delete d[k]; });
           s.texts = tx; s.hideStandard = !d.showStandard; s.hidePartner = !d.showPartner; s.hideAbout = !d.showAbout;
+          s.hideSoon = !d.showSoon; delete d.showSoon;
           delete d.showStandard; delete d.showPartner; delete d.showAbout;
         }
         ['partnerMinReseller', 'partnerMinNonLabel', 'partnerMinPL'].forEach((k) => { if (k in d) d[k] = Math.max(1, +d[k] || 0) || undefined; });

@@ -32,6 +32,24 @@ window.ALAWA_TEXTS = [
 "d": "Temukan Hijab Favoritmu"
 },
 {
+"k": "soonTag",
+"g": "Bagian Katalog",
+"l": "Kartu Coming Soon: label",
+"d": "Coming Soon"
+},
+{
+"k": "soonTitle",
+"g": "Bagian Katalog",
+"l": "Kartu Coming Soon: judul",
+"d": "Koleksi Baru"
+},
+{
+"k": "soonText",
+"g": "Bagian Katalog",
+"l": "Kartu Coming Soon: keterangan",
+"d": "Segera hadir di {brand}. Nantikan ya!"
+},
+{
 "k": "navReseller",
 "g": "Menu Kemitraan",
 "l": "Keterangan Reseller di menu",

@@ -879,3 +879,18 @@ body.od-open { overflow: hidden; }
 .proof-ask p { margin: 0; font-size: .92rem; line-height: 1.5; }
 .proof-ask > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .proof-ask .btn { margin: 0; min-width: 0; padding: 10px 8px; font-size: .88rem; }
+
+/* Kartu Coming Soon berbayang */
+.card-soon { cursor: default; position: relative; }
+.card-soon .soon-media { position: relative; overflow: hidden; background: linear-gradient(135deg, #efe6dd, #e3d6ca); }
+.card-soon .soon-media img { filter: blur(14px) grayscale(.35) brightness(1.05); transform: scale(1.15); opacity: .75; }
+.card-soon .soon-media::after { content: ''; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 30%, rgba(255,255,255,.45) 50%, transparent 70%); background-size: 250% 100%; animation: soonShine 2.6s ease-in-out infinite; }
+.soon-pill { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); background: rgba(58,46,41,.82); color: #fff; letter-spacing: .22em; text-transform: uppercase; font-size: .78rem; padding: .75em 1.4em; border-radius: 999px; white-space: nowrap; backdrop-filter: blur(2px); }
+.card-soon .card-title { color: var(--ink-2, #6b5a52); }
+.soon-text { margin: 6px 0 10px; font-size: .9rem; color: var(--ink-3, #8a7a72); }
+.soon-lines { display: grid; gap: 8px; margin-bottom: 12px; }
+.soon-lines span { height: 10px; border-radius: 6px; background: linear-gradient(90deg, #efe7df, #f7f1ec, #efe7df); background-size: 200% 100%; animation: soonShine 2s linear infinite; }
+.soon-lines span:last-child { width: 60%; }
+.soon-dot { background: #ece3da !important; border-color: #ece3da !important; }
+@keyframes soonShine { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .card-soon .soon-media::after, .soon-lines span { animation: none; } }

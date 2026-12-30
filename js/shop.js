@@ -259,7 +259,23 @@
           </div>
         </div>
       </article>`;
-    }).join('');
+    }).join('') + soonCard(gridPage === pages && !state.q.trim() && list.length);
+  }
+  // kartu "Coming Soon" berbayang: selalu ada di akhir katalog (halaman terakhir), menandakan produk baru akan datang
+  function soonCard(show) {
+    if (!show || catalog.settings.hideSoon) return '';
+    const s = catalog.settings, tx = s.texts || {}, T = (k) => String(tx[k] || ((window.ALAWA_TEXTS || []).find((t) => t.k === k) || {}).d || '').replace(/\{brand\}/g, s.storeName || '');
+    const bg = (catalog.products.find((p) => p.image) || {}).image;
+    return `<article class="card-product card-soon" aria-label="${esc(T('soonTag'))}">
+        <div class="card-media soon-media">${bg ? `<img src="${esc(bg)}" alt="" loading="lazy" />` : ''}<span class="soon-pill">${esc(T('soonTag'))}</span></div>
+        <div class="card-body">
+          <span class="card-cat">Segera hadir</span>
+          <h3 class="card-title">${esc(T('soonTitle'))}</h3>
+          <p class="soon-text">${esc(T('soonText'))}</p>
+          <div class="soon-lines"><span></span><span></span></div>
+          <div class="card-foot"><div class="swatches">${'<span class="swatch soon-dot"></span>'.repeat(5)}</div></div>
+        </div>
+      </article>`;
   }
 
   /* ---------- Harga reseller (otomatis bila jumlah per produk >= minimal) ---------- */
@@ -1195,10 +1211,10 @@
     });
 
     $('#productGrid').addEventListener('click', (e) => {
-      const card = e.target.closest('.card-product'); if (card) openProduct(card.dataset.id, card.dataset.color);
+      const card = e.target.closest('.card-product:not(.card-soon)'); if (card) openProduct(card.dataset.id, card.dataset.color);
     });
     $('#productGrid').addEventListener('keydown', (e) => {
-      const card = e.target.closest('.card-product'); if (card && e.key === 'Enter') openProduct(card.dataset.id, card.dataset.color);
+      const card = e.target.closest('.card-product:not(.card-soon)'); if (card && e.key === 'Enter') openProduct(card.dataset.id, card.dataset.color);
     });
     $('#productModal').addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) return closeModal();
