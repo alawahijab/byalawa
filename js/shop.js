@@ -113,7 +113,10 @@
 
   /* ---------- Render: filters ---------- */
   function renderFilters() {
-    const cats = ['Semua', ...[...catalog.categories].sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }))];
+    // kategori yang belum punya produk disembunyikan; muncul otomatis begitu ada produknya
+    const used = new Set(catalog.products.map((p) => p.category));
+    const cats = ['Semua', ...[...catalog.categories].filter((c) => used.has(c)).sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }))];
+    catalog.products.forEach((p) => { if (p.category && !cats.includes(p.category)) cats.push(p.category); });
     $('#categoryChips').innerHTML = cats.map((c) => {
       const n = c === 'Semua' ? catalog.products.length : catalog.products.filter((p) => p.category === c).length;
       return `<button class="chip ${state.category === c ? 'active' : ''}" data-cat="${esc(c)}">${esc(c)}<span class="count">${n}</span></button>`;
