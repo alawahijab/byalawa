@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T02:55:59.269Z",
+  "generatedAt": "2026-12-30T02:56:34.471Z",
   "settings": {
     "city": "Bandung",
     "about": "ALAWA lahir dari keyakinan bahwa kesederhanaan yang elegan adalah bentuk keindahan paling jujur. Setiap helai kami pilih dan jahit dengan teliti agar nyaman dipakai seharian.",
@@ -123,12 +123,12 @@
         {
           "hex": "#8fa1b3",
           "name": "Dusty Blue",
-          "stock": 14
+          "stock": 13
         },
         {
           "hex": "#b0674d",
           "name": "Terracotta",
-          "stock": 6
+          "stock": 4
         }
       ],
       "ecerPo": false,
