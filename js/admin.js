@@ -722,7 +722,7 @@
     };
     setInterval(checkVersion, 120000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkVersion(); });
-    DB.startSync(() => { scanNotif(); updateBadges(); if ($('#modal').hidden && !document.activeElement.closest('#view input, #view textarea, #view select')) render(); });
+    DB.startSync(() => { if (canEditCatalog) { const n0 = (D().categories || []).length; allCats(); if (D().categories.length !== n0) save(); } scanNotif(); updateBadges(); if ($('#modal').hidden && !document.activeElement.closest('#view input, #view textarea, #view select')) render(); });
     let syncErrAt = 0;
     DB.onSyncError = (err) => {
       if (Date.now() - syncErrAt < 60000) return; syncErrAt = Date.now();
@@ -1798,6 +1798,14 @@
   /* Draf form produk: isi form (teks, harga, foto, warna) disimpan otomatis di perangkat ini,
      jadi walau halaman di-refresh / tertutup, pop up Tambah/Edit Produk terbuka lagi dengan isinya. */
   const PDRAFT = 'alawa_prod_draft';
+  // daftar kategori = kategori tersimpan + kategori yang dipakai produk (jaga-jaga daftar kategori di server kosong)
+  const allCats = (extra) => {
+    const set = [...(D().categories || [])];
+    D().products.forEach((x) => { if (x.category && !set.includes(x.category)) set.push(x.category); });
+    if (set.length !== (D().categories || []).length) { D().categories = set; sortCats(); }
+    if (extra && !set.includes(extra)) set.push(extra);
+    return set.sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
+  };
   const pdLoad = () => { try { return JSON.parse(localStorage.getItem(PDRAFT) || 'null'); } catch (e) { return null; } };
   const pdClear = () => { try { localStorage.removeItem(PDRAFT); } catch (e) {} };
   function productForm(existing) {
@@ -1829,7 +1837,7 @@
           <div class="form-grid">
             <label class="field">Nama produk<input class="input" name="name" required value="${esc(p.name)}" /></label>
             <label class="field">SKU<input class="input mono" name="sku" value="${esc(p.sku)}" placeholder="Terisi otomatis" autocomplete="off" /></label>
-            <label class="field">Kategori<select class="select" name="category" required><option value="" disabled hidden ${p.category ? '' : 'selected'}>Pilih kategori</option>${D().categories.map((c) => `<option ${p.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>
+            <label class="field">Kategori<select class="select" name="category" required><option value="" disabled ${p.category ? '' : 'selected'}>Pilih kategori</option>${allCats(p.category).map((c) => `<option ${p.category === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}<option value="__new">＋ Tambah kategori baru…</option></select></label>
             <label class="field">Bahan<input class="input" name="material" value="${esc(p.material)}" /></label>
             <label class="field">Ukuran<input class="input" name="size" value="${esc(p.size)}" placeholder="115 x 115 cm" /></label>
             <label class="field">Batas stok menipis (per warna)<input class="input" type="number" min="0" name="minStock" value="${p.minStock}" /></label>
@@ -2195,6 +2203,17 @@
     if (form.sellAlawa) ['sellRetail', 'sellAlawa', 'privateLabel', 'nonLabel', 'ecerPo', 'alawaPo', 'plPo', 'nlPo'].forEach((n) => form[n].addEventListener('change', preview));
     if (draft) Object.entries(draft.f || {}).forEach(([n, v]) => { const el = form.elements[n]; if (!el || el.type === 'file') return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
     drawVariants(); preview();
+    // "+ Tambah kategori baru…" langsung dari form produk
+    let lastCat = form.category.value;
+    form.category.addEventListener('change', () => {
+      if (form.category.value !== '__new') { lastCat = form.category.value; return; }
+      const v = (prompt('Nama kategori baru:') || '').trim().replace(/\s+/g, ' ');
+      if (!v) { form.category.value = lastCat; return; }
+      if (!D().categories.some((c) => c.toLowerCase() === v.toLowerCase())) { D().categories.push(v); sortCats(); logAct('product', `Menambah kategori ${v}`); save(); }
+      const name = D().categories.find((c) => c.toLowerCase() === v.toLowerCase());
+      if (![...form.category.options].some((o) => o.value === name)) form.category.querySelector('option[value="__new"]').before(new Option(name, name));
+      form.category.value = name; lastCat = name; form.category.dispatchEvent(new Event('input', { bubbles: true }));
+    });
     if (draft) toast('Isian produk yang belum disimpan dikembalikan');
     if (canEditCatalog) {
       const snap = () => {
@@ -3633,6 +3652,8 @@
 
   /* ---------- Start ---------- */
   routeFn = route;
+  // daftar kategori kosong/kurang padahal produk punya kategori -> isi lagi dari produk lalu simpan
+  if (canEditCatalog) { const n0 = (D().categories || []).length; allCats(); if (D().categories.length !== n0) save(); }
   setupLayout();
   // ada draf produk yang belum disimpan (mis. halaman ter-refresh) -> buka lagi pop up-nya
   setTimeout(async () => {
