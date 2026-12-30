@@ -828,7 +828,6 @@
     const wa = btn.dataset.wa, api = catalog.settings.orderApi, o = window.alawaOrder && window.alawaOrder();
     // 1) foto diunggah ke Google Drive toko (lewat Apps Script); link fotonya ikut di pesan WhatsApp
     if (api && o && /^WEB-\d+$/.test(o.code || '')) { // pesanan yang tercatat di Google Sheet
-      const tab = window.open('', '_blank'); // dibuka sekarang agar tidak diblokir browser
       btn.dataset.busy = '1'; const label = btn.textContent; btn.textContent = 'Mengunggah bukti…'; btn.disabled = true;
       try {
         const image = await shrink(proofFile);
@@ -836,10 +835,9 @@
         const j = await r.json(); if (!j.ok || !j.url) throw new Error(j.error || 'gagal');
         const text = decodeURIComponent((wa.split('?text=')[1] || '').replace(/\+/g, ' ')) + `\n${j.url}\n(No. pesanan ${o.code})`;
         const link = wa.split('?')[0] + '?text=' + encodeURIComponent(text);
-        if (tab) tab.location.href = link; else window.open(link, '_blank');
-        thanksLock(false); if (window.alawaProofSent) window.alawaProofSent(true);
+        // tombol jadi link WhatsApp asli: diketuk langsung oleh pembeli, jadi tidak pernah membuka halaman kosong (iPhone)
+        thanksLock(false); if (window.alawaProofSent) window.alawaProofSent(true, link);
       } catch (err) {
-        if (tab) tab.close();
         toast(String(err.message || '').includes('Data') ? 'Data pesanan tidak cocok. Hubungi admin lewat WhatsApp.' : 'Gagal mengunggah bukti. Periksa internet lalu coba lagi.');
         btn.textContent = label; btn.disabled = false;
       }
@@ -965,7 +963,7 @@
       <div class="od-card od-pay">
         <small class="muted">Ke: ${esc(m.name)}</small>
         ${m.kind === 'qris' && m.qris ? `<img class="od-qris" src="${m.qris}" alt="QRIS" />` : `<div class="od-acc">${esc(m.number)} ${cp(m.number)}</div>${m.holder ? `<small class="muted">a.n. ${esc(m.holder)}</small>` : ''}`}
-        ${done ? '<p class="od-ok">✓ Terima kasih, bukti bayar sudah dikirim. Admin akan segera memproses pesananmu.</p>'
+        ${done ? '<p class="od-ok">✓ Terima kasih, bukti bayar sudah terunggah. Admin akan segera memproses pesananmu.</p>' + (o.waLink ? `<a class="btn btn-primary btn-block" href="${esc(o.waLink)}" target="_blank" rel="noopener">Kirim ke WhatsApp admin</a>` : '')
           : expired ? '<p class="od-bad">Waktu pembayaran sudah habis. Hubungi admin lewat WhatsApp bila masih ingin melanjutkan pesanan ini.</p>'
           : o.wa ? `<div class="proof">
             <label class="proof-pick"><input type="file" accept="image/*" data-proof-file hidden /><span class="proof-ph">📷 Upload foto bukti bayar</span><img class="proof-img" alt="Bukti bayar" hidden /></label>
@@ -990,7 +988,7 @@
     if (!done && !expired) odTimer = setInterval(() => { const l = $('#odLeft'); if (Date.now() > o.exp) return renderOrderPage(); if (l) l.textContent = fmtLeft(o.exp - Date.now()); }, 1000);
   }
   window.alawaOrder = odLoad;
-  window.alawaProofSent = () => { const o = odLoad(); if (!o) return; o.proofSent = true; odSave(o); renderOrderPage(); };
+  window.alawaProofSent = (x, link) => { const o = odLoad(); if (!o) return; o.proofSent = true; if (link) o.waLink = link; odSave(o); renderOrderPage(); };
   document.addEventListener('click', (e) => {
     const cp = e.target.closest('#orderDone [data-copy-pay]');
     if (cp) { navigator.clipboard?.writeText(String(cp.dataset.copyPay).replace(/[^\dA-Za-z-]/g, '')); return toast('Disalin ✓'); }
