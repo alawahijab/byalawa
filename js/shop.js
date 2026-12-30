@@ -814,7 +814,7 @@
     if (navigator.canShare && navigator.canShare({ files: [proofFile] })) {
       try { await navigator.share({ files: [proofFile], text }); } catch (err) { if (err && err.name === 'AbortError') return; window.open(wa, '_blank'); }
     } else { window.open(wa, '_blank'); toast('Lampirkan foto bukti bayar di chat WhatsApp admin ya'); }
-    btn.textContent = '✓ Bukti dikirim · kirim ulang'; thanksLock(false);
+    btn.textContent = '✓ Bukti dikirim · kirim ulang'; thanksLock(false); if (window.alawaProofSent) window.alawaProofSent();
   });
 
   async function checkout(e) {
@@ -889,19 +889,77 @@
 
     const proof = admin && pay && `https://wa.me/${admin.number}?text=${encodeURIComponent(
       `Assalamu'alaikum ${s.storeName}, saya ${buyer.name} (${buyer.phone}) sudah membayar pesanan sebesar ${rupiah(total)} via ${pay.name}. Berikut bukti pembayarannya:`)}`;
-    if (!res) { // mode tanpa Sheet: lanjut chat WA ke admin
-      if (waTab) waTab.location.href = waAdmin; else window.open(waAdmin, '_blank');
-      if (!pay) return toast('Pesanan dikirim lewat WhatsApp. Terima kasih!');
-      return showThanks({ title: 'Pesanan dikirim lewat WhatsApp', html: payBox(pay, total, freeShip, proof) });
-    }
-    // Nomor pesanan TIDAK ditampilkan di layar: admin yang mengirimkannya lewat WA
-    const ph = esc(buyer.phone);
-    showThanks({ title: 'Terima kasih sudah berbelanja!',
-      html: `<p>Pesanan kamu di <b>${esc(s.storeName)}</b> berhasil dibuat 🤍</p>
-        ${payBox(pay, total, freeShip, proof)}
-        <p class="thanks-wa">Admin ${esc(s.storeName)} akan segera menghubungi kamu lewat WhatsApp <b>${ph}</b> untuk konfirmasi pesanan & mengirim nomor pesanan.</p>
-        <p class="muted small">Cek status kapan saja di bagian <b>Cek Status Pesanan</b> dengan nomor pesanan + nomor WhatsApp kamu.</p>` });
+    if (!res) { if (waTab) waTab.location.href = waAdmin; else window.open(waAdmin, '_blank'); } // mode tanpa Sheet: chat WA ke admin
+    if (!pay) return toast('Pesanan dikirim. Admin akan menghubungi kamu lewat WhatsApp. Terima kasih!');
+    showOrderPage({
+      code: res ? res.code : ref, at: Date.now(), exp: Date.now() + PAY_WINDOW_H * 3600e3, total, wa: proof || '', proofSent: false,
+      pay: { name: pay.name, kind: pay.kind, number: pay.number || '', holder: pay.holder || '', qris: pay.qris || '' },
+      items: items.map((i) => { const p = catalog.products.find((x) => x.id === i.productId); return { name: i.name, color: i.color, qty: i.qty, price: i.price, img: p ? img(p, i.color) : '' }; }),
+      courier: courier || kurirName(), buyer: { name: buyer.name, phone: buyer.phone, city: buyer.city }
+    });
   }
+
+
+  /* ---------- Halaman "pesanan selesai" (bukan popup): detail bayar, hitung mundur, upload bukti ---------- */
+  const PAY_WINDOW_H = 2, OD_KEY = 'alawa_order_done';
+  let odTimer = 0;
+  const odLoad = () => { try { return JSON.parse(localStorage.getItem(OD_KEY) || 'null'); } catch (e) { return null; } };
+  const odSave = (o) => { try { o ? localStorage.setItem(OD_KEY, JSON.stringify(o)) : localStorage.removeItem(OD_KEY); } catch (e) {} };
+  const fmtLeft = (ms) => { const t = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(t / 3600)}j ${String(Math.floor(t % 3600 / 60)).padStart(2, '0')}m ${String(t % 60).padStart(2, '0')}d`; };
+  const fmtWhen = (ms) => new Date(ms).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  function showOrderPage(o) { odSave(o); renderOrderPage(); }
+  function renderOrderPage() {
+    const o = odLoad(), el = $('#orderDone'); clearInterval(odTimer);
+    if (!o) { el.hidden = true; document.body.classList.remove('od-open'); return; }
+    const expired = !o.proofSent && Date.now() > o.exp, done = o.proofSent;
+    const status = done ? 'Bukti bayar terkirim' : expired ? 'Waktu bayar habis' : 'Belum dibayar';
+    const m = o.pay, cp = (v) => `<button type="button" class="od-copy" data-copy-pay="${esc(v)}" aria-label="Salin">⧉</button>`;
+    el.innerHTML = `<div class="od-wrap">
+      <div class="od-hero"><span class="od-heart">♡</span><h1>Terima kasih sudah berbelanja!</h1><p>Pesanan kamu di <b>${esc(catalog.settings.storeName)}</b> sudah kami terima ✨</p></div>
+      <div class="od-card">
+        <small class="muted">Order Saya</small>
+        <div class="od-id">ID #${esc(o.code)} ${cp(o.code)}</div>
+        <div class="od-row"><span>Status</span><b class="od-st ${done ? 'ok' : expired ? 'bad' : ''}">${status}</b></div>
+        <div class="od-row"><span>Tanggal Pemesanan</span><span>${new Date(o.at).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })}</span></div>
+        <div class="od-row"><span>Total Pembayaran</span><b>${rupiah(o.total)} ${cp(o.total)}</b></div>
+        ${done ? '' : `<div class="od-row"><span>Waktu yang tersisa</span><span class="od-left"><b id="odLeft">${expired ? 'Habis' : fmtLeft(o.exp - Date.now())}</b><small>Berlaku hingga ${fmtWhen(o.exp)}</small></span></div>`}
+        <p class="od-note">Total di atas <b>belum termasuk ongkir</b>. Admin akan mengirim ongkir lewat WhatsApp.</p>
+      </div>
+      <div class="od-card od-pay">
+        <small class="muted">Ke: ${esc(m.name)}</small>
+        ${m.kind === 'qris' && m.qris ? `<img class="od-qris" src="${m.qris}" alt="QRIS" />` : `<div class="od-acc">${esc(m.number)} ${cp(m.number)}</div>${m.holder ? `<small class="muted">a.n. ${esc(m.holder)}</small>` : ''}`}
+        ${done ? '<p class="od-ok">✓ Terima kasih, bukti bayar sudah dikirim. Admin akan segera memproses pesananmu.</p>'
+          : expired ? '<p class="od-bad">Waktu pembayaran sudah habis. Hubungi admin lewat WhatsApp bila masih ingin melanjutkan pesanan ini.</p>'
+          : o.wa ? `<div class="proof">
+            <label class="proof-pick"><input type="file" accept="image/*" data-proof-file hidden /><span class="proof-ph">📷 Upload foto bukti bayar</span><img class="proof-img" alt="Bukti bayar" hidden /></label>
+            <button type="button" class="btn btn-primary btn-block" data-proof-send data-wa="${esc(o.wa)}" disabled>Kirim bukti ke WhatsApp admin</button></div>` : ''}
+      </div>
+      <div class="od-card">
+        <h3>Ringkasan Pesanan</h3>
+        ${o.items.map((i) => `<div class="od-item">${i.img ? `<img src="${esc(i.img)}" alt="" />` : '<span></span>'}<div><b>${esc(i.name)}</b><small>${esc(i.color)} · x${i.qty}</small></div><span>${rupiah(i.price * i.qty)}</span></div>`).join('')}
+        <div class="od-row od-sep"><span>Subtotal · ${o.items.reduce((a, i) => a + i.qty, 0)} barang</span><span>${rupiah(o.total)}</span></div>
+        <div class="od-row"><span>Ongkos Kirim</span><span>Dicek admin</span></div>
+        <div class="od-row od-grand"><span>Total Pembayaran</span><b>${rupiah(o.total)}</b></div>
+      </div>
+      <div class="od-card">
+        <h3>Rincian Pesanan</h3>
+        ${o.courier ? `<p><b>Metode Pengiriman</b><br>${esc(o.courier)}</p>` : ''}
+        <p><b>Alamat Penerima</b><br>${esc(o.buyer.name)}<br>${esc(o.buyer.phone)}<br>${esc(o.buyer.city)}</p>
+      </div>
+      <button type="button" class="btn btn-primary btn-block od-continue" data-od-close ${done || expired ? '' : 'disabled'}>${done || expired ? 'Lanjutkan berbelanja' : 'Kirim bukti bayar dulu'}</button>
+      <p class="muted small" style="text-align:center">Cek status kapan saja di <b>Cek Status Pesanan</b> dengan nomor pesanan + nomor WhatsApp kamu.</p>
+    </div>`;
+    el.hidden = false; document.body.classList.add('od-open'); window.scrollTo(0, 0);
+    if (!done && !expired) odTimer = setInterval(() => { const l = $('#odLeft'); if (Date.now() > o.exp) return renderOrderPage(); if (l) l.textContent = fmtLeft(o.exp - Date.now()); }, 1000);
+  }
+  window.alawaProofSent = () => { const o = odLoad(); if (o) { o.proofSent = true; odSave(o); renderOrderPage(); } };
+  document.addEventListener('click', (e) => {
+    const cp = e.target.closest('#orderDone [data-copy-pay]');
+    if (cp) { navigator.clipboard?.writeText(String(cp.dataset.copyPay).replace(/[^\dA-Za-z-]/g, '')); return toast('Disalin ✓'); }
+    const b = e.target.closest('[data-od-close]'); if (!b || b.disabled) return;
+    odSave(null); renderOrderPage();
+  });
+  setTimeout(renderOrderPage, 0);
 
   const openCart = () => {
     cartStep(1);
