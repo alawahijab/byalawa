@@ -313,6 +313,7 @@
     hasTrial() { return false; },
     needsSetup() { return !me(); },
     mainGithub() { return this._mainGh; },
+    async accessToken() { await fresh(); return sess && sess.access_token; },
     /* ambil koneksi GitHub toko utama saat itu juga (dipakai sebelum upload foto/video & publish) */
     async ensureMainGh() {
       const m = me();

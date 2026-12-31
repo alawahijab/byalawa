@@ -3158,6 +3158,9 @@
           <div class="set-intro"><h3>Pesanan online</h3><p>Keranjang website langsung masuk ke dashboard lewat Google Sheets. Cara pasang: <b>tools/PANDUAN-PESANAN-ONLINE.md</b>.</p>
             ${DB.isTrial() ? '<p><b>Toko ini memakai Google Sheet sendiri</b>, terpisah dari toko utama: buat Google Sheet baru + pasang skripnya, lalu isi link &amp; kuncinya di sini. Selama kosong, pesanan dari link katalog toko ini dikirim lewat WhatsApp.</p>' : ''}</div>
           <div class="set-fields form-grid">
+            ${DB.cloud ? `<div class="field full drive-box" id="driveBox"><div class="drive-row"><span class="drive-ico"><svg viewBox="0 0 24 24"><path d="M8.6 3h6.8l6.1 10.6-3.4 5.9H5.9L2.5 13.6 8.6 3Z"/><path d="m8.6 3 6.4 10.6H2.5M15.4 3 9 13.6l-3.1 5.9M21.5 13.6H9"/></svg></span>
+              <div class="drive-txt"><b>Google Drive untuk bukti bayar</b><span id="driveState">Memeriksa…</span></div>
+              <div class="drive-btns" id="driveBtns"></div></div></div>` : ''}
             <label class="field full">Link Google Apps Script<input class="input" name="orderApi" value="${esc(DB.isTrial() && !s.orderApiOwn ? '' : s.orderApi || '')}" placeholder="https://script.google.com/macros/s/…/exec" /></label>
             <label class="field full">Kunci rahasia<input class="input" type="password" name="orderKey" value="${esc(s.orderKey || '')}" autocomplete="off" /><span class="field-hint">Sama dengan KUNCI di skrip Google. Kunci tidak ikut tampil di website.</span></label>
             ${sheetOn() ? `<div class="field full"><button type="button" class="btn btn-ghost btn-sm" data-action="syncOrders" style="justify-self:start">Ambil pesanan sekarang</button>${s.orderSyncAt ? `<span class="field-hint">Terakhir dicek: ${new Date(s.orderSyncAt).toLocaleString('id-ID')}</span>` : ''}</div>` : ''}
@@ -3293,6 +3296,7 @@
         $('#shipRows').addEventListener('click', (e) => { const d = e.target.closest('[data-delship]'); if (d) { ship.splice(+d.dataset.delship, 1); drawShip(); } });
         $('#addShip').onclick = () => { ship.push({ name: '', service: '', eta: '', price: '' }); drawShip(); $('#shipRows .ship-row:last-child input').focus(); };
       }
+      driveRefresh();
       if ($('#payRows')) {
         $('#payRows').addEventListener('input', (e) => {
           const r = e.target.closest('[data-pay]'); if (!r || !e.target.dataset.k) return;
@@ -3756,6 +3760,61 @@
     syncing = false;
   }
   ACTIONS.syncOrders = () => syncOrders(true);
+
+  /* ---------- Hubungkan Google Drive (pesanan online tanpa Google Sheet, bukti bayar ke Drive brand) ---------- */
+  const DRIVE_FN = ((window.ALAWA_CLOUD || {}).url || '') + '/functions/v1/drive';
+  async function driveCall(path, body) {
+    const tok = DB.accessToken && (await DB.accessToken());
+    const r = await fetch(`${DRIVE_FN}/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + tok }, body: JSON.stringify(body || {}) });
+    const j = await r.json().catch(() => ({ ok: false, error: 'Server Google Drive belum dipasang' }));
+    if (!j.ok) throw new Error(j.error || 'gagal');
+    return j;
+  }
+  // terhubung -> pesanan online toko ini memakai link & kunci dari server (bukan Google Sheet)
+  const driveApply = (j) => {
+    const s = D().settings;
+    if (!j.connected || !j.orderApi) return false;
+    if (s.orderApi === j.orderApi && s.orderKey === j.orderKey) return false;
+    s.orderApi = j.orderApi; s.orderKey = j.orderKey; if (DB.isTrial()) s.orderApiOwn = true;
+    save(); return true;
+  };
+  async function driveRefresh() {
+    const box = $('#driveBox'); if (!box) return;
+    const stEl = $('#driveState'), btns = $('#driveBtns');
+    try {
+      const j = await driveCall('status');
+      if (!document.body.contains(box)) return;
+      driveApply(j);
+      box.classList.toggle('on', j.connected);
+      stEl.innerHTML = j.connected ? `Terhubung ke <b>${esc(j.email || 'akun Google')}</b>. Foto bukti dari pembeli otomatis masuk ke folder <b>Bukti Bayar ${esc(D().settings.storeName || '')}</b> di Drive itu.`
+        : (j.ready ? 'Belum terhubung. Pembeli yang mengirim bukti bayar akan diarahkan ke WhatsApp admin.' : 'Fitur ini belum disiapkan di server.');
+      btns.innerHTML = j.connected ? '<button type="button" class="btn btn-ghost btn-sm" data-action="driveOff">Putuskan</button>'
+        : j.ready ? '<button type="button" class="btn btn-primary btn-sm" data-action="driveOn">Hubungkan Google Drive</button>' : '';
+    } catch (e) { if (document.body.contains(box)) { stEl.textContent = 'Fitur ini belum disiapkan di server.'; btns.innerHTML = ''; } }
+  }
+  ACTIONS.driveOn = async (d, btn) => {
+    const s = D().settings;
+    if (/script\.google/.test(s.orderApi || '') && !(await confirmDlg('Pesanan online toko ini sekarang masuk ke Google Sheet. Setelah Google Drive terhubung, pesanan baru masuk langsung ke dashboard (tanpa Google Sheet) dan bukti bayar ke Google Drive. Lanjutkan?', 'Lanjutkan'))) return;
+    btn.disabled = true; btn.textContent = 'Membuka Google…';
+    try { const j = await driveCall('connect', { ret: location.origin + location.pathname + '#admin/pengaturan' }); location.href = j.url; }
+    catch (e) { btn.disabled = false; btn.textContent = 'Hubungkan Google Drive'; toast(e.message, 'error'); }
+  };
+  ACTIONS.driveOff = async (d, btn) => {
+    if (!(await confirmDlg('Putuskan Google Drive? Bukti bayar yang sudah tersimpan tetap ada di Drive. Bukti bayar berikutnya dari pembeli akan diarahkan ke WhatsApp admin.', 'Putuskan'))) return;
+    btn.disabled = true;
+    try { await driveCall('disconnect'); toast('Google Drive diputuskan'); } catch (e) { toast(e.message, 'error'); }
+    driveRefresh();
+  };
+  // kembali dari halaman izin Google
+  (async () => {
+    const q = new URLSearchParams(location.search), r = q.get('drive'); if (!r) return;
+    q.delete('drive'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
+    if (r === 'ok') {
+      try { const j = await driveCall('status'); driveApply(j); toast(`Google Drive terhubung${j.email ? ' (' + j.email + ')' : ''}. Bukti bayar pembeli sekarang masuk ke Drive itu.`); syncOrders(); }
+      catch (e) { toast('Google Drive terhubung, tapi gagal membaca statusnya: ' + e.message, 'error'); }
+      if (page === 'pengaturan') render();
+    } else toast(r === 'batal' ? 'Menghubungkan Google Drive dibatalkan' : r === 'izin' ? 'Centang izin "Lihat, edit, buat file Google Drive" supaya bukti bayar bisa disimpan, lalu coba lagi.' : 'Gagal menghubungkan Google Drive. Coba lagi.', 'error');
+  })();
 
   /* ---------- Start ---------- */
   routeFn = route;

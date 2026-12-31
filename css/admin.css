@@ -762,3 +762,14 @@ details.txt-group > .form-grid { padding: 4px 16px 16px; }
 .notif-del { align-self: center; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 1.1rem; line-height: 1; color: var(--ink-3); transition: background .15s, color .15s; }
 .notif-del:hover { background: #f1e4da; color: var(--ink); }
 .notif-item.notif-out { opacity: 0; transform: translateX(20px); transition: opacity .18s, transform .18s; }
+
+/* Pengaturan: Google Drive untuk bukti bayar */
+.drive-box { border: 1px solid var(--line, #e6dcd3); border-radius: 12px; padding: 14px 16px; background: #fff; }
+.drive-box.on { border-color: #b9dcc4; background: #f3faf5; }
+.drive-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.drive-ico { flex: none; width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: #f4ede7; color: var(--ink, #3b2f2a); }
+.drive-box.on .drive-ico { background: #dff0e5; color: #2f7a4b; }
+.drive-ico svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; }
+.drive-txt { flex: 1 1 260px; display: flex; flex-direction: column; gap: 2px; font-size: .9rem; color: var(--ink-2, #6b5d55); }
+.drive-txt > b { color: var(--ink, #3b2f2a); font-size: .95rem; }
+.drive-btns { flex: none; }

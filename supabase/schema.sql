@@ -351,3 +351,46 @@ grant execute on function public.import_records(uuid, jsonb) to authenticated;
 
 -- fungsi sementara untuk pengujian dihapus (tidak ada fungsi penghapus data di database)
 drop function if exists public.dev_wipe(text);
+
+-- ---------- Pesanan online tanpa Google Sheet + bukti bayar ke Google Drive brand ----------
+-- Diisi & dibaca HANYA oleh Edge Function "drive" (supabase/functions/drive). Tanpa policy = tidak bisa
+-- dibaca lewat website / login biasa; token Google tiap brand tidak pernah keluar dari server.
+create table if not exists public.web_stores (
+  store_id uuid primary key references public.stores (id) on delete cascade,
+  order_key text not null,
+  seq int not null default 0
+);
+create table if not exists public.web_orders (
+  "row" bigint generated always as identity primary key,
+  store_id uuid not null references public.stores (id) on delete cascade,
+  kind text not null default 'order' check (kind in ('order', 'partner')),
+  code text,
+  data jsonb not null,
+  status text not null default 'Pending',
+  payment text not null default 'Belum Bayar',
+  courier text not null default '',
+  resi text not null default '',
+  proof text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+create unique index if not exists web_orders_code on public.web_orders (store_id, code) where code is not null;
+create index if not exists web_orders_store on public.web_orders (store_id, kind, "row");
+create table if not exists public.drive_links (
+  store_id uuid primary key references public.stores (id) on delete cascade,
+  email text not null default '',
+  refresh_token text not null,
+  folder_id text not null default '',
+  created_at timestamptz not null default now()
+);
+alter table public.web_stores enable row level security;
+alter table public.web_orders enable row level security;
+alter table public.drive_links enable row level security;
+
+-- nomor urut WEB-0001 per toko (atomik)
+create or replace function public.web_next_seq(p_store uuid) returns int
+language sql security definer set search_path = public as $$
+  insert into web_stores (store_id, order_key, seq) values (p_store, encode(extensions.gen_random_bytes(20), 'hex'), 1)
+  on conflict (store_id) do update set seq = web_stores.seq + 1
+  returning seq $$;
+revoke all on function public.web_next_seq(uuid) from public, anon, authenticated;
