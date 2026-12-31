@@ -204,6 +204,7 @@
         const localSec = {}; SECRET_KEYS.forEach((k) => { if (k in d.settings) localSec[k] = d.settings[k]; });
         if (snap.sec === null || str(localSec) === snap.sec) { Object.assign(d.settings, sc[0].data || {}); snap.sec = str(sc[0].data || {}); changed = true; }
       }
+      else if (!cache.secRev && snap.sec === null) snap.sec = '{}'; // server belum punya rahasia sama sekali
     }
     lastPull = Date.now();
     if (changed || full) saveCache();
@@ -251,7 +252,8 @@
           await patch(`stores?id=eq.${sid}`, { settings: pub, meta });
           snap.pub = str(pub); snap.meta = str(meta); saveCache();
         }
-        if (str(sec) !== snap.sec && (Object.keys(sec).length || snap.sec)) {
+        // rahasia (token GitHub, kunci pesanan) hanya ditulis setelah perangkat ini pernah membacanya dari server
+        if (snap.sec !== null && str(sec) !== snap.sec && (Object.keys(sec).length || snap.sec)) {
           await upsert('store_secrets', { store_id: sid, data: sec }, 'store_id');
           snap.sec = str(sec); saveCache();
         }
@@ -304,6 +306,13 @@
     hasTrial() { return false; },
     needsSetup() { return !me(); },
     mainGithub() { return this._mainGh; },
+    /* ambil koneksi GitHub toko utama saat itu juga (dipakai sebelum upload foto/video & publish) */
+    async ensureMainGh() {
+      const m = me();
+      if (!m || m.kind === 'main' || (this._mainGh && this._mainGh.token)) return this._mainGh;
+      try { this._mainGh = await rpc('main_github'); } catch (e) { /* tetap null */ }
+      return this._mainGh;
+    },
     storeBySlug(slug) {
       if (!slug) return null;
       return Object.keys(localStorage).find((k) => k.startsWith(CACHE) && (((readJSON(localStorage, k) || {}).data || {}).settings || {}).shareSlug === slug) || null;

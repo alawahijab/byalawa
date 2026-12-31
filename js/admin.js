@@ -545,6 +545,10 @@
   function scheduleAutoPublish() {
     if (DB.isTrial() && !D().settings.shareOn) return; // toko lain hanya online setelah owner menekan "Bagikan Katalog"
     const g = ghConf();
+    if (!g.token && DB.isTrial() && DB.ensureMainGh && !scheduleAutoPublish._try) { // koneksi toko utama belum terbaca: ambil dulu
+      scheduleAutoPublish._try = true;
+      return DB.ensureMainGh().then(() => scheduleAutoPublish()).finally(() => { scheduleAutoPublish._try = false; });
+    }
     if (!g.token) { // jangan diam-diam: beri tahu perubahan belum sampai ke website
       if (isOwner) pubWarn('Perubahan (produk, mitra, pengaturan) hanya tersimpan di dashboard karena koneksi ke website terputus.');
       if (isOwner && !noTokenWarned) { noTokenWarned = true; toast('Perubahan tersimpan di dashboard, tapi BELUM tampil di website: koneksi ke website terputus. Buka menu Dashboard → "Hubungkan dashboard ke website".', 'error'); }
@@ -2123,6 +2127,7 @@
     const addMedia = async (t, file) => {
       const item = { t, src: '', busy: true }; media.push(item); drawMedia();
       try {
+        if (DB.isTrial() && DB.ensureMainGh) await DB.ensureMainGh();
         if (t === 'img') {
           const data = await readImage(file, 1280, 0.82);
           const g = ghConf();
@@ -2133,7 +2138,7 @@
           } else item.src = data; // belum terhubung GitHub: disimpan di data produk
         } else {
           const g = ghConf();
-          if (!g.token) throw new Error('Upload video butuh koneksi GitHub (diatur Owner). Bisa pakai Link YouTube.');
+          if (!g.token) throw new Error(isOwner ? 'Koneksi ke website terputus, jadi video belum bisa diunggah. Coba muat ulang halaman; kalau masih, buka Dashboard → "Hubungkan dashboard ke website". Sementara bisa pakai Link YouTube.' : 'Upload video hanya bisa oleh Owner (butuh koneksi ke website). Bisa pakai Link YouTube.');
           if (file.size > 25 * 1024 * 1024) throw new Error('Video lebih dari 25 MB. Kompres dulu atau pakai Link YouTube.');
           const ext = (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4';
           const b64 = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.onerror = rej; fr.readAsDataURL(file); });

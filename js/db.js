@@ -349,6 +349,7 @@
     },
     openStore(key) { const d = readJSON(key); if (d) { this.key = key; this.data = d; } return !!d; },
     mainGithub() { return ((readJSON(DB_KEY) || {}).settings || {}).github || null; },
+    async ensureMainGh() { return this.mainGithub(); },
     publicCatalog() {
       const d = this.data;
       const s = { ...d.settings };
