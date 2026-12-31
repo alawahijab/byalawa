@@ -289,6 +289,13 @@
     reloadCache() { const m = me(); if (m) { cache = null; openCache(m); } return this.data; },
     save() { if (!cache) return; saveCache(); schedulePush(); },
     async flush() { clearTimeout(pushT); await push(); },
+    /* kirim sekarang & pastikan sampai di server (lempar error bila gagal) */
+    async pushNow() {
+      clearTimeout(pushT);
+      for (let i = 0; pushing && i < 300; i++) await new Promise((r) => setTimeout(r, 100));
+      this.syncError = null; await push();
+      if (this.syncError) throw this.syncError;
+    },
     async syncNow() { const c = await pull(); return c; },
     /* cek perubahan dari perangkat lain secara berkala (hanya saat halaman terlihat) */
     startSync(cb) {

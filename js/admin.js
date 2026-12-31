@@ -1850,8 +1850,20 @@
     if (extra && !set.includes(extra)) set.push(extra);
     return set.sort((a, b) => a.localeCompare(b, 'id', { sensitivity: 'base' }));
   };
-  const pdLoad = () => { try { return JSON.parse(localStorage.getItem(PDRAFT) || 'null'); } catch (e) { return null; } };
-  const pdClear = () => { try { localStorage.removeItem(PDRAFT); } catch (e) {} };
+  // draf disimpan di localStorage + IndexedDB (foto besar bisa membuat localStorage penuh)
+  let pdMem = null;
+  const idb = (mode, fn) => new Promise((res) => {
+    try {
+      const rq = indexedDB.open('alawa_drafts', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('d');
+      rq.onsuccess = () => { try { const tx = rq.result.transaction('d', mode), r = fn(tx.objectStore('d')); tx.oncomplete = () => res(r && r.result); tx.onerror = () => res(null); } catch (e) { res(null); } };
+      rq.onerror = () => res(null);
+    } catch (e) { res(null); }
+  });
+  const pdLoad = () => { try { return JSON.parse(localStorage.getItem(PDRAFT) || 'null') || pdMem; } catch (e) { return pdMem; } };
+  const pdPut = (d) => { pdMem = d; idb('readwrite', (s) => s.put(JSON.stringify(d), PDRAFT)); try { localStorage.setItem(PDRAFT, JSON.stringify(d)); } catch (e) { try { localStorage.removeItem(PDRAFT); } catch (x) {} } };
+  const pdClear = () => { pdMem = null; idb('readwrite', (s) => s.delete(PDRAFT)); try { localStorage.removeItem(PDRAFT); } catch (e) {} };
+  const pdReady = idb('readonly', (s) => s.get(PDRAFT)).then((v) => { try { if (v && !pdMem) pdMem = JSON.parse(v); } catch (e) {} });
   function productForm(existing) {
     const dkey = existing ? existing.id : 'new';
     const draft = canEditCatalog && (() => { const d = pdLoad(); return d && d.key === dkey ? d : null; })();
@@ -2265,7 +2277,7 @@
         if (!document.body.contains(form)) return;
         const f = {}; Array.from(form.elements).forEach((el) => { if (!el.name || el.type === 'file') return; f[el.name] = el.type === 'checkbox' ? el.checked : el.value; });
         const pc = JSON.parse(JSON.stringify(p)); pc.colors = (pc.colors || []).map((c) => { delete c._busy; return c; });
-        try { localStorage.setItem(PDRAFT, JSON.stringify({ key: dkey, existing: !!existing, p: pc, media: media.filter((m) => !m.busy), cover, f, at: Date.now() })); } catch (e) { /* penyimpanan penuh */ }
+        pdPut({ key: dkey, existing: !!existing, p: pc, media: media.filter((m) => !m.busy), cover, f, at: Date.now() });
       };
       let snapT = 0; const later = () => { clearTimeout(snapT); snapT = setTimeout(snap, 300); };
       ['input', 'change', 'click'].forEach((ev) => dlg.addEventListener(ev, later));
@@ -2288,8 +2300,9 @@
       return;
     }
 
-    $('#saveProd', dlg).onclick = () => {
+    $('#saveProd', dlg).onclick = async () => {
       if (!form.reportValidity()) return;
+      if ($('#saveProd', dlg).disabled) return;
       if (media.some((m) => m.busy)) return toast('Tunggu sampai upload selesai', 'error');
       // hanya nama yang PERSIS sama yang ditolak (stok dicatat per nama warna); "Cream" & "Soft Cream" tetap boleh
       const key = (c) => c.name.trim().replace(/\s+/g, ' ').toLowerCase();
@@ -2325,6 +2338,7 @@
       const colors = p.colors.map((c) => ({ name: c.name.trim(), hex: c.hex, stock: p.stockOff ? 0 : +c.stock || 0, _orig: c._orig, ...(c.image ? { image: c.image } : {}) }));
       const clean = ({ _orig, ...c }) => c;
 
+      const undo = JSON.stringify({ products: D().products, stockMoves: D().stockMoves, activity: D().activity });
       if (isNew) logAct('product', `Menambah produk ${data.name} · ${rupiah(data.price)} · ${colors.length} warna`);
       else {
         const ch = [];
@@ -2361,6 +2375,16 @@
         colors.forEach((c) => { if (!c._orig && c.stock > 0) DB.moveStock(target.id, c.name, c.stock, 'in', 'Stok awal warna baru'); });
       }
       try { save(); } catch { return; }
+      // akun online: tunggu sampai benar-benar tersimpan di server; gagal -> batalkan & isian tetap di form
+      if (DB.pushNow) {
+        const btn = $('#saveProd', dlg), txt = btn.textContent; btn.disabled = true; btn.textContent = 'Menyimpan…';
+        try { await DB.pushNow(); }
+        catch (err) {
+          Object.assign(D(), JSON.parse(undo)); try { DB.save(); } catch (e) {}
+          btn.disabled = false; btn.textContent = txt;
+          return toast('Produk BELUM tersimpan ke akun: ' + (navigator.onLine ? (err.message || 'server menolak') : 'tidak ada internet') + '. Isian tetap di sini, klik Simpan lagi.', 'error');
+        }
+      }
       pdClear(); toast('Produk tersimpan'); closeModal(); render();
     };
   }
@@ -3784,6 +3808,7 @@
   // ada draf produk yang belum disimpan (mis. halaman ter-refresh) -> buka lagi pop up-nya
   setTimeout(async () => {
     // ?pulih=<id produk> : foto yang sudah terunggah tapi produknya belum sempat disimpan -> jadi draf Tambah Produk
+    await pdReady;
     const rid = (new URLSearchParams(location.search).get('pulih') || '').replace(/[^\w-]/g, '');
     if (rid && canEditCatalog && !pdLoad() && !DB.product(rid)) {
       try {
@@ -3791,7 +3816,7 @@
         const list = await (await fetch(`https://api.github.com/repos/${owner}/${repo}/contents/media?ref=${g.branch || 'main'}`, { cache: 'no-store' })).json();
         const files = (Array.isArray(list) ? list : []).map((f) => f.path).filter((x) => x.startsWith(`media/${rid}-`)).sort();
         if (files.length) {
-          localStorage.setItem(PDRAFT, JSON.stringify({ key: 'new', existing: false, cover: files[0], f: {},
+          pdPut(({ key: 'new', existing: false, cover: files[0], f: {},
             media: files.map((src) => ({ t: /\.(mp4|webm|mov)$/i.test(src) ? 'video' : 'img', src })),
             p: { id: rid, sku: '', name: '', category: '', material: '', size: '', price: 0, cost: 0, description: '', image: files[0],
               colors: [{ name: '', hex: '#d9c2a0', stock: 0 }], minStock: D().settings.lowStockDefault || 5, active: true, featured: false, isNew: true, createdAt: todayISO() } }));
