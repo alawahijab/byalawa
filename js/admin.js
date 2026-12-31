@@ -703,7 +703,7 @@
   // nama terbaru dari daftar pengguna (bukan salinan saat login)
   const myName = () => ((D().users.find((u) => u.id === session.userId) || session).name || '').trim();
   function showMe() {
-    { const n = (D().settings || {}).storeName || 'ALAWA'; const sb = $('#sideBrand'); if (sb) { sb.textContent = n; sb.classList.toggle('long', n.length > 6); } try { localStorage.setItem('alawa_brand_login', n); } catch (e) {} }
+    { const n = (D().settings || {}).storeName || 'ALAWA'; const sb = $('#sideBrand'); if (sb) { sb.textContent = n; sb.classList.toggle('long', n.length > 6); sb.dataset.ini = n.trim().charAt(0).toUpperCase() || 'A'; sb.parentNode.dataset.name = n.trim(); } try { localStorage.setItem('alawa_brand_login', n); } catch (e) {} }
     $('#userName').textContent = myName();
     $('#userAvatar').textContent = myName().charAt(0).toUpperCase();
   }
